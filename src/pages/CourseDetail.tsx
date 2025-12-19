@@ -400,55 +400,102 @@ export default function CourseDetail() {
                       No lessons available yet
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-700">
-                      {lessons.map((lesson, index) => {
-                        const isCompleted = progressData.some(p => p.lesson_id === lesson.id && p.completed);
-                        const canAccess = lesson.is_free || isEnrolled;
-                        const isActive = activeLesson === lesson.id;
+                    <Accordion type="multiple" defaultValue={lessons.filter(l => l.lesson_type === 'section').map(s => s.id)} className="w-full">
+                      {(() => {
+                        // Group lessons by sections
+                        const sections = lessons.filter(l => l.lesson_type === 'section' && !l.parent_id);
+                        const standaloneLessons = lessons.filter(l => l.lesson_type !== 'section' && !l.parent_id);
+                        const getSubLessons = (sectionId: string) => lessons.filter(l => l.parent_id === sectionId);
+                        
+                        let globalIndex = 0;
+                        
+                        const renderLesson = (lesson: typeof lessons[0], index: number) => {
+                          const isCompleted = progressData.some(p => p.lesson_id === lesson.id && p.completed);
+                          const canAccess = lesson.is_free || isEnrolled;
+                          const isActive = activeLesson === lesson.id;
+
+                          return (
+                            <button
+                              key={lesson.id}
+                              onClick={() => handleLessonClick(lesson)}
+                              className={`w-full p-4 text-left flex items-center gap-3 transition-colors ${
+                                isActive 
+                                  ? 'bg-amber-500/10 border-l-2 border-amber-500' 
+                                  : 'hover:bg-slate-700/50'
+                              } ${!canAccess ? 'opacity-60' : ''}`}
+                            >
+                              <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                isCompleted 
+                                  ? 'bg-emerald-500/20 text-emerald-400' 
+                                  : canAccess 
+                                    ? 'bg-slate-700 text-slate-400' 
+                                    : 'bg-slate-700 text-slate-500'
+                              }`}>
+                                {isCompleted ? (
+                                  <CheckCircle className="h-4 w-4" />
+                                ) : canAccess ? (
+                                  <PlayCircle className="h-4 w-4" />
+                                ) : (
+                                  <Lock className="h-4 w-4" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-white'}`}>
+                                  {index}. {lesson.title}
+                                </p>
+                                <p className="text-xs text-slate-500 flex items-center gap-2">
+                                  <Clock className="h-3 w-3" />
+                                  {lesson.duration_minutes || 0} min
+                                  {lesson.is_free && !isEnrolled && (
+                                    <Badge variant="secondary" className="text-xs">Free</Badge>
+                                  )}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        };
 
                         return (
-                          <button
-                            key={lesson.id}
-                            onClick={() => handleLessonClick(lesson)}
-                            className={`w-full p-4 text-left flex items-center gap-3 transition-colors ${
-                              isActive 
-                                ? 'bg-amber-500/10 border-l-2 border-amber-500' 
-                                : 'hover:bg-slate-700/50'
-                            } ${!canAccess ? 'opacity-60' : ''}`}
-                          >
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                              isCompleted 
-                                ? 'bg-emerald-500/20 text-emerald-400' 
-                                : canAccess 
-                                  ? 'bg-slate-700 text-slate-400' 
-                                  : 'bg-slate-700 text-slate-500'
-                            }`}>
-                              {isCompleted ? (
-                                <CheckCircle className="h-4 w-4" />
-                              ) : canAccess ? (
-                                <PlayCircle className="h-4 w-4" />
-                              ) : (
-                                <Lock className="h-4 w-4" />
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-white'}`}>
-                                {index + 1}. {lesson.title}
-                              </p>
-                              <p className="text-xs text-slate-500 flex items-center gap-2">
-                                <Clock className="h-3 w-3" />
-                                {lesson.duration_minutes || 0} min
-                                {lesson.is_free && !isEnrolled && (
-                                  <Badge variant="outline" className="text-xs border-emerald-500 text-emerald-400">
-                                    Free
-                                  </Badge>
-                                )}
-                              </p>
-                            </div>
-                          </button>
+                          <>
+                            {/* Render sections with their sub-lessons */}
+                            {sections.map((section) => {
+                              const subLessons = getSubLessons(section.id);
+                              return (
+                                <AccordionItem key={section.id} value={section.id} className="border-slate-700">
+                                  <AccordionTrigger className="px-4 py-3 hover:bg-slate-700/50 text-white font-semibold">
+                                    <div className="flex items-center gap-2">
+                                      <BookOpen className="h-4 w-4 text-amber-400" />
+                                      {section.title}
+                                      <Badge variant="outline" className="ml-2 text-xs">
+                                        {subLessons.length} lessons
+                                      </Badge>
+                                    </div>
+                                  </AccordionTrigger>
+                                  <AccordionContent className="p-0">
+                                    <div className="divide-y divide-slate-700/50">
+                                      {subLessons.map((lesson) => {
+                                        globalIndex++;
+                                        return renderLesson(lesson, globalIndex);
+                                      })}
+                                    </div>
+                                  </AccordionContent>
+                                </AccordionItem>
+                              );
+                            })}
+                            
+                            {/* Render standalone lessons (no parent) */}
+                            {standaloneLessons.length > 0 && (
+                              <div className="divide-y divide-slate-700">
+                                {standaloneLessons.map((lesson) => {
+                                  globalIndex++;
+                                  return renderLesson(lesson, globalIndex);
+                                })}
+                              </div>
+                            )}
+                          </>
                         );
-                      })}
-                    </div>
+                      })()}
+                    </Accordion>
                   )}
                 </CardContent>
               </Card>
