@@ -9,12 +9,17 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: "payment_verified" | "payment_rejected" | "course_access";
+  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired";
   to: string;
   customerName: string;
   productName: string;
   orderNumber?: string;
   courseName?: string;
+  paymentStatus?: string;
+  amountPaid?: number;
+  totalAmount?: number;
+  expiresAt?: string;
+  daysRemaining?: number;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -23,7 +28,19 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const { type, to, customerName, productName, orderNumber, courseName }: NotificationRequest = await req.json();
+    const { 
+      type, 
+      to, 
+      customerName, 
+      productName, 
+      orderNumber, 
+      courseName,
+      paymentStatus,
+      amountPaid,
+      totalAmount,
+      expiresAt,
+      daysRemaining
+    }: NotificationRequest = await req.json();
 
     console.log(`Sending ${type} notification to ${to}`);
 
@@ -96,6 +113,73 @@ const handler = async (req: Request): Promise<Response> => {
               <li>Get your certificate upon completion</li>
             </ul>
             <p>Happy learning!</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "payment_updated":
+        const statusColor = paymentStatus === 'full' ? '#16a34a' : paymentStatus === 'partial' ? '#f59e0b' : '#6b7280';
+        const statusLabel = paymentStatus === 'full' ? 'Full Payment Received' : paymentStatus === 'partial' ? 'Partial Payment Received' : 'Payment Pending';
+        subject = `💳 Payment Status Updated - ${statusLabel}`;
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: ${statusColor};">${statusLabel}</h1>
+            <p>Dear ${customerName},</p>
+            <p>Your payment status for <strong>${courseName || productName}</strong> has been updated.</p>
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Course:</strong> ${courseName || productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Status:</strong> <span style="color: ${statusColor}; font-weight: bold;">${paymentStatus?.toUpperCase()}</span></p>
+              <p style="margin: 10px 0 0 0;"><strong>Amount Paid:</strong> ৳${amountPaid?.toLocaleString()}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Total Amount:</strong> ৳${totalAmount?.toLocaleString()}</p>
+              ${paymentStatus === 'partial' ? `<p style="margin: 10px 0 0 0;"><strong>Remaining:</strong> ৳${((totalAmount || 0) - (amountPaid || 0)).toLocaleString()}</p>` : ''}
+            </div>
+            ${paymentStatus === 'full' ? '<p>You now have full access to all course materials!</p>' : '<p>Please complete the remaining payment to maintain full access.</p>'}
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "access_expiring":
+        subject = `⚠️ Course Access Expiring Soon - ${daysRemaining} Days Left`;
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #f59e0b;">Your Course Access is Expiring Soon!</h1>
+            <p>Dear ${customerName},</p>
+            <p>Your access to <strong>${courseName || productName}</strong> will expire in <strong>${daysRemaining} days</strong>.</p>
+            <div style="background: #fef3c7; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Course:</strong> ${courseName || productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Expires On:</strong> ${expiresAt ? new Date(expiresAt).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'Soon'}</p>
+            </div>
+            <p>To continue learning after this date, please renew your access.</p>
+            <p>If you haven't completed the course yet, we recommend finishing the remaining lessons before your access expires.</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "access_expired":
+        subject = "❌ Course Access Has Expired";
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #dc2626;">Your Course Access Has Expired</h1>
+            <p>Dear ${customerName},</p>
+            <p>Your access to <strong>${courseName || productName}</strong> has expired.</p>
+            <div style="background: #fef2f2; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Course:</strong> ${courseName || productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Expired On:</strong> ${expiresAt ? new Date(expiresAt).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'Recently'}</p>
+            </div>
+            <p>Don't worry! You can renew your access to continue where you left off.</p>
+            <p>Contact our support team to extend your course access.</p>
             <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
               Best regards,<br>
               The Team

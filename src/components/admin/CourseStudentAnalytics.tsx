@@ -34,7 +34,7 @@ import {
   CreditCard,
   TrendingUp,
   Eye,
-  Filter,
+  Mail,
 } from 'lucide-react';
 
 interface StudentAnalytics {
@@ -98,11 +98,21 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
     mutationFn: async ({ 
       enrollmentId, 
       paymentStatus, 
-      amountPaid 
+      amountPaid,
+      sendNotification,
+      studentEmail,
+      studentName,
+      courseName,
+      totalAmount
     }: { 
       enrollmentId: string; 
       paymentStatus: string; 
       amountPaid: number;
+      sendNotification?: boolean;
+      studentEmail?: string;
+      studentName?: string;
+      courseName?: string;
+      totalAmount?: number;
     }) => {
       const { error } = await supabase
         .from('enrollments')
@@ -113,6 +123,26 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
         })
         .eq('id', enrollmentId);
       if (error) throw error;
+
+      // Send email notification if requested
+      if (sendNotification && studentEmail) {
+        try {
+          await supabase.functions.invoke('send-notification', {
+            body: {
+              type: 'payment_updated',
+              to: studentEmail,
+              customerName: studentName || 'Student',
+              productName: courseName || 'Course',
+              courseName: courseName,
+              paymentStatus: paymentStatus,
+              amountPaid: amountPaid,
+              totalAmount: totalAmount,
+            },
+          });
+        } catch (emailError) {
+          console.error('Failed to send notification:', emailError);
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
@@ -120,6 +150,36 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
       setSelectedStudent(null);
     },
   });
+
+  const sendExpirationNotification = async (student: StudentAnalytics, isExpired: boolean) => {
+    if (!student.student_email) {
+      toast({ title: 'No email address', description: 'Student has no email address', variant: 'destructive' });
+      return;
+    }
+
+    try {
+      const daysRemaining = student.access_expires_at 
+        ? Math.ceil((new Date(student.access_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+        : 0;
+
+      await supabase.functions.invoke('send-notification', {
+        body: {
+          type: isExpired ? 'access_expired' : 'access_expiring',
+          to: student.student_email,
+          customerName: student.student_name || 'Student',
+          productName: student.course_title,
+          courseName: student.course_title,
+          expiresAt: student.access_expires_at,
+          daysRemaining: Math.max(0, daysRemaining),
+        },
+      });
+
+      toast({ title: 'Notification sent', description: `Email sent to ${student.student_email}` });
+    } catch (error) {
+      console.error('Failed to send notification:', error);
+      toast({ title: 'Failed to send notification', variant: 'destructive' });
+    }
+  };
 
   const filteredAnalytics = analytics?.filter((item) => {
     const matchesSearch = 
@@ -489,11 +549,80 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                       </div>
                     </div>
                   </div>
+                  <div className="flex items-center gap-2 pt-2">
+                    <input 
+                      type="checkbox" 
+                      id="sendNotification" 
+                      className="h-4 w-4 rounded border-input"
+                    />
+                    <label htmlFor="sendNotification" className="text-sm text-muted-foreground">
+                      Send email notification to student
+                    </label>
+                  </div>
                   <div className="text-sm text-muted-foreground">
                     Course Price: ৳{Number(selectedStudent.course_price).toLocaleString()}
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Access Expiration */}
+              {selectedStudent.access_expires_at && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Clock className="h-5 w-5 text-amber-500" />
+                      Access Expiration
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Expires On</p>
+                        <p className="font-medium">
+                          {new Date(selectedStudent.access_expires_at).toLocaleDateString('en-US', {
+                            weekday: 'long',
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric',
+                          })}
+                        </p>
+                        {(() => {
+                          const daysRemaining = Math.ceil(
+                            (new Date(selectedStudent.access_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+                          );
+                          return daysRemaining > 0 ? (
+                            <p className={`text-sm ${daysRemaining <= 7 ? 'text-amber-500' : 'text-muted-foreground'}`}>
+                              {daysRemaining} days remaining
+                            </p>
+                          ) : (
+                            <p className="text-sm text-destructive">Access expired</p>
+                          );
+                        })()}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => sendExpirationNotification(selectedStudent, false)}
+                        >
+                          <Mail className="h-4 w-4 mr-2" />
+                          Send Reminder
+                        </Button>
+                        {new Date(selectedStudent.access_expires_at) < new Date() && (
+                          <Button 
+                            variant="destructive" 
+                            size="sm"
+                            onClick={() => sendExpirationNotification(selectedStudent, true)}
+                          >
+                            <Mail className="h-4 w-4 mr-2" />
+                            Send Expired Notice
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Certificate Info */}
               {selectedStudent.certificate_number && (
