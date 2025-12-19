@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { QuizAnalytics } from '@/components/quiz/QuizAnalytics';
+import { StudentProgressTracking } from '@/components/admin/StudentProgressTracking';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   ChartContainer,
@@ -138,7 +139,15 @@ export default function AdminAnalytics() {
         <p className="text-muted-foreground">Track your business performance</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="students">Student Progress</TabsTrigger>
+          <TabsTrigger value="quizzes">Quiz Performance</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview">
+          <div className="grid gap-6 md:grid-cols-2">
         {/* Revenue Chart */}
         <Card>
           <CardHeader>
@@ -282,13 +291,17 @@ export default function AdminAnalytics() {
             )}
           </CardContent>
         </Card>
-      </div>
+        </div>
+        </TabsContent>
 
-      {/* Quiz Analytics Section */}
-      <div className="mt-8">
-        <h2 className="text-2xl font-bold mb-4">Quiz Analytics</h2>
-        <QuizAnalytics />
-      </div>
+        <TabsContent value="students">
+          <StudentProgressTracking />
+        </TabsContent>
+
+        <TabsContent value="quizzes">
+          <QuizAnalytics />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
