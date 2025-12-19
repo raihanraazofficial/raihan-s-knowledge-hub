@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
 import { Star, Users, Clock, Award, Loader2 } from 'lucide-react';
 import { AnimatedSection } from '@/hooks/useScrollAnimation';
+import { CourseShare } from '@/components/course/CourseShare';
 
 export default function Courses() {
   const { data: courses = [], isLoading } = useQuery({
@@ -83,14 +84,19 @@ export default function Courses() {
                     <CardFooter className="pt-4 border-t border-slate-700">
                       <div className="flex items-center justify-between w-full">
                         <div className="flex items-center gap-2">
-                          <span className="text-2xl font-bold text-amber-400">৳{course.price}</span>
+                          <span className="text-2xl font-bold text-amber-400">
+                            {course.price === 0 ? 'Free' : `৳${course.price}`}
+                          </span>
                           {course.original_price && course.original_price > course.price && (
                             <span className="text-sm text-slate-500 line-through">৳{course.original_price}</span>
                           )}
                         </div>
-                        <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
-                          <Link to={`/courses/${course.slug}`}>Enroll Now</Link>
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <CourseShare courseTitle={course.title} courseSlug={course.slug} />
+                          <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+                            <Link to={`/courses/${course.slug}`}>Enroll Now</Link>
+                          </Button>
+                        </div>
                       </div>
                     </CardFooter>
                   </Card>
