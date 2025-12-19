@@ -27,6 +27,7 @@ import ProfileSettings from "./pages/ProfileSettings";
 import BloggerDashboard from "./pages/BloggerDashboard";
 import BloggerPostEditor from "./pages/BloggerPostEditor";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import TeacherCourseEditor from "./pages/TeacherCourseEditor";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import NotFound from "./pages/NotFound";
 
@@ -88,6 +89,7 @@ const App = () => (
             <Route path="/blogger/posts/new" element={<BloggerPostEditor />} />
             <Route path="/blogger/posts/:id" element={<BloggerPostEditor />} />
             <Route path="/teacher" element={<TeacherDashboard />} />
+            <Route path="/teacher/courses/:id" element={<TeacherCourseEditor />} />
             <Route path="/customer" element={<CustomerDashboard />} />
             
             {/* Admin routes */}
