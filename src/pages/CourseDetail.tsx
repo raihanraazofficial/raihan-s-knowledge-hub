@@ -86,7 +86,13 @@ export default function CourseDetail() {
     enabled: !!user && lessons.length > 0,
   });
 
-  const isEnrolled = enrollment?.status === 'active';
+  const accessExpiry = (enrollment as any)?.access_expires_at
+    ? new Date((enrollment as any).access_expires_at)
+    : null;
+  const isEnrolled =
+    !!enrollment &&
+    (enrollment.status === 'active' || enrollment.status === 'completed') &&
+    (!accessExpiry || accessExpiry >= new Date());
   const completedLessons = progressData.filter(p => p.completed).length;
   const progressPercent = lessons.length > 0 ? (completedLessons / lessons.length) * 100 : 0;
 
