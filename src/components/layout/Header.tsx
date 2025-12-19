@@ -1,7 +1,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Menu, X, User, LogOut, GraduationCap } from 'lucide-react';
+import { Menu, X, User, LogOut, GraduationCap, BookOpen } from 'lucide-react';
 import { useState } from 'react';
 import {
   DropdownMenu,
@@ -78,7 +78,13 @@ export function Header() {
                   Account
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="bg-popover border">
+                <DropdownMenuItem asChild>
+                  <Link to="/dashboard" className="flex items-center">
+                    <BookOpen className="h-4 w-4 mr-2" />
+                    My Learning
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleSignOut}>
                   <LogOut className="h-4 w-4 mr-2" />
                   Sign Out
@@ -120,10 +126,19 @@ export function Header() {
               </Link>
             ))}
             {user ? (
-              <Button variant="outline" onClick={handleSignOut} className="border-slate-600 text-slate-200 mt-2">
-                <LogOut className="h-4 w-4 mr-2" />
-                Sign Out
-              </Button>
+              <>
+                <Link
+                  to="/dashboard"
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  My Learning
+                </Link>
+                <Button variant="outline" onClick={handleSignOut} className="border-slate-600 text-slate-200 mt-2">
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Sign Out
+                </Button>
+              </>
             ) : (
               <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900 mt-2">
                 <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
