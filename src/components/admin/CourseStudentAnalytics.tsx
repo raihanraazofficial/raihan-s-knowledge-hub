@@ -23,6 +23,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   Search,
@@ -37,9 +38,11 @@ import {
   Mail,
   Send,
   Loader2,
+  UserX,
+  GraduationCap,
+  Star,
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Textarea } from '@/components/ui/textarea';
 
 interface StudentAnalytics {
   enrollment_id: string;
@@ -77,10 +80,13 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
   const [selectedStudent, setSelectedStudent] = useState<StudentAnalytics | null>(null);
+  const [editedStudent, setEditedStudent] = useState<StudentAnalytics | null>(null);
   const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set());
   const [showBulkEmailDialog, setShowBulkEmailDialog] = useState(false);
   const [bulkEmailType, setBulkEmailType] = useState<string>('access_expiring');
   const [isSendingBulkEmail, setIsSendingBulkEmail] = useState(false);
+  const [showBadgeDialog, setShowBadgeDialog] = useState(false);
+  const [selectedBadgeId, setSelectedBadgeId] = useState<string>('');
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -99,6 +105,19 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
       const { data, error } = await query;
       if (error) throw error;
       return data as StudentAnalytics[];
+    },
+  });
+
+  const { data: badges } = useQuery({
+    queryKey: ['admin-badges'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('badges')
+        .select('*')
+        .eq('is_active', true)
+        .order('name');
+      if (error) throw error;
+      return data;
     },
   });
 
@@ -155,7 +174,104 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
       toast({ title: 'Payment status updated' });
+    },
+  });
+
+  const revokeAccessMutation = useMutation({
+    mutationFn: async (enrollmentId: string) => {
+      const { error } = await supabase
+        .from('enrollments')
+        .update({ 
+          status: 'suspended',
+          access_expires_at: new Date().toISOString(),
+        })
+        .eq('id', enrollmentId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
+      toast({ title: 'Student access revoked' });
       setSelectedStudent(null);
+      setEditedStudent(null);
+    },
+  });
+
+  const restoreAccessMutation = useMutation({
+    mutationFn: async ({ enrollmentId, months }: { enrollmentId: string; months: number }) => {
+      const accessExpiresAt = new Date();
+      accessExpiresAt.setMonth(accessExpiresAt.getMonth() + months);
+      
+      const { error } = await supabase
+        .from('enrollments')
+        .update({ 
+          status: 'active',
+          access_expires_at: accessExpiresAt.toISOString(),
+        })
+        .eq('id', enrollmentId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
+      toast({ title: 'Student access restored' });
+    },
+  });
+
+  const generateCertificateMutation = useMutation({
+    mutationFn: async ({ userId, courseId }: { userId: string; courseId: string }) => {
+      const { data, error } = await supabase.functions.invoke('generate-certificate', {
+        body: { userId, courseId },
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
+      if (data.certificate) {
+        toast({ title: 'Certificate generated successfully' });
+      } else {
+        toast({ title: data.message || 'Certificate already exists' });
+      }
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: 'Failed to generate certificate', 
+        description: error.message,
+        variant: 'destructive' 
+      });
+    },
+  });
+
+  const awardBadgeMutation = useMutation({
+    mutationFn: async ({ userId, badgeId }: { userId: string; badgeId: string }) => {
+      // Check if user already has this badge
+      const { data: existing } = await supabase
+        .from('user_badges')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('badge_id', badgeId)
+        .single();
+      
+      if (existing) {
+        throw new Error('Student already has this badge');
+      }
+
+      const { error } = await supabase
+        .from('user_badges')
+        .insert({ user_id: userId, badge_id: badgeId });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
+      toast({ title: 'Badge awarded successfully' });
+      setShowBadgeDialog(false);
+      setSelectedBadgeId('');
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: 'Failed to award badge', 
+        description: error.message,
+        variant: 'destructive' 
+      });
     },
   });
 
@@ -256,6 +372,16 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
       title: 'Bulk emails sent', 
       description: `${successCount} sent, ${errorCount} failed` 
     });
+  };
+
+  const openStudentDetails = (student: StudentAnalytics) => {
+    setSelectedStudent(student);
+    setEditedStudent({ ...student });
+  };
+
+  const closeStudentDetails = () => {
+    setSelectedStudent(null);
+    setEditedStudent(null);
   };
 
   const filteredAnalytics = analytics?.filter((item) => {
@@ -383,6 +509,7 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
             <SelectItem value="active">Active</SelectItem>
             <SelectItem value="pending">Pending</SelectItem>
             <SelectItem value="completed">Completed</SelectItem>
+            <SelectItem value="suspended">Suspended</SelectItem>
             <SelectItem value="expired">Expired</SelectItem>
           </SelectContent>
         </Select>
@@ -519,6 +646,7 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                         variant={
                           student.enrollment_status === 'completed' ? 'default' : 
                           student.enrollment_status === 'active' ? 'secondary' : 
+                          student.enrollment_status === 'suspended' ? 'destructive' :
                           'outline'
                         }
                       >
@@ -529,7 +657,7 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => setSelectedStudent(student)}
+                        onClick={() => openStudentDetails(student)}
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
@@ -543,15 +671,15 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
       </Card>
 
       {/* Student Detail Dialog */}
-      <Dialog open={!!selectedStudent} onOpenChange={() => setSelectedStudent(null)}>
-        <DialogContent className="max-w-2xl">
+      <Dialog open={!!selectedStudent} onOpenChange={(open) => !open && closeStudentDetails()}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Student Details</DialogTitle>
             <DialogDescription>
               View and manage student enrollment
             </DialogDescription>
           </DialogHeader>
-          {selectedStudent && (
+          {selectedStudent && editedStudent && (
             <div className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
@@ -603,15 +731,9 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                     <div>
                       <label className="text-sm font-medium">Payment Status</label>
                       <Select 
-                        value={selectedStudent.payment_status}
+                        value={editedStudent.payment_status}
                         onValueChange={(value) => {
-                          updatePaymentMutation.mutate({
-                            enrollmentId: selectedStudent.enrollment_id,
-                            paymentStatus: value,
-                            amountPaid: value === 'full' 
-                              ? Number(selectedStudent.total_amount || selectedStudent.course_price)
-                              : Number(selectedStudent.amount_paid),
-                          });
+                          setEditedStudent({ ...editedStudent, payment_status: value });
                         }}
                       >
                         <SelectTrigger>
@@ -627,81 +749,109 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                     </div>
                     <div>
                       <label className="text-sm font-medium">Amount Paid (৳)</label>
-                      <div className="flex gap-2">
-                        <Input
-                          type="number"
-                          value={selectedStudent.amount_paid}
-                          onChange={(e) => setSelectedStudent({
-                            ...selectedStudent,
-                            amount_paid: Number(e.target.value),
-                          })}
-                        />
-                        <Button 
-                          onClick={() => {
-                            updatePaymentMutation.mutate({
-                              enrollmentId: selectedStudent.enrollment_id,
-                              paymentStatus: selectedStudent.payment_status,
-                              amountPaid: Number(selectedStudent.amount_paid),
-                            });
-                          }}
-                          disabled={updatePaymentMutation.isPending}
-                        >
-                          Update
-                        </Button>
-                      </div>
+                      <Input
+                        type="number"
+                        value={editedStudent.amount_paid}
+                        onChange={(e) => setEditedStudent({
+                          ...editedStudent,
+                          amount_paid: Number(e.target.value),
+                        })}
+                      />
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 pt-2">
-                    <input 
-                      type="checkbox" 
-                      id="sendNotification" 
-                      className="h-4 w-4 rounded border-input"
-                    />
-                    <label htmlFor="sendNotification" className="text-sm text-muted-foreground">
-                      Send email notification to student
-                    </label>
-                  </div>
+                  <Button 
+                    onClick={() => {
+                      updatePaymentMutation.mutate({
+                        enrollmentId: selectedStudent.enrollment_id,
+                        paymentStatus: editedStudent.payment_status,
+                        amountPaid: Number(editedStudent.amount_paid),
+                        sendNotification: true,
+                        studentEmail: selectedStudent.student_email,
+                        studentName: selectedStudent.student_name,
+                        courseName: selectedStudent.course_title,
+                        totalAmount: selectedStudent.total_amount || selectedStudent.course_price,
+                      });
+                    }}
+                    disabled={updatePaymentMutation.isPending}
+                  >
+                    {updatePaymentMutation.isPending ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : null}
+                    Update Payment & Notify
+                  </Button>
                   <div className="text-sm text-muted-foreground">
                     Course Price: ৳{Number(selectedStudent.course_price).toLocaleString()}
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Access Expiration */}
-              {selectedStudent.access_expires_at && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Clock className="h-5 w-5 text-amber-500" />
-                      Access Expiration
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Expires On</p>
-                        <p className="font-medium">
-                          {new Date(selectedStudent.access_expires_at).toLocaleDateString('en-US', {
-                            weekday: 'long',
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                          })}
+              {/* Access Management */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Clock className="h-5 w-5 text-amber-500" />
+                    Access Management
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Current Status</p>
+                      <Badge 
+                        variant={
+                          selectedStudent.enrollment_status === 'active' ? 'default' : 
+                          selectedStudent.enrollment_status === 'suspended' ? 'destructive' :
+                          'secondary'
+                        }
+                      >
+                        {selectedStudent.enrollment_status}
+                      </Badge>
+                      {selectedStudent.access_expires_at && (
+                        <p className="text-sm mt-2">
+                          Expires: {new Date(selectedStudent.access_expires_at).toLocaleDateString()}
+                          {(() => {
+                            const daysRemaining = Math.ceil(
+                              (new Date(selectedStudent.access_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+                            );
+                            return daysRemaining > 0 ? (
+                              <span className={`ml-2 ${daysRemaining <= 7 ? 'text-amber-500' : 'text-muted-foreground'}`}>
+                                ({daysRemaining} days remaining)
+                              </span>
+                            ) : (
+                              <span className="text-destructive ml-2">(expired)</span>
+                            );
+                          })()}
                         </p>
-                        {(() => {
-                          const daysRemaining = Math.ceil(
-                            (new Date(selectedStudent.access_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-                          );
-                          return daysRemaining > 0 ? (
-                            <p className={`text-sm ${daysRemaining <= 7 ? 'text-amber-500' : 'text-muted-foreground'}`}>
-                              {daysRemaining} days remaining
-                            </p>
-                          ) : (
-                            <p className="text-sm text-destructive">Access expired</p>
-                          );
-                        })()}
-                      </div>
-                      <div className="flex gap-2">
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedStudent.enrollment_status === 'active' && (
+                      <Button 
+                        variant="destructive" 
+                        size="sm"
+                        onClick={() => revokeAccessMutation.mutate(selectedStudent.enrollment_id)}
+                        disabled={revokeAccessMutation.isPending}
+                      >
+                        <UserX className="h-4 w-4 mr-2" />
+                        Revoke Access
+                      </Button>
+                    )}
+                    {(selectedStudent.enrollment_status === 'suspended' || selectedStudent.enrollment_status === 'expired') && (
+                      <Button 
+                        size="sm"
+                        onClick={() => restoreAccessMutation.mutate({ 
+                          enrollmentId: selectedStudent.enrollment_id, 
+                          months: selectedStudent.access_duration_months || 12 
+                        })}
+                        disabled={restoreAccessMutation.isPending}
+                      >
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Restore Access ({selectedStudent.access_duration_months || 12} months)
+                      </Button>
+                    )}
+                    {selectedStudent.access_expires_at && (
+                      <>
                         <Button 
                           variant="outline" 
                           size="sm"
@@ -712,7 +862,7 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                         </Button>
                         {new Date(selectedStudent.access_expires_at) < new Date() && (
                           <Button 
-                            variant="destructive" 
+                            variant="outline" 
                             size="sm"
                             onClick={() => sendExpirationNotification(selectedStudent, true)}
                           >
@@ -720,22 +870,22 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                             Send Expired Notice
                           </Button>
                         )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+                      </>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
 
-              {/* Certificate Info */}
-              {selectedStudent.certificate_number && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Award className="h-5 w-5 text-amber-500" />
-                      Certificate
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
+              {/* Certificate Management */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <GraduationCap className="h-5 w-5 text-amber-500" />
+                    Certificate
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {selectedStudent.certificate_number ? (
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-mono">{selectedStudent.certificate_number}</p>
@@ -753,9 +903,79 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                         </a>
                       </Button>
                     </div>
-                  </CardContent>
-                </Card>
-              )}
+                  ) : (
+                    <div className="space-y-4">
+                      <p className="text-sm text-muted-foreground">No certificate issued yet.</p>
+                      <Button
+                        onClick={() => generateCertificateMutation.mutate({
+                          userId: selectedStudent.user_id,
+                          courseId: selectedStudent.course_id,
+                        })}
+                        disabled={generateCertificateMutation.isPending}
+                      >
+                        {generateCertificateMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <GraduationCap className="h-4 w-4 mr-2" />
+                        )}
+                        Generate Certificate (Admin Override)
+                      </Button>
+                      <p className="text-xs text-muted-foreground">
+                        This will generate a certificate even if the student hasn't completed all requirements.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Badge Management */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Star className="h-5 w-5 text-amber-500" />
+                    Award Badge
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex gap-2">
+                    <Select value={selectedBadgeId} onValueChange={setSelectedBadgeId}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Select a badge to award" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {badges?.map((badge) => (
+                          <SelectItem key={badge.id} value={badge.id}>
+                            <div className="flex items-center gap-2">
+                              <div 
+                                className="w-3 h-3 rounded-full" 
+                                style={{ backgroundColor: badge.color }}
+                              />
+                              {badge.name} ({badge.points_value} pts)
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      onClick={() => {
+                        if (selectedBadgeId) {
+                          awardBadgeMutation.mutate({
+                            userId: selectedStudent.user_id,
+                            badgeId: selectedBadgeId,
+                          });
+                        }
+                      }}
+                      disabled={!selectedBadgeId || awardBadgeMutation.isPending}
+                    >
+                      {awardBadgeMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Award className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
         </DialogContent>
