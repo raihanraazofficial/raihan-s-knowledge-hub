@@ -1746,6 +1746,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_course_co_instructor: {
+        Args: {
+          _course_id: string
+          _permission_levels?: string[]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_course_primary_teacher: {
+        Args: { _course_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role:

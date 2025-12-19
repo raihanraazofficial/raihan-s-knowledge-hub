@@ -41,3 +41,6 @@ verify_jwt = false
 
 [functions.complete-2fa-auth]
 verify_jwt = false
+
+[functions.send-custom-email]
+verify_jwt = true

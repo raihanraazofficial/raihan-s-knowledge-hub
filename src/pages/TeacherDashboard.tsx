@@ -52,6 +52,9 @@ import { useToast } from '@/hooks/use-toast';
 import { StudentReportButton } from '@/components/teacher/StudentReportButton';
 import { BulkReportExport } from '@/components/teacher/BulkReportExport';
 import { CohortAnalytics } from '@/components/teacher/CohortAnalytics';
+import { SendEmailDialog } from '@/components/teacher/SendEmailDialog';
+import { BulkEnrollDialog } from '@/components/teacher/BulkEnrollDialog';
+import { PaymentManagementDialog } from '@/components/teacher/PaymentManagementDialog';
 import {
   BookOpen,
   Users,
@@ -69,6 +72,9 @@ import {
   Download,
   XCircle,
   Eye,
+  Mail,
+  DollarSign,
+  UserPlus,
 } from 'lucide-react';
 
 export default function TeacherDashboard() {
@@ -92,6 +98,13 @@ export default function TeacherDashboard() {
     studentName: string;
     courseName: string;
   } | null>(null);
+  const [emailTarget, setEmailTarget] = useState<{
+    email: string;
+    name: string;
+    courseName: string;
+  } | null>(null);
+  const [isBulkEnrollOpen, setIsBulkEnrollOpen] = useState(false);
+  const [paymentTarget, setPaymentTarget] = useState<any>(null);
   
   // New course form state
   const [newCourse, setNewCourse] = useState({
@@ -749,20 +762,29 @@ export default function TeacherDashboard() {
                       <CardTitle>Student Enrollments</CardTitle>
                       <CardDescription>View and manage student access</CardDescription>
                     </div>
-                    <Select
-                      value={selectedCourseForStudents || 'all'}
-                      onValueChange={(val) => setSelectedCourseForStudents(val === 'all' ? null : val)}
-                    >
-                      <SelectTrigger className="w-full sm:w-[200px]">
-                        <SelectValue placeholder="Filter by course" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Courses</SelectItem>
-                        {courses?.map(course => (
-                          <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex gap-2 flex-wrap">
+                      <Button
+                        variant="outline"
+                        onClick={() => setIsBulkEnrollOpen(true)}
+                      >
+                        <UserPlus className="h-4 w-4 mr-2" />
+                        Bulk Enroll
+                      </Button>
+                      <Select
+                        value={selectedCourseForStudents || 'all'}
+                        onValueChange={(val) => setSelectedCourseForStudents(val === 'all' ? null : val)}
+                      >
+                        <SelectTrigger className="w-full sm:w-[200px]">
+                          <SelectValue placeholder="Filter by course" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Courses</SelectItem>
+                          {courses?.map(course => (
+                            <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -813,11 +835,35 @@ export default function TeacherDashboard() {
                                   />
                                 </TableCell>
                                 <TableCell>
-                                  <div className="flex gap-1">
+                                  <div className="flex gap-1 flex-wrap">
+                                    {/* Email Button */}
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      title="Send Email"
+                                      onClick={() => setEmailTarget({
+                                        email: enrollment.student_email,
+                                        name: enrollment.student_name || 'Student',
+                                        courseName: enrollment.course_title,
+                                      })}
+                                    >
+                                      <Mail className="h-4 w-4" />
+                                    </Button>
+                                    {/* Payment Management */}
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      title="Manage Payment"
+                                      onClick={() => setPaymentTarget(enrollment)}
+                                    >
+                                      <DollarSign className="h-4 w-4" />
+                                    </Button>
+                                    {/* Certificate Actions */}
                                     {hasCertificate ? (
                                       <Button
                                         variant="ghost"
                                         size="sm"
+                                        title="Revoke Certificate"
                                         onClick={() => setCertificateAction({
                                           type: 'revoke',
                                           studentId: enrollment.user_id,
@@ -832,6 +878,7 @@ export default function TeacherDashboard() {
                                       <Button
                                         variant="ghost"
                                         size="sm"
+                                        title="Issue Certificate"
                                         onClick={() => setCertificateAction({
                                           type: 'issue',
                                           studentId: enrollment.user_id,
@@ -843,10 +890,12 @@ export default function TeacherDashboard() {
                                         <Award className="h-4 w-4" />
                                       </Button>
                                     )}
+                                    {/* Access Actions */}
                                     {enrollment.enrollment_status === 'active' ? (
                                       <Button
                                         variant="ghost"
                                         size="sm"
+                                        title="Revoke Access"
                                         onClick={() => setAccessAction({
                                           type: 'revoke',
                                           enrollmentId: enrollment.enrollment_id,
@@ -860,6 +909,7 @@ export default function TeacherDashboard() {
                                       <Button
                                         variant="ghost"
                                         size="sm"
+                                        title="Grant Access"
                                         onClick={() => setAccessAction({
                                           type: 'grant',
                                           enrollmentId: enrollment.enrollment_id,
@@ -1229,6 +1279,33 @@ export default function TeacherDashboard() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Email Dialog */}
+      {emailTarget && (
+        <SendEmailDialog
+          open={!!emailTarget}
+          onOpenChange={(open) => !open && setEmailTarget(null)}
+          studentEmail={emailTarget.email}
+          studentName={emailTarget.name}
+          courseName={emailTarget.courseName}
+        />
+      )}
+
+      {/* Bulk Enroll Dialog */}
+      <BulkEnrollDialog
+        open={isBulkEnrollOpen}
+        onOpenChange={setIsBulkEnrollOpen}
+        courses={courses?.map(c => ({ id: c.id, title: c.title, price: Number(c.price) })) || []}
+      />
+
+      {/* Payment Management Dialog */}
+      {paymentTarget && (
+        <PaymentManagementDialog
+          open={!!paymentTarget}
+          onOpenChange={(open) => !open && setPaymentTarget(null)}
+          enrollment={paymentTarget}
+        />
+      )}
     </Layout>
   );
 }
