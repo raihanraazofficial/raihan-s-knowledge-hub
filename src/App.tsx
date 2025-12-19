@@ -29,6 +29,7 @@ import BloggerPostEditor from "./pages/BloggerPostEditor";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import TeacherCourseEditor from "./pages/TeacherCourseEditor";
 import CustomerDashboard from "./pages/CustomerDashboard";
+import Wishlist from "./pages/Wishlist";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -91,6 +92,7 @@ const App = () => (
             <Route path="/teacher" element={<TeacherDashboard />} />
             <Route path="/teacher/courses/:id" element={<TeacherCourseEditor />} />
             <Route path="/customer" element={<CustomerDashboard />} />
+            <Route path="/wishlist" element={<Wishlist />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />

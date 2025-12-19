@@ -19,12 +19,14 @@ import {
   Star,
   Trophy,
   User,
+  Heart,
 } from 'lucide-react';
 import { BadgeDisplay } from '@/components/gamification/BadgeDisplay';
 import { PointsDisplay } from '@/components/gamification/PointsDisplay';
 import { Leaderboard } from '@/components/gamification/Leaderboard';
 import { StudentProfileEditor } from '@/components/student/StudentProfileEditor';
 import { CourseCompletionCertificate } from '@/components/student/CourseCompletionCertificate';
+import { useWishlist } from '@/hooks/useWishlist';
 
 interface EnrolledCourse {
   id: string;
@@ -46,6 +48,7 @@ interface EnrolledCourse {
 
 export default function StudentDashboard() {
   const { user, loading: authLoading } = useAuth();
+  const { wishlistItems } = useWishlist();
 
   const { data: enrollments, isLoading } = useQuery({
     queryKey: ['student-enrollments', user?.id],
@@ -238,6 +241,10 @@ export default function StudentDashboard() {
               <TabsTrigger value="profile" className="gap-2">
                 <User className="h-4 w-4" />
                 Profile
+              </TabsTrigger>
+              <TabsTrigger value="wishlist" className="gap-2">
+                <Heart className="h-4 w-4" />
+                Wishlist ({wishlistItems?.length || 0})
               </TabsTrigger>
             </TabsList>
 
@@ -474,6 +481,63 @@ export default function StudentDashboard() {
               <div className="max-w-2xl">
                 <StudentProfileEditor />
               </div>
+            </TabsContent>
+
+            {/* Wishlist Tab */}
+            <TabsContent value="wishlist" className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">My Wishlist</h2>
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/wishlist">
+                    View Full Wishlist
+                  </Link>
+                </Button>
+              </div>
+              
+              {wishlistItems?.length === 0 ? (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <Heart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">Your wishlist is empty</h3>
+                    <p className="text-muted-foreground mb-4">Save courses you're interested in</p>
+                    <Button asChild>
+                      <Link to="/courses">Browse Courses</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {wishlistItems?.slice(0, 6).map((item: any) => {
+                    const course = item.courses;
+                    if (!course) return null;
+                    return (
+                      <Card key={item.id} className="overflow-hidden">
+                        <img
+                          src={course.featured_image || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400'}
+                          alt={course.title}
+                          className="w-full h-32 object-cover"
+                          loading="lazy"
+                        />
+                        <CardContent className="pt-4">
+                          <Link to={`/courses/${course.slug}`}>
+                            <h3 className="font-semibold line-clamp-2 hover:text-primary transition-colors">
+                              {course.title}
+                            </h3>
+                          </Link>
+                          <div className="flex items-center justify-between mt-3">
+                            <span className="text-lg font-bold text-primary">
+                              {course.price === 0 ? 'Free' : `৳${course.price}`}
+                            </span>
+                            <Button asChild size="sm">
+                              <Link to={`/courses/${course.slug}`}>View</Link>
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </div>

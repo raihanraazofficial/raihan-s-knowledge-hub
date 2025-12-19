@@ -142,7 +142,7 @@ export function CourseReviews({ courseId, isEnrolled, isCompleted }: CourseRevie
         </CardHeader>
       </Card>
 
-      {/* Submit Review Form */}
+      {/* Submit Review Form - Show for enrolled students who haven't reviewed */}
       {isEnrolled && !userReview && (
         <Card>
           <CardHeader>
@@ -166,6 +166,23 @@ export function CourseReviews({ courseId, isEnrolled, isCompleted }: CourseRevie
               <Send className="h-4 w-4 mr-2" />
               Submit Review
             </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Message for non-enrolled users */}
+      {!isEnrolled && !user && (
+        <Card>
+          <CardContent className="py-6 text-center text-muted-foreground">
+            Please log in and enroll in this course to leave a review.
+          </CardContent>
+        </Card>
+      )}
+
+      {!isEnrolled && user && (
+        <Card>
+          <CardContent className="py-6 text-center text-muted-foreground">
+            Enroll in this course to leave a review.
           </CardContent>
         </Card>
       )}
