@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle, XCircle, ChevronRight, RotateCcw, Trophy } from 'lucide-react';
+import { CheckCircle, XCircle, ChevronRight, RotateCcw, Trophy, Clock, AlertTriangle } from 'lucide-react';
 
 export type QuestionType = 'multiple_choice' | 'multiple_select' | 'true_false' | 'fill_blank';
 
@@ -31,6 +31,7 @@ interface QuizPlayerProps {
   userId?: string;
   questions: QuizQuestion[];
   passingScore?: number;
+  timeLimitMinutes?: number | null;
   onComplete?: (passed: boolean, score: number) => void;
   isPreview?: boolean;
 }
@@ -42,6 +43,7 @@ export function QuizPlayer({
   userId, 
   questions, 
   passingScore = 70,
+  timeLimitMinutes,
   onComplete,
   isPreview = false,
 }: QuizPlayerProps) {
@@ -49,12 +51,51 @@ export function QuizPlayer({
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [showResults, setShowResults] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
+  const [timeRemaining, setTimeRemaining] = useState<number | null>(
+    timeLimitMinutes ? timeLimitMinutes * 60 : null
+  );
+  const [isTimeUp, setIsTimeUp] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const currentQuestion = questions[currentIndex];
   const questionType = currentQuestion?.question_type || 'multiple_choice';
   const progress = ((currentIndex + 1) / questions.length) * 100;
+
+  // Timer effect
+  useEffect(() => {
+    if (timeRemaining === null || showResults || isPreview) return;
+
+    if (timeRemaining <= 0) {
+      setIsTimeUp(true);
+      toast({
+        title: "Time's up!",
+        description: "Your quiz has been auto-submitted.",
+        variant: "destructive",
+      });
+      submitMutation.mutate();
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setTimeRemaining(prev => (prev !== null ? prev - 1 : null));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timeRemaining, showResults, isPreview]);
+
+  const formatTime = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const getTimeColor = (): string => {
+    if (timeRemaining === null) return 'text-muted-foreground';
+    if (timeRemaining <= 60) return 'text-destructive';
+    if (timeRemaining <= 180) return 'text-amber-500';
+    return 'text-muted-foreground';
+  };
 
   const isAnswerCorrect = (question: QuizQuestion, answer: AnswerValue): boolean => {
     const type = question.question_type || 'multiple_choice';
@@ -264,7 +305,16 @@ export function QuizPlayer({
       <CardHeader>
         <div className="flex items-center justify-between mb-2">
           <Badge variant="secondary">Question {currentIndex + 1} of {questions.length}</Badge>
-          <span className="text-sm text-muted-foreground">{Math.round(progress)}% complete</span>
+          <div className="flex items-center gap-3">
+            {timeRemaining !== null && (
+              <div className={`flex items-center gap-1 font-mono text-sm ${getTimeColor()}`}>
+                <Clock className="h-4 w-4" />
+                {formatTime(timeRemaining)}
+                {timeRemaining <= 60 && <AlertTriangle className="h-4 w-4 animate-pulse" />}
+              </div>
+            )}
+            <span className="text-sm text-muted-foreground">{Math.round(progress)}% complete</span>
+          </div>
         </div>
         <Progress value={progress} className="h-2" />
         <div className="flex items-center gap-2 mt-4">

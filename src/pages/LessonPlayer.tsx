@@ -428,8 +428,9 @@ export default function LessonPlayer() {
                     <QuizPlayer
                       lessonId={currentLesson.id}
                       userId={user.id}
-                      questions={quizQuestions}
-                      passingScore={70}
+                      questions={quizQuestions || []}
+                      passingScore={(currentLesson as any).quiz_passing_score || 70}
+                      timeLimitMinutes={(currentLesson as any).quiz_time_limit_minutes}
                       onComplete={(passed, score) => {
                         queryClient.invalidateQueries({ queryKey: ['quiz-attempts'] });
                         if (passed) {
