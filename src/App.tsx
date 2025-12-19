@@ -43,6 +43,10 @@ import CertificateTemplates from "./pages/admin/CertificateTemplates";
 import AdminBadges from "./pages/admin/AdminBadges";
 import AdminCoupons from "./pages/admin/AdminCoupons";
 import EmailTemplateEditor from "./pages/admin/EmailTemplateEditor";
+import AdminProjects from "./pages/admin/AdminProjects";
+import AdminPublications from "./pages/admin/AdminPublications";
+import AdminAbout from "./pages/admin/AdminAbout";
+import AdminCV from "./pages/admin/AdminCV";
 
 const queryClient = new QueryClient();
 
@@ -91,6 +95,10 @@ const App = () => (
               <Route path="badges" element={<AdminBadges />} />
               <Route path="coupons" element={<AdminCoupons />} />
               <Route path="email-templates" element={<EmailTemplateEditor />} />
+              <Route path="projects" element={<AdminProjects />} />
+              <Route path="publications" element={<AdminPublications />} />
+              <Route path="about" element={<AdminAbout />} />
+              <Route path="cv" element={<AdminCV />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
             

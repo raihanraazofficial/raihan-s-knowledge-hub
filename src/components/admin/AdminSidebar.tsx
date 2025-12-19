@@ -9,7 +9,12 @@ import {
   Settings,
   Award,
   Trophy,
-  Ticket
+  Ticket,
+  FolderOpen,
+  GraduationCap,
+  Mail,
+  User,
+  FileUser
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -40,8 +45,15 @@ const managementItems = [
   { title: 'Coupons', url: '/admin/coupons', icon: Ticket },
 ];
 
+const contentItems = [
+  { title: 'Projects', url: '/admin/projects', icon: FolderOpen },
+  { title: 'Publications', url: '/admin/publications', icon: GraduationCap },
+  { title: 'About Page', url: '/admin/about', icon: User },
+  { title: 'CV Page', url: '/admin/cv', icon: FileUser },
+];
+
 const settingsItems = [
-  { title: 'Email Templates', url: '/admin/email-templates', icon: Settings },
+  { title: 'Email Templates', url: '/admin/email-templates', icon: Mail },
   { title: 'Settings', url: '/admin/settings', icon: Settings },
 ];
 
@@ -80,6 +92,28 @@ export function AdminSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {managementItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild>
+                    <NavLink 
+                      to={item.url}
+                      className="flex items-center gap-2 hover:bg-muted/50 rounded-md px-2 py-1.5"
+                      activeClassName="bg-primary/10 text-primary font-medium"
+                    >
+                      <item.icon className="h-4 w-4" />
+                      {!collapsed && <span>{item.title}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Content</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {contentItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
                     <NavLink 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,11 +7,26 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Tag, X } from 'lucide-react';
+
+interface Coupon {
+  id: string;
+  code: string;
+  discount_type: string;
+  discount_value: number;
+  min_purchase: number | null;
+  max_uses: number | null;
+  used_count: number | null;
+  valid_from: string | null;
+  valid_until: string | null;
+  is_active: boolean | null;
+  applicable_courses: string[] | null;
+}
 
 export default function Checkout() {
   const { productType, productId } = useParams();
@@ -30,6 +45,11 @@ export default function Checkout() {
   const [transactionId, setTransactionId] = useState('');
   const [paymentPhone, setPaymentPhone] = useState('');
   const [notes, setNotes] = useState('');
+
+  // Coupon state
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
 
   const { data: product, isLoading: productLoading } = useQuery({
     queryKey: ['checkout-product', productType, productId],
@@ -61,6 +81,75 @@ export default function Checkout() {
     return `ORD-${date}-${random}`;
   };
 
+  // Calculate discounted price
+  const originalPrice = product?.price || 0;
+  const discountAmount = appliedCoupon
+    ? appliedCoupon.discount_type === 'percentage'
+      ? (originalPrice * appliedCoupon.discount_value) / 100
+      : appliedCoupon.discount_value
+    : 0;
+  const finalPrice = Math.max(0, originalPrice - discountAmount);
+
+  const applyCoupon = async () => {
+    if (!couponCode.trim()) {
+      toast({ title: 'Please enter a coupon code', variant: 'destructive' });
+      return;
+    }
+
+    setCouponLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('coupons')
+        .select('*')
+        .eq('code', couponCode.toUpperCase())
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) {
+        toast({ title: 'Invalid coupon code', variant: 'destructive' });
+        return;
+      }
+
+      // Validate coupon
+      const now = new Date();
+      if (data.valid_from && new Date(data.valid_from) > now) {
+        toast({ title: 'Coupon is not yet active', variant: 'destructive' });
+        return;
+      }
+      if (data.valid_until && new Date(data.valid_until) < now) {
+        toast({ title: 'Coupon has expired', variant: 'destructive' });
+        return;
+      }
+      if (data.max_uses && (data.used_count || 0) >= data.max_uses) {
+        toast({ title: 'Coupon usage limit reached', variant: 'destructive' });
+        return;
+      }
+      if (data.min_purchase && originalPrice < data.min_purchase) {
+        toast({ title: `Minimum purchase of ৳${data.min_purchase} required`, variant: 'destructive' });
+        return;
+      }
+      if (data.applicable_courses && data.applicable_courses.length > 0 && productType === 'course') {
+        if (!data.applicable_courses.includes(productId!)) {
+          toast({ title: 'Coupon not valid for this course', variant: 'destructive' });
+          return;
+        }
+      }
+
+      setAppliedCoupon(data);
+      toast({ title: 'Coupon applied!', description: `You saved ৳${discountAmount.toFixed(0)}` });
+    } catch (error: any) {
+      toast({ title: 'Error applying coupon', description: error.message, variant: 'destructive' });
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -82,7 +171,7 @@ export default function Checkout() {
         user_id: user?.id || null,
         product_type: productType,
         product_id: productId,
-        amount: product?.price || 0,
+        amount: finalPrice,
         currency: 'BDT',
         payment_method: paymentMethod,
         payment_phone: paymentPhone,
@@ -92,6 +181,8 @@ export default function Checkout() {
         customer_email: customerEmail,
         customer_phone: customerPhone,
         notes: notes,
+        coupon_id: appliedCoupon?.id || null,
+        discount_amount: discountAmount || null,
       });
 
       if (error) throw error;
@@ -177,15 +268,54 @@ export default function Checkout() {
                       className="w-full h-32 object-cover rounded-lg mb-4"
                     />
                     <h3 className="text-lg font-semibold text-white mb-2">{product.title}</h3>
-                    <div className="border-t border-slate-700 pt-4 mt-4">
-                      <div className="flex justify-between text-slate-400 mb-2">
+                    <div className="border-t border-slate-700 pt-4 mt-4 space-y-2">
+                      <div className="flex justify-between text-slate-400">
                         <span>Price</span>
-                        <span>৳{product.price}</span>
+                        <span>৳{originalPrice}</span>
                       </div>
-                      <div className="flex justify-between text-xl font-bold text-amber-400">
+                      {appliedCoupon && (
+                        <div className="flex justify-between text-emerald-400">
+                          <span>Discount</span>
+                          <span>-৳{discountAmount.toFixed(0)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-xl font-bold text-amber-400 pt-2 border-t border-slate-700">
                         <span>Total</span>
-                        <span>৳{product.price}</span>
+                        <span>৳{finalPrice}</span>
                       </div>
+                    </div>
+
+                    {/* Coupon Input */}
+                    <div className="mt-4 pt-4 border-t border-slate-700">
+                      <Label className="text-slate-300 text-sm">Have a coupon code?</Label>
+                      {appliedCoupon ? (
+                        <div className="flex items-center justify-between mt-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-2">
+                          <div className="flex items-center gap-2">
+                            <Tag className="h-4 w-4 text-emerald-400" />
+                            <span className="text-emerald-400 font-mono">{appliedCoupon.code}</span>
+                          </div>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={removeCoupon}>
+                            <X className="h-4 w-4 text-slate-400" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-2 mt-2">
+                          <Input
+                            value={couponCode}
+                            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                            placeholder="Enter code"
+                            className="bg-slate-900 border-slate-700 text-white font-mono"
+                          />
+                          <Button 
+                            variant="outline" 
+                            onClick={applyCoupon} 
+                            disabled={couponLoading}
+                            className="border-slate-600 text-slate-300"
+                          >
+                            {couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -281,7 +411,7 @@ export default function Checkout() {
                   <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
                     <h4 className="text-white font-medium mb-2">Payment Instructions:</h4>
                     <ol className="list-decimal list-inside text-slate-400 space-y-1 text-sm">
-                      <li>Send ৳{product?.price || 0} to our {paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1)} number: <span className="text-amber-400 font-mono">01XXXXXXXXX</span></li>
+                      <li>Send ৳{finalPrice} to our {paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1)} number: <span className="text-amber-400 font-mono">01XXXXXXXXX</span></li>
                       <li>Use "Send Money" option</li>
                       <li>Copy the Transaction ID from your payment confirmation</li>
                       <li>Enter the Transaction ID below</li>
