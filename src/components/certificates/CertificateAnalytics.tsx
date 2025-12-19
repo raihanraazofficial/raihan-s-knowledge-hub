@@ -1,9 +1,30 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Award, Download, TrendingUp, Calendar } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { useToast } from '@/hooks/use-toast';
+import { Award, Download, TrendingUp, Calendar, Ban, Eye, Search } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface CertificateAnalytics {
@@ -17,6 +38,13 @@ interface CertificateAnalytics {
 }
 
 export function CertificateAnalytics() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
+  const [selectedCert, setSelectedCert] = useState<any>(null);
+  const [revokeReason, setRevokeReason] = useState('');
+
   const { data: analytics, isLoading } = useQuery({
     queryKey: ['certificate-analytics'],
     queryFn: async () => {
@@ -29,10 +57,10 @@ export function CertificateAnalytics() {
     },
   });
 
-  const { data: recentCertificates } = useQuery({
-    queryKey: ['recent-certificates'],
+  const { data: allCertificates } = useQuery({
+    queryKey: ['all-certificates', searchTerm],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('certificates')
         .select(`
           id,
@@ -40,14 +68,62 @@ export function CertificateAnalytics() {
           student_name,
           course_title,
           issued_at,
-          download_count
+          download_count,
+          is_revoked,
+          revoked_at,
+          revoke_reason,
+          user_id,
+          course_id
         `)
-        .order('issued_at', { ascending: false })
-        .limit(10);
+        .order('issued_at', { ascending: false });
+      
+      if (searchTerm) {
+        query = query.or(`certificate_number.ilike.%${searchTerm}%,student_name.ilike.%${searchTerm}%,course_title.ilike.%${searchTerm}%`);
+      }
+      
+      const { data, error } = await query.limit(50);
       if (error) throw error;
       return data;
     },
   });
+
+  const revokeMutation = useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const { error } = await supabase
+        .from('certificates')
+        .update({
+          is_revoked: true,
+          revoked_at: new Date().toISOString(),
+          revoke_reason: reason,
+        })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['all-certificates'] });
+      queryClient.invalidateQueries({ queryKey: ['certificate-analytics'] });
+      toast({ title: 'Certificate revoked successfully' });
+      setRevokeDialogOpen(false);
+      setSelectedCert(null);
+      setRevokeReason('');
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  const handleRevoke = (cert: any) => {
+    setSelectedCert(cert);
+    setRevokeDialogOpen(true);
+  };
+
+  const confirmRevoke = () => {
+    if (!revokeReason.trim()) {
+      toast({ title: 'Please provide a reason for revocation', variant: 'destructive' });
+      return;
+    }
+    revokeMutation.mutate({ id: selectedCert.id, reason: revokeReason });
+  };
 
   if (isLoading) {
     return (
@@ -146,54 +222,129 @@ export function CertificateAnalytics() {
         </Card>
       )}
 
-      {/* Recent Certificates Table */}
+      {/* Certificate Management Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Certificates</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle>Certificate Management</CardTitle>
+            <div className="relative w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search certificates..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
-          {recentCertificates && recentCertificates.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b">
-                    <th className="text-left py-2 font-medium">Certificate ID</th>
-                    <th className="text-left py-2 font-medium">Student</th>
-                    <th className="text-left py-2 font-medium">Course</th>
-                    <th className="text-left py-2 font-medium">Issued</th>
-                    <th className="text-right py-2 font-medium">Downloads</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentCertificates.map((cert) => (
-                    <tr key={cert.id} className="border-b last:border-0">
-                      <td className="py-2">
-                        <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
-                          {cert.certificate_number}
-                        </code>
-                      </td>
-                      <td className="py-2">{cert.student_name || 'Unknown'}</td>
-                      <td className="py-2">{cert.course_title || 'Unknown'}</td>
-                      <td className="py-2 text-muted-foreground">
-                        {new Date(cert.issued_at).toLocaleDateString()}
-                      </td>
-                      <td className="py-2 text-right">
-                        <Badge variant="secondary">{cert.download_count || 0}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {allCertificates && allCertificates.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Certificate ID</TableHead>
+                  <TableHead>Student</TableHead>
+                  <TableHead>Course</TableHead>
+                  <TableHead>Issued</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {allCertificates.map((cert) => (
+                  <TableRow key={cert.id}>
+                    <TableCell>
+                      <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
+                        {cert.certificate_number}
+                      </code>
+                    </TableCell>
+                    <TableCell>{cert.student_name || 'Unknown'}</TableCell>
+                    <TableCell>{cert.course_title || 'Unknown'}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {new Date(cert.issued_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      {cert.is_revoked ? (
+                        <div>
+                          <Badge variant="destructive">Revoked</Badge>
+                          {cert.revoke_reason && (
+                            <p className="text-xs text-muted-foreground mt-1 max-w-[150px] truncate" title={cert.revoke_reason}>
+                              {cert.revoke_reason}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <Badge className="bg-green-500">Valid</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          asChild
+                        >
+                          <a href={`/certificate/${cert.certificate_number}`} target="_blank" rel="noopener noreferrer">
+                            <Eye className="h-4 w-4" />
+                          </a>
+                        </Button>
+                        {!cert.is_revoked && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleRevoke(cert)}
+                          >
+                            <Ban className="h-4 w-4 text-destructive" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
               <Award className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>No certificates have been issued yet.</p>
-              <p className="text-sm mt-1">Certificates are generated when students complete courses with all quizzes passed.</p>
+              <p>No certificates found.</p>
+              <p className="text-sm mt-1">Certificates are generated when students complete courses.</p>
             </div>
           )}
         </CardContent>
       </Card>
+
+      {/* Revoke Dialog */}
+      <Dialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Revoke Certificate</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              You are about to revoke certificate <strong>{selectedCert?.certificate_number}</strong> for <strong>{selectedCert?.student_name}</strong>.
+            </p>
+            <p className="text-sm text-destructive">
+              This action cannot be undone. The certificate will be marked as invalid.
+            </p>
+            <div className="space-y-2">
+              <Label>Reason for Revocation *</Label>
+              <Textarea
+                value={revokeReason}
+                onChange={(e) => setRevokeReason(e.target.value)}
+                placeholder="e.g., Terms violation, fraud detection, etc."
+                rows={3}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRevokeDialogOpen(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmRevoke} disabled={revokeMutation.isPending}>
+              Revoke Certificate
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Per-Course Analytics */}
       {analytics && analytics.filter(a => Number(a.total_certificates) > 0).length > 0 && (
