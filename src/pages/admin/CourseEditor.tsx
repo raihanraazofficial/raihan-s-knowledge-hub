@@ -19,8 +19,9 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award } from 'lucide-react';
 import { LessonQuizEditor } from '@/components/quiz/LessonQuizEditor';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -267,6 +268,7 @@ export default function CourseEditor() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [deleteLessonId, setDeleteLessonId] = useState<string | null>(null);
   const [openQuizEditors, setOpenQuizEditors] = useState<Set<string>>(new Set());
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -341,6 +343,18 @@ export default function CourseEditor() {
     enabled: isEditing,
   });
 
+  const { data: certificateTemplates } = useQuery({
+    queryKey: ['certificate-templates'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('certificate_templates')
+        .select('id, name, primary_color, is_default')
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+  });
+
   useEffect(() => {
     if (course) {
       form.reset({
@@ -354,6 +368,7 @@ export default function CourseEditor() {
         is_featured: course.is_featured || false,
         is_bestseller: course.is_bestseller || false,
       });
+      setSelectedTemplateId(course.certificate_template_id || null);
     }
   }, [course, form]);
 
@@ -375,6 +390,7 @@ export default function CourseEditor() {
         duration_hours: data.duration_hours || 0,
         is_featured: data.is_featured,
         is_bestseller: data.is_bestseller,
+        certificate_template_id: selectedTemplateId || null,
       };
 
       let courseId = id;
@@ -730,6 +746,40 @@ export default function CourseEditor() {
                           </FormItem>
                         )}
                       />
+
+                      {/* Certificate Template Selection */}
+                      <div className="space-y-2 rounded-lg border p-3">
+                        <div className="flex items-center gap-2">
+                          <Award className="h-4 w-4 text-muted-foreground" />
+                          <label className="text-sm font-medium">Certificate Template</label>
+                        </div>
+                        <Select
+                          value={selectedTemplateId || 'default'}
+                          onValueChange={(value) => setSelectedTemplateId(value === 'default' ? null : value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Use default template" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="default">Use default template</SelectItem>
+                            {certificateTemplates?.map((template) => (
+                              <SelectItem key={template.id} value={template.id}>
+                                <div className="flex items-center gap-2">
+                                  <div 
+                                    className="w-3 h-3 rounded-full" 
+                                    style={{ backgroundColor: template.primary_color }}
+                                  />
+                                  {template.name}
+                                  {template.is_default && ' (default)'}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          Choose a template for course certificates
+                        </p>
+                      </div>
 
                       <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
                         {saveMutation.isPending ? (

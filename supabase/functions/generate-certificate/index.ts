@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// @ts-ignore - Resend package for email sending
+import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,6 +21,8 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
+    
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const { userId, courseId }: CertificateRequest = await req.json();
@@ -198,6 +202,81 @@ serve(async (req) => {
         progress_percent: 100
       })
       .eq("id", enrollment.id);
+
+    // Send email notification
+    if (resendApiKey && profile.email) {
+      try {
+        const resend = new Resend(resendApiKey);
+        const certificateUrl = `${supabaseUrl.replace('.supabase.co', '.lovable.app')}/certificate/${certificateNumber}`;
+        const pdfUrl = `${supabaseUrl}/functions/v1/generate-certificate-pdf?certificate_number=${certificateNumber}`;
+        
+        console.log(`Sending certificate email to: ${profile.email}`);
+        
+        const emailResponse = await resend.emails.send({
+          from: "Certificates <onboarding@resend.dev>",
+          to: [profile.email],
+          subject: `🎉 Congratulations! Your Certificate for "${course.title}" is Ready`,
+          html: `
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <style>
+                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background: linear-gradient(135deg, #d97706, #f59e0b); padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+                .header h1 { color: white; margin: 0; font-size: 28px; }
+                .header p { color: rgba(255,255,255,0.9); margin: 10px 0 0; }
+                .content { background: #fff; padding: 30px; border: 1px solid #e5e7eb; border-top: none; }
+                .certificate-box { background: linear-gradient(135deg, #fef3c7, #fff); border: 2px solid #d97706; border-radius: 10px; padding: 20px; text-align: center; margin: 20px 0; }
+                .certificate-id { font-family: monospace; background: #f3f4f6; padding: 8px 16px; border-radius: 4px; display: inline-block; }
+                .btn { display: inline-block; padding: 14px 28px; background: #d97706; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; margin: 10px 5px; }
+                .btn-outline { background: transparent; border: 2px solid #d97706; color: #d97706; }
+                .footer { background: #f9fafb; padding: 20px; text-align: center; border-radius: 0 0 10px 10px; border: 1px solid #e5e7eb; border-top: none; }
+                .footer p { margin: 0; color: #6b7280; font-size: 14px; }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <div class="header">
+                  <h1>🎓 Congratulations!</h1>
+                  <p>You've earned a certificate</p>
+                </div>
+                <div class="content">
+                  <p>Dear <strong>${profile.full_name || 'Student'}</strong>,</p>
+                  <p>We're thrilled to congratulate you on successfully completing the course:</p>
+                  
+                  <div class="certificate-box">
+                    <h2 style="color: #d97706; margin: 0 0 15px;">${course.title}</h2>
+                    <p style="margin: 0 0 10px;">Certificate ID:</p>
+                    <span class="certificate-id">${certificateNumber}</span>
+                  </div>
+                  
+                  <p>Your dedication and hard work have paid off! This certificate recognizes your achievement and can be shared with employers, colleagues, or on your professional profiles.</p>
+                  
+                  <div style="text-align: center; margin: 30px 0;">
+                    <a href="${certificateUrl}" class="btn">View Certificate</a>
+                    <a href="${pdfUrl}" class="btn btn-outline">Download PDF</a>
+                  </div>
+                  
+                  <p style="color: #6b7280; font-size: 14px;">Your certificate can also be verified by anyone at our verification page using the certificate ID above.</p>
+                </div>
+                <div class="footer">
+                  <p>Keep learning and growing! 🚀</p>
+                </div>
+              </div>
+            </body>
+            </html>
+          `,
+        });
+        
+        console.log("Certificate email sent successfully:", emailResponse);
+      } catch (emailError) {
+        console.error("Failed to send certificate email:", emailError);
+        // Don't fail the whole operation if email fails
+      }
+    } else {
+      console.log("Email not sent: RESEND_API_KEY not configured or no email address");
+    }
 
     return new Response(
       JSON.stringify({ 
