@@ -824,36 +824,48 @@ export type Database = {
       }
       quiz_questions: {
         Row: {
+          case_sensitive: boolean | null
           correct_answer: number
+          correct_answers: number[] | null
           created_at: string | null
           explanation: string | null
+          fill_blank_answer: string | null
           id: string
           lesson_id: string
           options: Json
           order_index: number | null
           question: string
+          question_type: string
           updated_at: string | null
         }
         Insert: {
+          case_sensitive?: boolean | null
           correct_answer: number
+          correct_answers?: number[] | null
           created_at?: string | null
           explanation?: string | null
+          fill_blank_answer?: string | null
           id?: string
           lesson_id: string
           options?: Json
           order_index?: number | null
           question: string
+          question_type?: string
           updated_at?: string | null
         }
         Update: {
+          case_sensitive?: boolean | null
           correct_answer?: number
+          correct_answers?: number[] | null
           created_at?: string | null
           explanation?: string | null
+          fill_blank_answer?: string | null
           id?: string
           lesson_id?: string
           options?: Json
           order_index?: number | null
           question?: string
+          question_type?: string
           updated_at?: string | null
         }
         Relationships: [
@@ -919,7 +931,55 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      question_analytics: {
+        Row: {
+          correct_answer: number | null
+          correct_rate: number | null
+          lesson_id: string | null
+          question: string | null
+          question_id: string | null
+          question_type: string | null
+          total_responses: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_analytics: {
+        Row: {
+          avg_score: number | null
+          course_id: string | null
+          course_title: string | null
+          last_attempt_at: string | null
+          lesson_id: string | null
+          lesson_title: string | null
+          pass_rate: number | null
+          total_attempts: number | null
+          total_students: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_attempts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       has_role: {
