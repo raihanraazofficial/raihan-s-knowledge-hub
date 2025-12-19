@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.award-badge]
 verify_jwt = true
+
+[functions.send-expiration-reminders]
+verify_jwt = false
