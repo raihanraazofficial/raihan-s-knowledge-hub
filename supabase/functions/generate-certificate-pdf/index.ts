@@ -1,18 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { PDFDocument, rgb, StandardFonts } from "https://esm.sh/pdf-lib@1.17.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-
-// Generate QR code as SVG
-function generateQRCodeSVG(url: string, size: number = 100): string {
-  // Simple QR code placeholder using a data URL approach
-  // We'll use a QR code API service for reliable generation
-  const encodedUrl = encodeURIComponent(url);
-  return `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodedUrl}&format=svg" width="${size}" height="${size}" alt="QR Code" />`;
-}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -89,25 +82,7 @@ serve(async (req) => {
       template = defaultTemplate;
     }
 
-    // Fallback template settings
-    const settings = {
-      primaryColor: template?.primary_color || "#d97706",
-      secondaryColor: template?.secondary_color || "#f59e0b",
-      accentColor: template?.accent_color || "#fef3c7",
-      textColor: template?.text_color || "#1c1917",
-      borderStyle: template?.border_style || "double",
-      backgroundStyle: template?.background_style || "gradient",
-      logoUrl: template?.logo_url,
-      signatureName: template?.signature_name || "Course Director",
-      signatureTitle: template?.signature_title || "Authorized Signature",
-      secondSignatureName: template?.second_signature_name,
-      secondSignatureTitle: template?.second_signature_title,
-      footerText: template?.footer_text,
-      showQrCode: template?.show_qr_code !== false,
-      showDuration: template?.show_duration !== false,
-    };
-
-    // Fetch profile
+    // Get profile name
     let profileName = certificate.student_name || "Student";
     if (certificate.user_id && !certificate.student_name) {
       const { data: profile } = await supabase
@@ -127,331 +102,306 @@ serve(async (req) => {
       day: "numeric",
     });
     const duration = certificate.courses?.duration_hours || 0;
-    const verifyUrl = `${supabaseUrl.replace('.supabase.co', '.lovable.app')}/verify-certificate?id=${certificateNumber}`;
+    const signatureName = template?.signature_name || "Course Director";
+    const signatureTitle = template?.signature_title || "Authorized Signature";
 
-    // Generate border styles
-    const getBorderStyle = () => {
-      switch (settings.borderStyle) {
-        case "single":
-          return `border: 4px solid ${settings.primaryColor};`;
-        case "double":
-          return `border: 4px double ${settings.primaryColor};`;
-        case "ornate":
-          return `border: 6px solid ${settings.primaryColor}; border-image: repeating-linear-gradient(45deg, ${settings.primaryColor}, ${settings.primaryColor} 10px, ${settings.secondaryColor} 10px, ${settings.secondaryColor} 20px) 6;`;
-        default:
-          return `border: 4px solid ${settings.primaryColor};`;
-      }
-    };
+    // Create PDF document (landscape A4)
+    const pdfDoc = await PDFDocument.create();
+    const page = pdfDoc.addPage([842, 595]); // A4 landscape
+    const { width, height } = page.getSize();
 
-    // Generate background styles
-    const getBackgroundStyle = () => {
-      switch (settings.backgroundStyle) {
-        case "solid":
-          return `background: #fff;`;
-        case "gradient":
-          return `background: linear-gradient(135deg, ${settings.accentColor} 0%, #fff 50%, ${settings.accentColor} 100%);`;
-        case "radial":
-          return `background: radial-gradient(circle at center, #fff 0%, ${settings.accentColor} 100%);`;
-        default:
-          return `background: linear-gradient(135deg, ${settings.accentColor} 0%, #fff 50%, ${settings.accentColor} 100%);`;
-      }
-    };
+    // Load fonts
+    const timesRoman = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+    const timesItalic = await pdfDoc.embedFont(StandardFonts.TimesRomanBoldItalic);
+    const helvetica = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const helveticaBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-    const qrCodeHtml = settings.showQrCode 
-      ? `<div class="qr-section">
-           <div class="qr-code">${generateQRCodeSVG(verifyUrl, 80)}</div>
-           <p class="qr-label">Scan to verify</p>
-         </div>`
-      : '';
+    // Colors
+    const primaryColor = rgb(0.85, 0.47, 0.02); // Amber/gold
+    const textColor = rgb(0.11, 0.10, 0.09);
+    const grayColor = rgb(0.47, 0.45, 0.42);
+    const lightGray = rgb(0.85, 0.85, 0.85);
 
-    const secondSignatureHtml = settings.secondSignatureName
-      ? `<div class="signature">
-           <div class="signature-line">
-             <p class="signature-name">${settings.secondSignatureName}</p>
-           </div>
-           <p class="signature-title">${settings.secondSignatureTitle || 'Authorized Signature'}</p>
-         </div>`
-      : `<div class="signature">
-           <div class="signature-line">
-             <p class="signature-name">Platform Admin</p>
-           </div>
-           <p class="signature-title">Authorized Signature</p>
-         </div>`;
+    // Background - cream/off-white gradient effect with subtle pattern
+    page.drawRectangle({
+      x: 0,
+      y: 0,
+      width: width,
+      height: height,
+      color: rgb(0.99, 0.98, 0.96),
+    });
 
-    const durationHtml = settings.showDuration && duration > 0
-      ? `<div class="detail-item">
-           <p class="detail-label">Duration</p>
-           <p class="detail-value">${duration} Hours</p>
-         </div>`
-      : '';
+    // Decorative border
+    const borderWidth = 4;
+    const margin = 30;
+    
+    // Outer border
+    page.drawRectangle({
+      x: margin,
+      y: margin,
+      width: width - 2 * margin,
+      height: height - 2 * margin,
+      borderColor: primaryColor,
+      borderWidth: borderWidth,
+    });
 
-    const logoHtml = settings.logoUrl
-      ? `<img src="${settings.logoUrl}" alt="Logo" class="logo-img" />`
-      : `<div class="logo-emoji">🎓</div>`;
+    // Inner decorative border
+    page.drawRectangle({
+      x: margin + 15,
+      y: margin + 15,
+      width: width - 2 * (margin + 15),
+      height: height - 2 * (margin + 15),
+      borderColor: rgb(0.96, 0.62, 0.04),
+      borderWidth: 1,
+    });
 
-    const html = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@400;500;600&display=swap');
-    
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    
-    body { font-family: 'Inter', sans-serif; background: #fff; }
-    
-    .certificate {
-      width: 1056px;
-      height: 816px;
-      padding: 40px;
-      ${getBackgroundStyle()}
-      position: relative;
-      overflow: hidden;
-    }
-    
-    .border-frame {
-      ${getBorderStyle()}
-      height: 100%;
-      padding: 30px;
-      position: relative;
-    }
-    
-    .inner-border {
-      border: 2px solid ${settings.secondaryColor};
-      height: 100%;
-      padding: 40px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-    }
-    
-    .corner {
-      position: absolute;
-      width: 60px;
-      height: 60px;
-      border: 3px solid ${settings.primaryColor};
-    }
-    
-    .corner-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
-    .corner-tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
-    .corner-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
-    .corner-br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
-    
-    .header { text-align: center; }
-    
-    .logo {
-      width: 80px;
-      height: 80px;
-      background: linear-gradient(135deg, ${settings.primaryColor}, ${settings.secondaryColor});
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 20px;
-      color: white;
-      font-size: 36px;
-      overflow: hidden;
-    }
-    
-    .logo-img { width: 100%; height: 100%; object-fit: cover; }
-    .logo-emoji { font-size: 36px; }
-    
-    .title {
-      font-family: 'Playfair Display', serif;
-      font-size: 42px;
-      color: ${settings.primaryColor};
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      margin-bottom: 5px;
-    }
-    
-    .subtitle {
-      font-size: 14px;
-      color: #78716c;
-      letter-spacing: 6px;
-      text-transform: uppercase;
-    }
-    
-    .content {
-      text-align: center;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-    }
-    
-    .presents { font-size: 16px; color: #78716c; }
-    
-    .recipient {
-      font-family: 'Playfair Display', serif;
-      font-size: 48px;
-      color: ${settings.textColor};
-      font-weight: 700;
-    }
-    
-    .achievement {
-      font-size: 16px;
-      color: #57534e;
-      max-width: 500px;
-      line-height: 1.6;
-    }
-    
-    .course-name {
-      font-family: 'Playfair Display', serif;
-      font-size: 28px;
-      color: ${settings.primaryColor};
-      font-weight: 600;
-    }
-    
-    .details {
-      display: flex;
-      gap: 60px;
-      font-size: 14px;
-      color: #57534e;
-    }
-    
-    .detail-item { text-align: center; }
-    
-    .detail-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      color: #a8a29e;
-      margin-bottom: 4px;
-    }
-    
-    .detail-value { font-weight: 600; color: ${settings.textColor}; }
-    
-    .footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      width: 100%;
-      padding-top: 20px;
-    }
-    
-    .signature { text-align: center; width: 180px; }
-    
-    .signature-line {
-      border-top: 2px solid ${settings.primaryColor};
-      margin-bottom: 8px;
-      padding-top: 8px;
-    }
-    
-    .signature-name {
-      font-family: 'Playfair Display', serif;
-      font-size: 16px;
-      font-style: italic;
-    }
-    
-    .signature-title { font-size: 11px; color: #78716c; }
-    
-    .certificate-id { text-align: center; }
-    
-    .id-label {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      color: #a8a29e;
-      margin-bottom: 4px;
-    }
-    
-    .id-value {
-      font-family: monospace;
-      font-size: 11px;
-      color: #57534e;
-      background: rgba(245, 158, 11, 0.1);
-      padding: 4px 12px;
-      border-radius: 4px;
-    }
-    
-    .qr-section {
-      text-align: center;
-      margin-top: 8px;
-    }
-    
-    .qr-code {
-      background: white;
-      padding: 4px;
-      border-radius: 4px;
-      display: inline-block;
-    }
-    
-    .qr-label {
-      font-size: 9px;
-      color: #a8a29e;
-      margin-top: 4px;
-    }
-    
-    .footer-text {
-      text-align: center;
-      font-size: 10px;
-      color: #a8a29e;
-      margin-top: 10px;
-    }
-  </style>
-</head>
-<body>
-  <div class="certificate">
-    <div class="border-frame">
-      <div class="corner corner-tl"></div>
-      <div class="corner corner-tr"></div>
-      <div class="corner corner-bl"></div>
-      <div class="corner corner-br"></div>
-      
-      <div class="inner-border">
-        <div class="header">
-          <div class="logo">${logoHtml}</div>
-          <h1 class="title">Certificate</h1>
-          <p class="subtitle">of Completion</p>
-        </div>
-        
-        <div class="content">
-          <p class="presents">This is to certify that</p>
-          <h2 class="recipient">${profileName}</h2>
-          <p class="achievement">has successfully completed all requirements and demonstrated proficiency in</p>
-          <h3 class="course-name">${courseName}</h3>
-          
-          <div class="details">
-            <div class="detail-item">
-              <p class="detail-label">Date Issued</p>
-              <p class="detail-value">${issueDate}</p>
-            </div>
-            ${durationHtml}
-          </div>
-        </div>
-        
-        <div class="footer">
-          <div class="signature">
-            <div class="signature-line">
-              <p class="signature-name">${settings.signatureName}</p>
-            </div>
-            <p class="signature-title">${settings.signatureTitle}</p>
-          </div>
-          
-          <div class="certificate-id">
-            <p class="id-label">Certificate ID</p>
-            <p class="id-value">${certificateNumber}</p>
-            ${qrCodeHtml}
-          </div>
-          
-          ${secondSignatureHtml}
-        </div>
-        
-        ${settings.footerText ? `<p class="footer-text">${settings.footerText}</p>` : ''}
-      </div>
-    </div>
-  </div>
-</body>
-</html>
-    `;
+    // Corner decorations
+    const cornerSize = 40;
+    const corners = [
+      { x: margin + 8, y: height - margin - cornerSize - 8 },
+      { x: width - margin - cornerSize - 8, y: height - margin - cornerSize - 8 },
+      { x: margin + 8, y: margin + 8 },
+      { x: width - margin - cornerSize - 8, y: margin + 8 },
+    ];
 
-    return new Response(html, {
-      headers: { ...corsHeaders, "Content-Type": "text/html; charset=utf-8" },
+    corners.forEach(corner => {
+      page.drawRectangle({
+        x: corner.x,
+        y: corner.y,
+        width: cornerSize,
+        height: cornerSize,
+        borderColor: primaryColor,
+        borderWidth: 2,
+      });
+    });
+
+    // Title - "CERTIFICATE"
+    const titleText = "CERTIFICATE";
+    const titleSize = 48;
+    const titleWidth = timesRoman.widthOfTextAtSize(titleText, titleSize);
+    page.drawText(titleText, {
+      x: (width - titleWidth) / 2,
+      y: height - 120,
+      size: titleSize,
+      font: timesRoman,
+      color: primaryColor,
+    });
+
+    // Subtitle - "of Completion"
+    const subtitleText = "of Completion";
+    const subtitleSize = 22;
+    const subtitleWidth = timesItalic.widthOfTextAtSize(subtitleText, subtitleSize);
+    page.drawText(subtitleText, {
+      x: (width - subtitleWidth) / 2,
+      y: height - 150,
+      size: subtitleSize,
+      font: timesItalic,
+      color: grayColor,
+    });
+
+    // "This is to certify that"
+    const certifyText = "This is to certify that";
+    const certifySize = 14;
+    const certifyWidth = helvetica.widthOfTextAtSize(certifyText, certifySize);
+    page.drawText(certifyText, {
+      x: (width - certifyWidth) / 2,
+      y: height - 200,
+      size: certifySize,
+      font: helvetica,
+      color: grayColor,
+    });
+
+    // Recipient name
+    const nameSize = 42;
+    const nameWidth = timesRoman.widthOfTextAtSize(profileName, nameSize);
+    page.drawText(profileName, {
+      x: (width - nameWidth) / 2,
+      y: height - 255,
+      size: nameSize,
+      font: timesRoman,
+      color: textColor,
+    });
+
+    // Decorative line under name
+    const lineWidth = 300;
+    page.drawLine({
+      start: { x: (width - lineWidth) / 2, y: height - 270 },
+      end: { x: (width + lineWidth) / 2, y: height - 270 },
+      thickness: 1,
+      color: primaryColor,
+    });
+
+    // "has successfully completed"
+    const completedText = "has successfully completed all requirements and demonstrated proficiency in";
+    const completedSize = 12;
+    const completedWidth = helvetica.widthOfTextAtSize(completedText, completedSize);
+    page.drawText(completedText, {
+      x: (width - completedWidth) / 2,
+      y: height - 305,
+      size: completedSize,
+      font: helvetica,
+      color: grayColor,
+    });
+
+    // Course name
+    const courseSize = 28;
+    const courseWidth = timesRoman.widthOfTextAtSize(courseName, courseSize);
+    page.drawText(courseName, {
+      x: (width - courseWidth) / 2,
+      y: height - 350,
+      size: courseSize,
+      font: timesRoman,
+      color: primaryColor,
+    });
+
+    // Date and Duration info
+    const dateLabel = "Date Issued";
+    const durationLabel = "Duration";
+    const infoY = height - 410;
+    const labelSize = 10;
+    const valueSize = 12;
+
+    // Date section
+    const dateLabelWidth = helvetica.widthOfTextAtSize(dateLabel, labelSize);
+    page.drawText(dateLabel, {
+      x: width / 2 - 120 - dateLabelWidth / 2,
+      y: infoY + 15,
+      size: labelSize,
+      font: helvetica,
+      color: grayColor,
+    });
+    const dateValueWidth = helveticaBold.widthOfTextAtSize(issueDate, valueSize);
+    page.drawText(issueDate, {
+      x: width / 2 - 120 - dateValueWidth / 2,
+      y: infoY,
+      size: valueSize,
+      font: helveticaBold,
+      color: textColor,
+    });
+
+    // Duration section
+    if (duration > 0) {
+      const durationLabelWidth = helvetica.widthOfTextAtSize(durationLabel, labelSize);
+      page.drawText(durationLabel, {
+        x: width / 2 + 120 - durationLabelWidth / 2,
+        y: infoY + 15,
+        size: labelSize,
+        font: helvetica,
+        color: grayColor,
+      });
+      const durationValue = `${duration} Hours`;
+      const durationValueWidth = helveticaBold.widthOfTextAtSize(durationValue, valueSize);
+      page.drawText(durationValue, {
+        x: width / 2 + 120 - durationValueWidth / 2,
+        y: infoY,
+        size: valueSize,
+        font: helveticaBold,
+        color: textColor,
+      });
+    }
+
+    // Signature section
+    const signatureY = 100;
+    const signatureLineWidth = 180;
+
+    // Left signature
+    page.drawLine({
+      start: { x: width / 2 - 250, y: signatureY },
+      end: { x: width / 2 - 250 + signatureLineWidth, y: signatureY },
+      thickness: 1,
+      color: primaryColor,
+    });
+    const sigNameWidth = timesItalic.widthOfTextAtSize(signatureName, 14);
+    page.drawText(signatureName, {
+      x: width / 2 - 250 + (signatureLineWidth - sigNameWidth) / 2,
+      y: signatureY + 10,
+      size: 14,
+      font: timesItalic,
+      color: textColor,
+    });
+    const sigTitleWidth = helvetica.widthOfTextAtSize(signatureTitle, 10);
+    page.drawText(signatureTitle, {
+      x: width / 2 - 250 + (signatureLineWidth - sigTitleWidth) / 2,
+      y: signatureY - 15,
+      size: 10,
+      font: helvetica,
+      color: grayColor,
+    });
+
+    // Certificate ID (center bottom)
+    const certIdLabel = "Certificate ID";
+    const certIdLabelWidth = helvetica.widthOfTextAtSize(certIdLabel, 9);
+    page.drawText(certIdLabel, {
+      x: (width - certIdLabelWidth) / 2,
+      y: signatureY + 25,
+      size: 9,
+      font: helvetica,
+      color: grayColor,
+    });
+    const certIdWidth = helveticaBold.widthOfTextAtSize(certificateNumber, 11);
+    page.drawText(certificateNumber, {
+      x: (width - certIdWidth) / 2,
+      y: signatureY + 10,
+      size: 11,
+      font: helveticaBold,
+      color: textColor,
+    });
+
+    // Verification URL
+    const verifyUrl = `Verify at: ${supabaseUrl.replace('.supabase.co', '.lovable.app')}/verify-certificate?id=${certificateNumber}`;
+    const verifyWidth = helvetica.widthOfTextAtSize(verifyUrl, 8);
+    page.drawText(verifyUrl, {
+      x: (width - verifyWidth) / 2,
+      y: signatureY - 10,
+      size: 8,
+      font: helvetica,
+      color: grayColor,
+    });
+
+    // Right signature
+    const secondSignatureName = template?.second_signature_name || "Platform Admin";
+    const secondSignatureTitle = template?.second_signature_title || "Authorized Signature";
+    
+    page.drawLine({
+      start: { x: width / 2 + 70, y: signatureY },
+      end: { x: width / 2 + 70 + signatureLineWidth, y: signatureY },
+      thickness: 1,
+      color: primaryColor,
+    });
+    const sig2NameWidth = timesItalic.widthOfTextAtSize(secondSignatureName, 14);
+    page.drawText(secondSignatureName, {
+      x: width / 2 + 70 + (signatureLineWidth - sig2NameWidth) / 2,
+      y: signatureY + 10,
+      size: 14,
+      font: timesItalic,
+      color: textColor,
+    });
+    const sig2TitleWidth = helvetica.widthOfTextAtSize(secondSignatureTitle, 10);
+    page.drawText(secondSignatureTitle, {
+      x: width / 2 + 70 + (signatureLineWidth - sig2TitleWidth) / 2,
+      y: signatureY - 15,
+      size: 10,
+      font: helvetica,
+      color: grayColor,
+    });
+
+    // Generate PDF bytes
+    const pdfBytes = await pdfDoc.save();
+
+    console.log(`PDF generated successfully for certificate: ${certificateNumber}`);
+
+    // Convert to ArrayBuffer for Response
+    const arrayBuffer = pdfBytes.buffer.slice(
+      pdfBytes.byteOffset,
+      pdfBytes.byteOffset + pdfBytes.byteLength
+    ) as ArrayBuffer;
+
+    return new Response(arrayBuffer, {
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="certificate-${certificateNumber}.pdf"`,
+      },
     });
   } catch (error) {
     console.error("Error generating certificate PDF:", error);
