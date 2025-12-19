@@ -329,8 +329,10 @@ export type Database = {
           completion_date: string | null
           course_id: string
           course_title: string | null
+          download_count: number
           id: string
           issued_at: string | null
+          last_downloaded_at: string | null
           pdf_url: string | null
           student_name: string | null
           user_id: string
@@ -340,8 +342,10 @@ export type Database = {
           completion_date?: string | null
           course_id: string
           course_title?: string | null
+          download_count?: number
           id?: string
           issued_at?: string | null
+          last_downloaded_at?: string | null
           pdf_url?: string | null
           student_name?: string | null
           user_id: string
@@ -351,13 +355,22 @@ export type Database = {
           completion_date?: string | null
           course_id?: string
           course_title?: string | null
+          download_count?: number
           id?: string
           issued_at?: string | null
+          last_downloaded_at?: string | null
           pdf_url?: string | null
           student_name?: string | null
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "certificates_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_analytics"
+            referencedColumns: ["course_id"]
+          },
           {
             foreignKeyName: "certificates_course_id_fkey"
             columns: ["course_id"]
@@ -414,6 +427,13 @@ export type Database = {
           video_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "course_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_analytics"
+            referencedColumns: ["course_id"]
+          },
           {
             foreignKeyName: "course_lessons_course_id_fkey"
             columns: ["course_id"]
@@ -562,6 +582,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_analytics"
+            referencedColumns: ["course_id"]
+          },
           {
             foreignKeyName: "enrollments_course_id_fkey"
             columns: ["course_id"]
@@ -1029,6 +1056,18 @@ export type Database = {
       }
     }
     Views: {
+      certificate_analytics: {
+        Row: {
+          certificates_last_30_days: number | null
+          certificates_last_7_days: number | null
+          course_id: string | null
+          course_title: string | null
+          last_issued_at: string | null
+          total_certificates: number | null
+          total_downloads: number | null
+        }
+        Relationships: []
+      }
       question_analytics: {
         Row: {
           correct_answer: number | null
@@ -1062,6 +1101,13 @@ export type Database = {
           total_students: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "course_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_analytics"
+            referencedColumns: ["course_id"]
+          },
           {
             foreignKeyName: "course_lessons_course_id_fkey"
             columns: ["course_id"]

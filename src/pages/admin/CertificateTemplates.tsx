@@ -10,8 +10,10 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Award, Check, Loader2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Award, Check, Loader2, BarChart3 } from 'lucide-react';
+import { CertificateAnalytics } from '@/components/certificates/CertificateAnalytics';
 
 interface CertificateTemplate {
   id: string;
@@ -192,9 +194,29 @@ export default function CertificateTemplates() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Certificate Templates</h1>
-          <p className="text-muted-foreground">Customize certificate designs for your courses</p>
+          <h1 className="text-2xl font-bold">Certificates</h1>
+          <p className="text-muted-foreground">Manage templates and view analytics</p>
         </div>
+      </div>
+
+      <Tabs defaultValue="analytics" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="analytics" className="gap-2">
+            <BarChart3 className="h-4 w-4" />
+            Analytics
+          </TabsTrigger>
+          <TabsTrigger value="templates" className="gap-2">
+            <Award className="h-4 w-4" />
+            Templates
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="analytics">
+          <CertificateAnalytics />
+        </TabsContent>
+
+        <TabsContent value="templates" className="space-y-6">
+          <div className="flex justify-end">
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => handleOpenDialog()}>
@@ -540,6 +562,8 @@ export default function CertificateTemplates() {
           </Button>
         </Card>
       )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
