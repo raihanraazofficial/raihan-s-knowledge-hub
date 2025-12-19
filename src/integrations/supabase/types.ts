@@ -101,6 +101,78 @@ export type Database = {
         }
         Relationships: []
       }
+      publications: {
+        Row: {
+          abstract: string | null
+          authors: string[]
+          citation_count: number | null
+          conference_name: string | null
+          created_at: string | null
+          doi: string | null
+          external_url: string | null
+          id: string
+          is_featured: boolean | null
+          issue: string | null
+          journal_name: string | null
+          keywords: string[] | null
+          month: number | null
+          pages: string | null
+          pdf_url: string | null
+          publication_type: string | null
+          slug: string
+          title: string
+          updated_at: string | null
+          volume: string | null
+          year: number
+        }
+        Insert: {
+          abstract?: string | null
+          authors: string[]
+          citation_count?: number | null
+          conference_name?: string | null
+          created_at?: string | null
+          doi?: string | null
+          external_url?: string | null
+          id?: string
+          is_featured?: boolean | null
+          issue?: string | null
+          journal_name?: string | null
+          keywords?: string[] | null
+          month?: number | null
+          pages?: string | null
+          pdf_url?: string | null
+          publication_type?: string | null
+          slug: string
+          title: string
+          updated_at?: string | null
+          volume?: string | null
+          year: number
+        }
+        Update: {
+          abstract?: string | null
+          authors?: string[]
+          citation_count?: number | null
+          conference_name?: string | null
+          created_at?: string | null
+          doi?: string | null
+          external_url?: string | null
+          id?: string
+          is_featured?: boolean | null
+          issue?: string | null
+          journal_name?: string | null
+          keywords?: string[] | null
+          month?: number | null
+          pages?: string | null
+          pdf_url?: string | null
+          publication_type?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string | null
+          volume?: string | null
+          year?: number
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
