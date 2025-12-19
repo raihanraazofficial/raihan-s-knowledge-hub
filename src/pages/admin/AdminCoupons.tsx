@@ -402,54 +402,66 @@ export default function AdminCoupons() {
         </CardContent>
       </Card>
 
-      {/* Create/Edit Dialog */}
+      {/* Create/Edit Dialog - Rebuilt for better responsiveness */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-0">
-          <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
-            <DialogTitle>{editingCoupon ? 'Edit Coupon' : 'Create Coupon'}</DialogTitle>
+        <DialogContent className="sm:max-w-lg max-h-[85vh] p-0">
+          <DialogHeader className="px-4 pt-4 pb-3 border-b">
+            <DialogTitle className="text-lg">
+              {editingCoupon ? 'Edit Coupon' : 'Create New Coupon'}
+            </DialogTitle>
           </DialogHeader>
-          <div className="flex-1 overflow-y-auto px-6 py-4">
+          
+          <ScrollArea className="max-h-[60vh] px-4 py-3">
             <div className="space-y-4">
-              <div className="space-y-2">
-                <Label>Coupon Code *</Label>
-                <div className="flex flex-col sm:flex-row gap-2">
+              {/* Coupon Code */}
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Coupon Code *</Label>
+                <div className="flex gap-2">
                   <Input
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
                     placeholder="SUMMER2024"
-                    className="font-mono flex-1"
+                    className="font-mono"
                   />
-                  <Button type="button" variant="outline" onClick={generateCode} className="w-full sm:w-auto">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={generateCode}
+                    className="shrink-0"
+                  >
                     Generate
                   </Button>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label>Description</Label>
+              {/* Description */}
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Description</Label>
                 <Textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Summer sale discount"
                   rows={2}
+                  className="resize-none"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Discount Type *</Label>
+              {/* Discount Type & Value */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Discount Type *</Label>
                   <Select value={discountType} onValueChange={(v) => setDiscountType(v as 'percentage' | 'fixed')}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="percentage">Percentage (%)</SelectItem>
-                      <SelectItem value="fixed">Fixed Amount (৳)</SelectItem>
+                      <SelectItem value="fixed">Fixed (৳)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
-                  <Label>Discount Value *</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Value *</Label>
                   <Input
                     type="number"
                     value={discountValue}
@@ -459,9 +471,10 @@ export default function AdminCoupons() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Min Purchase (৳)</Label>
+              {/* Min Purchase & Max Uses */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Min Purchase (৳)</Label>
                   <Input
                     type="number"
                     value={minPurchase}
@@ -469,8 +482,8 @@ export default function AdminCoupons() {
                     placeholder="1000"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>Max Uses</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Max Uses</Label>
                   <Input
                     type="number"
                     value={maxUses}
@@ -480,17 +493,18 @@ export default function AdminCoupons() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Valid From</Label>
+              {/* Valid Period */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Valid From</Label>
                   <Input
                     type="date"
                     value={validFrom}
                     onChange={(e) => setValidFrom(e.target.value)}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>Valid Until</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Valid Until</Label>
                   <Input
                     type="date"
                     value={validUntil}
@@ -499,8 +513,9 @@ export default function AdminCoupons() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <Label>Applicable To</Label>
+              {/* Product Type */}
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Applicable To</Label>
                 <Select value={productType} onValueChange={(v) => setProductType(v as 'all' | 'course' | 'digital')}>
                   <SelectTrigger>
                     <SelectValue />
@@ -513,14 +528,14 @@ export default function AdminCoupons() {
                 </Select>
               </div>
 
+              {/* Specific Courses */}
               {(productType === 'all' || productType === 'course') && courses && courses.length > 0 && (
-                <div className="space-y-2">
-                  <Label>Specific Courses (leave empty for all)</Label>
-                  <div className="max-h-32 overflow-y-auto border rounded-md p-2 space-y-1">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Specific Courses (optional)</Label>
+                  <div className="border rounded-md p-2 max-h-28 overflow-y-auto">
                     {courses.map((course) => (
-                      <div key={course.id} className="flex items-center gap-2 py-1">
+                      <label key={course.id} className="flex items-center gap-2 py-1 cursor-pointer hover:bg-muted/50 px-1 rounded">
                         <Checkbox
-                          id={`course-${course.id}`}
                           checked={selectedCourses.includes(course.id)}
                           onCheckedChange={(checked) => {
                             if (checked) {
@@ -530,23 +545,21 @@ export default function AdminCoupons() {
                             }
                           }}
                         />
-                        <label htmlFor={`course-${course.id}`} className="text-sm cursor-pointer flex-1">
-                          {course.title}
-                        </label>
-                      </div>
+                        <span className="text-sm">{course.title}</span>
+                      </label>
                     ))}
                   </div>
                 </div>
               )}
 
+              {/* Specific Digital Products */}
               {(productType === 'all' || productType === 'digital') && digitalProducts && digitalProducts.length > 0 && (
-                <div className="space-y-2">
-                  <Label>Specific Digital Products (leave empty for all)</Label>
-                  <div className="max-h-32 overflow-y-auto border rounded-md p-2 space-y-1">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Specific Products (optional)</Label>
+                  <div className="border rounded-md p-2 max-h-28 overflow-y-auto">
                     {digitalProducts.map((product) => (
-                      <div key={product.id} className="flex items-center gap-2 py-1">
+                      <label key={product.id} className="flex items-center gap-2 py-1 cursor-pointer hover:bg-muted/50 px-1 rounded">
                         <Checkbox
-                          id={`product-${product.id}`}
                           checked={selectedProducts.includes(product.id)}
                           onCheckedChange={(checked) => {
                             if (checked) {
@@ -556,27 +569,27 @@ export default function AdminCoupons() {
                             }
                           }}
                         />
-                        <label htmlFor={`product-${product.id}`} className="text-sm cursor-pointer flex-1">
-                          {product.title}
-                        </label>
-                      </div>
+                        <span className="text-sm">{product.title}</span>
+                      </label>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="flex items-center gap-2 pt-2">
+              {/* Active Toggle */}
+              <div className="flex items-center gap-2 pt-1">
                 <Switch checked={isActive} onCheckedChange={setIsActive} />
-                <Label>Active</Label>
+                <Label className="text-sm font-medium cursor-pointer">Active</Label>
               </div>
             </div>
-          </div>
-          <DialogFooter className="px-6 py-4 border-t flex-shrink-0 gap-2 sm:gap-0">
-            <Button variant="outline" onClick={handleCloseDialog} className="w-full sm:w-auto">
+          </ScrollArea>
+
+          <DialogFooter className="px-4 py-3 border-t gap-2">
+            <Button variant="outline" onClick={handleCloseDialog} className="flex-1 sm:flex-none">
               Cancel
             </Button>
-            <Button onClick={handleSubmit} disabled={saveMutation.isPending} className="w-full sm:w-auto">
-              {editingCoupon ? 'Update' : 'Create'}
+            <Button onClick={handleSubmit} disabled={saveMutation.isPending} className="flex-1 sm:flex-none">
+              {saveMutation.isPending ? 'Saving...' : editingCoupon ? 'Update' : 'Create'}
             </Button>
           </DialogFooter>
         </DialogContent>
