@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,6 +20,17 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+interface PendingAuthData {
+  pendingToken: string;
+  encryptedCredentials: {
+    email: string;
+    encrypted: string;
+    key: string;
+    iv: string;
+  };
+  expiresAt: string;
+}
+
 export default function AdminLogin() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +41,9 @@ export default function AdminLogin() {
   const [totpCode, setTotpCode] = useState('');
   const navigate = useNavigate();
   const { toast } = useToast();
+  
+  // Store pending auth data in memory (not sessionStorage) for security
+  const pendingAuthRef = useRef<PendingAuthData | null>(null);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -62,17 +76,57 @@ export default function AdminLogin() {
     return data.is_enabled === true;
   };
 
-  const verify2FACode = async (userId: string, code: string): Promise<boolean> => {
+  const createPendingAuth = async (userId: string, email: string, password: string): Promise<PendingAuthData | null> => {
+    const { data, error } = await supabase.functions.invoke('create-pending-2fa-auth', {
+      body: { userId, email, password }
+    });
+    
+    if (error || !data?.success) {
+      console.error('Failed to create pending auth:', error);
+      return null;
+    }
+    
+    return {
+      pendingToken: data.pendingToken,
+      encryptedCredentials: data.encryptedCredentials,
+      expiresAt: data.expiresAt,
+    };
+  };
+
+  const verify2FACode = async (userId: string, code: string, pendingToken?: string): Promise<{ valid: boolean; rateLimited?: boolean; error?: string }> => {
     const { data, error } = await supabase.functions.invoke('verify-2fa-login', {
-      body: { userId, code }
+      body: { userId, code, pendingToken }
     });
     
     if (error) {
       console.error('2FA verification error:', error);
-      return false;
+      return { valid: false, error: error.message };
     }
     
-    return data?.valid === true;
+    return {
+      valid: data?.valid === true,
+      rateLimited: data?.rateLimited,
+      error: data?.error,
+    };
+  };
+
+  const complete2FAAuth = async (): Promise<{ email: string; password: string } | null> => {
+    if (!pendingAuthRef.current || !pendingUserId) return null;
+
+    const { data, error } = await supabase.functions.invoke('complete-2fa-auth', {
+      body: {
+        pendingToken: pendingAuthRef.current.pendingToken,
+        userId: pendingUserId,
+        encryptedCredentials: pendingAuthRef.current.encryptedCredentials,
+      }
+    });
+
+    if (error || !data?.success) {
+      console.error('Failed to complete 2FA auth:', error);
+      return null;
+    }
+
+    return { email: data.email, password: data.password };
   };
 
   const onSubmit = async (data: LoginFormData) => {
@@ -128,10 +182,18 @@ export default function AdminLogin() {
         // Sign out and require 2FA verification
         await supabase.auth.signOut();
         setPendingUserId(authData.user.id);
+        
+        // Create secure pending auth on server (stores encrypted credentials)
+        const pendingAuth = await createPendingAuth(authData.user.id, data.email, data.password);
+        
+        if (!pendingAuth) {
+          setError('Failed to initialize 2FA. Please try again.');
+          return;
+        }
+        
+        // Store in memory only (not sessionStorage)
+        pendingAuthRef.current = pendingAuth;
         setRequires2FA(true);
-        // Store credentials temporarily for re-auth after 2FA
-        sessionStorage.setItem('pending_admin_email', data.email);
-        sessionStorage.setItem('pending_admin_password', data.password);
         return;
       }
 
@@ -156,9 +218,23 @@ export default function AdminLogin() {
     setError(null);
 
     try {
-      const isValid = await verify2FACode(pendingUserId, totpCode);
+      const result = await verify2FACode(
+        pendingUserId, 
+        totpCode, 
+        pendingAuthRef.current?.pendingToken
+      );
 
-      if (!isValid) {
+      if (result.rateLimited) {
+        setIsLocked(true);
+        setRequires2FA(false);
+        setPendingUserId(null);
+        pendingAuthRef.current = null;
+        setError(result.error || 'Too many failed attempts. Please try again later.');
+        setTotpCode('');
+        return;
+      }
+
+      if (!result.valid) {
         const newAttempts = attempts + 1;
         setAttempts(newAttempts);
         
@@ -166,39 +242,44 @@ export default function AdminLogin() {
           setIsLocked(true);
           setRequires2FA(false);
           setPendingUserId(null);
-          sessionStorage.removeItem('pending_admin_email');
-          sessionStorage.removeItem('pending_admin_password');
+          pendingAuthRef.current = null;
           setTimeout(() => {
             setIsLocked(false);
             setAttempts(0);
           }, LOCKOUT_DURATION);
           setError('Too many failed attempts. Account locked for 5 minutes.');
         } else {
-          setError('Invalid verification code. Please try again.');
+          setError(result.error || 'Invalid verification code. Please try again.');
         }
         setTotpCode('');
         return;
       }
 
-      // Re-authenticate the user
-      const email = sessionStorage.getItem('pending_admin_email');
-      const password = sessionStorage.getItem('pending_admin_password');
+      // Complete 2FA auth and get credentials
+      const credentials = await complete2FAAuth();
       
-      if (email && password) {
-        const { error: reAuthError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+      if (!credentials) {
+        setError('Session expired. Please login again.');
+        setRequires2FA(false);
+        setPendingUserId(null);
+        pendingAuthRef.current = null;
+        return;
+      }
 
-        sessionStorage.removeItem('pending_admin_email');
-        sessionStorage.removeItem('pending_admin_password');
+      // Re-authenticate the user
+      const { error: reAuthError } = await supabase.auth.signInWithPassword({
+        email: credentials.email,
+        password: credentials.password,
+      });
 
-        if (reAuthError) {
-          setError('Session expired. Please login again.');
-          setRequires2FA(false);
-          setPendingUserId(null);
-          return;
-        }
+      // Clear sensitive data immediately
+      pendingAuthRef.current = null;
+
+      if (reAuthError) {
+        setError('Session expired. Please login again.');
+        setRequires2FA(false);
+        setPendingUserId(null);
+        return;
       }
 
       // Success
@@ -220,8 +301,7 @@ export default function AdminLogin() {
     setPendingUserId(null);
     setTotpCode('');
     setError(null);
-    sessionStorage.removeItem('pending_admin_email');
-    sessionStorage.removeItem('pending_admin_password');
+    pendingAuthRef.current = null;
   };
 
   return (
