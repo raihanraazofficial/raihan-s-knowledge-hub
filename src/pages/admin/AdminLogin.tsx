@@ -9,8 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Shield, Loader2, AlertTriangle, Lock } from 'lucide-react';
+import { Shield, Loader2, AlertTriangle, Lock, KeyRound } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address').max(255),
@@ -24,6 +25,9 @@ export default function AdminLogin() {
   const [error, setError] = useState<string | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
+  const [requires2FA, setRequires2FA] = useState(false);
+  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+  const [totpCode, setTotpCode] = useState('');
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -36,7 +40,7 @@ export default function AdminLogin() {
   });
 
   const MAX_ATTEMPTS = 5;
-  const LOCKOUT_DURATION = 5 * 60 * 1000; // 5 minutes
+  const LOCKOUT_DURATION = 5 * 60 * 1000;
 
   const checkIsAdmin = async (userId: string): Promise<boolean> => {
     const { data, error } = await supabase.rpc('has_role', {
@@ -45,6 +49,30 @@ export default function AdminLogin() {
     });
     if (error) return false;
     return data === true;
+  };
+
+  const check2FAStatus = async (userId: string): Promise<boolean> => {
+    const { data, error } = await supabase
+      .from('user_2fa')
+      .select('is_enabled')
+      .eq('user_id', userId)
+      .maybeSingle();
+    
+    if (error || !data) return false;
+    return data.is_enabled === true;
+  };
+
+  const verify2FACode = async (userId: string, code: string): Promise<boolean> => {
+    const { data, error } = await supabase.functions.invoke('verify-2fa-login', {
+      body: { userId, code }
+    });
+    
+    if (error) {
+      console.error('2FA verification error:', error);
+      return false;
+    }
+    
+    return data?.valid === true;
   };
 
   const onSubmit = async (data: LoginFormData) => {
@@ -74,7 +102,6 @@ export default function AdminLogin() {
           }, LOCKOUT_DURATION);
           setError('Too many failed attempts. Account locked for 5 minutes.');
         } else {
-          // Generic error message to prevent user enumeration
           setError('Invalid credentials. Please try again.');
         }
         return;
@@ -89,16 +116,26 @@ export default function AdminLogin() {
       const isAdmin = await checkIsAdmin(authData.user.id);
 
       if (!isAdmin) {
-        // Sign out non-admin users immediately
         await supabase.auth.signOut();
         setError('Access denied. Admin privileges required.');
-        
-        // Log unauthorized access attempt (you could expand this)
-        console.warn('Unauthorized admin access attempt:', data.email);
         return;
       }
 
-      // Success - reset attempts and navigate
+      // Check if 2FA is enabled
+      const has2FA = await check2FAStatus(authData.user.id);
+
+      if (has2FA) {
+        // Sign out and require 2FA verification
+        await supabase.auth.signOut();
+        setPendingUserId(authData.user.id);
+        setRequires2FA(true);
+        // Store credentials temporarily for re-auth after 2FA
+        sessionStorage.setItem('pending_admin_email', data.email);
+        sessionStorage.setItem('pending_admin_password', data.password);
+        return;
+      }
+
+      // Success without 2FA
       setAttempts(0);
       toast({
         title: 'Welcome back, Admin',
@@ -112,16 +149,100 @@ export default function AdminLogin() {
     }
   };
 
+  const handleVerify2FA = async () => {
+    if (!pendingUserId || totpCode.length !== 6) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const isValid = await verify2FACode(pendingUserId, totpCode);
+
+      if (!isValid) {
+        const newAttempts = attempts + 1;
+        setAttempts(newAttempts);
+        
+        if (newAttempts >= MAX_ATTEMPTS) {
+          setIsLocked(true);
+          setRequires2FA(false);
+          setPendingUserId(null);
+          sessionStorage.removeItem('pending_admin_email');
+          sessionStorage.removeItem('pending_admin_password');
+          setTimeout(() => {
+            setIsLocked(false);
+            setAttempts(0);
+          }, LOCKOUT_DURATION);
+          setError('Too many failed attempts. Account locked for 5 minutes.');
+        } else {
+          setError('Invalid verification code. Please try again.');
+        }
+        setTotpCode('');
+        return;
+      }
+
+      // Re-authenticate the user
+      const email = sessionStorage.getItem('pending_admin_email');
+      const password = sessionStorage.getItem('pending_admin_password');
+      
+      if (email && password) {
+        const { error: reAuthError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        sessionStorage.removeItem('pending_admin_email');
+        sessionStorage.removeItem('pending_admin_password');
+
+        if (reAuthError) {
+          setError('Session expired. Please login again.');
+          setRequires2FA(false);
+          setPendingUserId(null);
+          return;
+        }
+      }
+
+      // Success
+      setAttempts(0);
+      toast({
+        title: 'Welcome back, Admin',
+        description: 'Two-factor authentication successful.',
+      });
+      navigate('/admin');
+    } catch (err) {
+      setError('Verification failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleBack = () => {
+    setRequires2FA(false);
+    setPendingUserId(null);
+    setTotpCode('');
+    setError(null);
+    sessionStorage.removeItem('pending_admin_email');
+    sessionStorage.removeItem('pending_admin_password');
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <Shield className="h-6 w-6 text-primary" />
+            {requires2FA ? (
+              <KeyRound className="h-6 w-6 text-primary" />
+            ) : (
+              <Shield className="h-6 w-6 text-primary" />
+            )}
           </div>
-          <CardTitle className="text-2xl">Admin Portal</CardTitle>
+          <CardTitle className="text-2xl">
+            {requires2FA ? 'Two-Factor Authentication' : 'Admin Portal'}
+          </CardTitle>
           <CardDescription>
-            Secure access for authorized administrators only
+            {requires2FA 
+              ? 'Enter the 6-digit code from your authenticator app'
+              : 'Secure access for authorized administrators only'
+            }
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -142,67 +263,118 @@ export default function AdminLogin() {
             </Alert>
           )}
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="admin@example.com"
-                        autoComplete="email"
-                        disabled={isLoading || isLocked}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          {requires2FA ? (
+            <div className="space-y-6">
+              <div className="flex justify-center">
+                <InputOTP
+                  maxLength={6}
+                  value={totpCode}
+                  onChange={setTotpCode}
+                  disabled={isLoading || isLocked}
+                >
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} />
+                    <InputOTPSlot index={1} />
+                    <InputOTPSlot index={2} />
+                    <InputOTPSlot index={3} />
+                    <InputOTPSlot index={4} />
+                    <InputOTPSlot index={5} />
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
 
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="••••••••"
-                        autoComplete="current-password"
-                        disabled={isLoading || isLocked}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="space-y-2">
+                <Button 
+                  className="w-full" 
+                  onClick={handleVerify2FA}
+                  disabled={isLoading || isLocked || totpCode.length !== 6}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Verifying...
+                    </>
+                  ) : (
+                    'Verify Code'
+                  )}
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  className="w-full"
+                  onClick={handleBack}
+                  disabled={isLoading}
+                >
+                  Back to Login
+                </Button>
+              </div>
 
-              <Button 
-                type="submit" 
-                className="w-full" 
-                disabled={isLoading || isLocked}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Authenticating...
-                  </>
-                ) : (
-                  <>
-                    <Lock className="mr-2 h-4 w-4" />
-                    Sign In
-                  </>
-                )}
-              </Button>
-            </form>
-          </Form>
+              <p className="text-xs text-center text-muted-foreground">
+                You can also use a backup code if you've lost access to your authenticator
+              </p>
+            </div>
+          ) : (
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="admin@example.com"
+                          autoComplete="email"
+                          disabled={isLoading || isLocked}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Password</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="password"
+                          placeholder="••••••••"
+                          autoComplete="current-password"
+                          disabled={isLoading || isLocked}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <Button 
+                  type="submit" 
+                  className="w-full" 
+                  disabled={isLoading || isLocked}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Authenticating...
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="mr-2 h-4 w-4" />
+                      Sign In
+                    </>
+                  )}
+                </Button>
+              </form>
+            </Form>
+          )}
 
           {attempts > 0 && attempts < MAX_ATTEMPTS && (
             <p className="mt-4 text-center text-sm text-muted-foreground">
