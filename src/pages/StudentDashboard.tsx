@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link, Navigate } from 'react-router-dom';
 import {
   BookOpen,
@@ -15,7 +16,12 @@ import {
   Clock,
   CheckCircle,
   GraduationCap,
+  Star,
+  Trophy,
 } from 'lucide-react';
+import { BadgeDisplay } from '@/components/gamification/BadgeDisplay';
+import { PointsDisplay } from '@/components/gamification/PointsDisplay';
+import { Leaderboard } from '@/components/gamification/Leaderboard';
 
 interface EnrolledCourse {
   id: string;
@@ -208,112 +214,148 @@ export default function StudentDashboard() {
             </Card>
           </div>
 
-          {/* Continue Learning */}
-          {activeCourses.length > 0 && (
-            <div className="mb-12">
-              <h2 className="text-xl font-semibold mb-4">Continue Learning</h2>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {activeCourses.map((enrollment) => {
-                  const progress =
-                    enrollment.total_lessons > 0
-                      ? Math.round((enrollment.lessons_completed / enrollment.total_lessons) * 100)
-                      : 0;
+          <Tabs defaultValue="courses" className="space-y-6">
+            <TabsList>
+              <TabsTrigger value="courses" className="gap-2">
+                <BookOpen className="h-4 w-4" />
+                My Courses
+              </TabsTrigger>
+              <TabsTrigger value="achievements" className="gap-2">
+                <Star className="h-4 w-4" />
+                Achievements
+              </TabsTrigger>
+              <TabsTrigger value="leaderboard" className="gap-2">
+                <Trophy className="h-4 w-4" />
+                Leaderboard
+              </TabsTrigger>
+            </TabsList>
 
-                  return (
-                    <Card key={enrollment.id} className="overflow-hidden">
-                      <div className="relative">
-                        <img
-                          src={enrollment.course?.featured_image || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400'}
-                          alt={enrollment.course?.title}
-                          className="w-full h-40 object-cover"
-                        />
-                        <Badge className="absolute top-3 right-3 bg-amber-500">
-                          {progress}% Complete
-                        </Badge>
-                      </div>
-                      <CardContent className="pt-4">
-                        <h3 className="font-semibold mb-2 line-clamp-2">
-                          {enrollment.course?.title}
-                        </h3>
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-                          <span className="flex items-center gap-1">
-                            <Clock className="h-4 w-4" />
-                            {enrollment.course?.duration_hours || 0}h
-                          </span>
-                          <span>
-                            {enrollment.lessons_completed}/{enrollment.total_lessons} lessons
-                          </span>
-                        </div>
-                        <Progress value={progress} className="mb-4" />
-                        <Button asChild className="w-full">
-                          <Link to={`/learn/${enrollment.course?.slug}`}>
-                            <Play className="h-4 w-4 mr-2" />
-                            Continue
-                          </Link>
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+            <TabsContent value="courses" className="space-y-8">
+              {/* Continue Learning */}
+              {activeCourses.length > 0 && (
+                <div>
+                  <h2 className="text-xl font-semibold mb-4">Continue Learning</h2>
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {activeCourses.map((enrollment) => {
+                      const progress =
+                        enrollment.total_lessons > 0
+                          ? Math.round((enrollment.lessons_completed / enrollment.total_lessons) * 100)
+                          : 0;
+
+                      return (
+                        <Card key={enrollment.id} className="overflow-hidden">
+                          <div className="relative">
+                            <img
+                              src={enrollment.course?.featured_image || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400'}
+                              alt={enrollment.course?.title}
+                              className="w-full h-40 object-cover"
+                            />
+                            <Badge className="absolute top-3 right-3 bg-amber-500">
+                              {progress}% Complete
+                            </Badge>
+                          </div>
+                          <CardContent className="pt-4">
+                            <h3 className="font-semibold mb-2 line-clamp-2">
+                              {enrollment.course?.title}
+                            </h3>
+                            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
+                              <span className="flex items-center gap-1">
+                                <Clock className="h-4 w-4" />
+                                {enrollment.course?.duration_hours || 0}h
+                              </span>
+                              <span>
+                                {enrollment.lessons_completed}/{enrollment.total_lessons} lessons
+                              </span>
+                            </div>
+                            <Progress value={progress} className="mb-4" />
+                            <Button asChild className="w-full">
+                              <Link to={`/learn/${enrollment.course?.slug}`}>
+                                <Play className="h-4 w-4 mr-2" />
+                                Continue
+                              </Link>
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Certificates */}
+              {certificates && certificates.length > 0 && (
+                <div>
+                  <h2 className="text-xl font-semibold mb-4">My Certificates</h2>
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {certificates.map((cert: any) => (
+                      <Card key={cert.id}>
+                        <CardContent className="pt-6">
+                          <div className="flex items-start gap-4">
+                            <div className="p-3 rounded-full bg-gradient-to-br from-amber-400 to-amber-600">
+                              <GraduationCap className="h-6 w-6 text-white" />
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="font-semibold">{cert.courses?.title}</h3>
+                              <p className="text-sm text-muted-foreground mb-2">
+                                Certificate #{cert.certificate_number}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Issued: {new Date(cert.issued_at).toLocaleDateString()}
+                              </p>
+                              <Button asChild variant="link" className="px-0 mt-2">
+                                <Link to={`/certificate/${cert.certificate_number}`}>
+                                  View Certificate
+                                </Link>
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Empty State */}
+              {isLoading ? (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-64" />
+                  ))}
+                </div>
+              ) : enrollments?.length === 0 ? (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">No courses yet</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Start your learning journey by enrolling in a course
+                    </p>
+                    <Button asChild>
+                      <Link to="/courses">Browse Courses</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : null}
+            </TabsContent>
+
+            <TabsContent value="achievements" className="space-y-6">
+              <div className="grid gap-6 lg:grid-cols-3">
+                <div className="lg:col-span-2">
+                  <BadgeDisplay userId={user.id} showAll />
+                </div>
+                <div>
+                  <PointsDisplay userId={user.id} />
+                </div>
               </div>
-            </div>
-          )}
+            </TabsContent>
 
-          {/* Certificates */}
-          {certificates && certificates.length > 0 && (
-            <div className="mb-12">
-              <h2 className="text-xl font-semibold mb-4">My Certificates</h2>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {certificates.map((cert: any) => (
-                  <Card key={cert.id}>
-                    <CardContent className="pt-6">
-                      <div className="flex items-start gap-4">
-                        <div className="p-3 rounded-full bg-gradient-to-br from-amber-400 to-amber-600">
-                          <GraduationCap className="h-6 w-6 text-white" />
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold">{cert.courses?.title}</h3>
-                          <p className="text-sm text-muted-foreground mb-2">
-                            Certificate #{cert.certificate_number}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Issued: {new Date(cert.issued_at).toLocaleDateString()}
-                          </p>
-                          <Button asChild variant="link" className="px-0 mt-2">
-                            <Link to={`/certificate/${cert.certificate_number}`}>
-                              View Certificate
-                            </Link>
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+            <TabsContent value="leaderboard">
+              <div className="max-w-2xl mx-auto">
+                <Leaderboard currentUserId={user.id} limit={20} />
               </div>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {isLoading ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-64" />
-              ))}
-            </div>
-          ) : enrollments?.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No courses yet</h3>
-                <p className="text-muted-foreground mb-4">
-                  Start your learning journey by enrolling in a course
-                </p>
-                <Button asChild>
-                  <Link to="/courses">Browse Courses</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ) : null}
+            </TabsContent>
+          </Tabs>
         </div>
       </section>
     </Layout>
