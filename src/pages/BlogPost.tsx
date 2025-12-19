@@ -499,14 +499,14 @@ export default function BlogPost() {
 
     setSubmitting(true);
 
-    const { error } = await supabase.from('blog_comments').insert({
+    const { data: newComment, error } = await supabase.from('blog_comments').insert({
       post_id: post?.id,
       user_id: user?.id || null,
       author_name: authorName.trim(),
       author_email: authorEmail.trim() || null,
       content: commentContent.trim(),
       status: 'pending'
-    });
+    }).select('id').single();
 
     if (error) {
       toast({
@@ -515,6 +515,26 @@ export default function BlogPost() {
         variant: 'destructive'
       });
     } else {
+      // Send email notification to blog author (admin)
+      // In a real app, you'd fetch the blog author's email
+      try {
+        await supabase.functions.invoke('send-notification', {
+          body: {
+            type: 'blog_comment',
+            to: 'admin@example.com', // Replace with actual author email in production
+            customerName: 'Blog Author',
+            productName: post?.title || 'Blog Post',
+            postTitle: post?.title || 'Blog Post',
+            commentAuthor: authorName.trim(),
+            commentContent: commentContent.trim().substring(0, 200),
+            postUrl: window.location.href,
+          }
+        });
+      } catch (e) {
+        // Silently fail - notification is not critical
+        console.log('Notification not sent:', e);
+      }
+
       toast({
         title: 'Comment Submitted',
         description: 'Your comment will appear after moderation approval.'

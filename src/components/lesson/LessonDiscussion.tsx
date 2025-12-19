@@ -76,13 +76,54 @@ export function LessonDiscussion({ lessonId }: LessonDiscussionProps) {
   const postMutation = useMutation({
     mutationFn: async ({ content, parentId }: { content: string; parentId?: string }) => {
       if (!user) throw new Error('Not logged in');
-      const { error } = await supabase.from('lesson_discussions').insert({
-        lesson_id: lessonId,
-        user_id: user.id,
-        content,
-        parent_id: parentId || null,
-      });
+      
+      // Insert discussion
+      const { data: newPost, error } = await supabase
+        .from('lesson_discussions')
+        .insert({
+          lesson_id: lessonId,
+          user_id: user.id,
+          content,
+          parent_id: parentId || null,
+        })
+        .select('id')
+        .single();
       if (error) throw error;
+
+      // If this is a reply, send email notification to the parent post author
+      if (parentId) {
+        const parentPost = discussions?.find(d => d.id === parentId);
+        if (parentPost && parentPost.user_id !== user.id) {
+          // Get parent user's email
+          const { data: parentProfile } = await supabase
+            .from('profiles')
+            .select('email, full_name')
+            .eq('id', parentPost.user_id)
+            .single();
+
+          if (parentProfile?.email) {
+            // Get current user's name
+            const { data: currentProfile } = await supabase
+              .from('profiles')
+              .select('full_name')
+              .eq('id', user.id)
+              .single();
+
+            // Send notification
+            await supabase.functions.invoke('send-notification', {
+              body: {
+                type: 'discussion_reply',
+                to: parentProfile.email,
+                customerName: parentProfile.full_name || 'Student',
+                productName: 'Lesson Discussion',
+                lessonTitle: 'Course Lesson',
+                commentAuthor: currentProfile?.full_name || 'A student',
+                commentContent: content.substring(0, 200),
+              }
+            });
+          }
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lesson-discussions', lessonId] });
