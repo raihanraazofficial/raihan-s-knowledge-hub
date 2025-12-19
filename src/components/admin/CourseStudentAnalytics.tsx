@@ -217,9 +217,9 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
   });
 
   const generateCertificateMutation = useMutation({
-    mutationFn: async ({ userId, courseId }: { userId: string; courseId: string }) => {
+    mutationFn: async ({ userId, courseId, adminOverride = true }: { userId: string; courseId: string; adminOverride?: boolean }) => {
       const { data, error } = await supabase.functions.invoke('generate-certificate', {
-        body: { userId, courseId },
+        body: { userId, courseId, adminOverride },
       });
       if (error) throw error;
       return data;

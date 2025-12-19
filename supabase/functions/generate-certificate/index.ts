@@ -10,6 +10,7 @@ const corsHeaders = {
 interface CertificateRequest {
   userId: string;
   courseId: string;
+  adminOverride?: boolean;
 }
 
 serve(async (req) => {
@@ -24,7 +25,9 @@ serve(async (req) => {
     
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { userId, courseId }: CertificateRequest = await req.json();
+    const { userId, courseId, adminOverride = false }: CertificateRequest = await req.json();
+
+    console.log(`Generate certificate request: userId=${userId}, courseId=${courseId}, adminOverride=${adminOverride}`);
 
     if (!userId || !courseId) {
       return new Response(
@@ -61,18 +64,17 @@ serve(async (req) => {
       );
     }
 
-    // Check enrollment status
+    // Check enrollment status - skip status check for admin override
     const { data: enrollment, error: enrollmentError } = await supabase
       .from("enrollments")
       .select("*")
       .eq("user_id", userId)
       .eq("course_id", courseId)
-      .eq("status", "active")
       .single();
 
     if (enrollmentError || !enrollment) {
       return new Response(
-        JSON.stringify({ error: "No active enrollment found" }),
+        JSON.stringify({ error: "No enrollment found" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -101,15 +103,20 @@ serve(async (req) => {
     const completedLessons = lessonProgress?.filter(p => p.completed).length || 0;
     const totalLessons = lessons?.length || 0;
 
-    if (completedLessons < totalLessons) {
-      return new Response(
-        JSON.stringify({ 
-          error: "Course not completed", 
-          completedLessons, 
-          totalLessons 
-        }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    // Skip completion checks if admin override is enabled
+    if (!adminOverride) {
+      if (completedLessons < totalLessons) {
+        return new Response(
+          JSON.stringify({ 
+            error: "Course not completed", 
+            completedLessons, 
+            totalLessons 
+          }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    } else {
+      console.log(`Admin override enabled - skipping completion check (${completedLessons}/${totalLessons} lessons completed)`);
     }
 
     // Get quiz questions for all lessons
@@ -125,8 +132,8 @@ serve(async (req) => {
     // Get lessons that have quizzes
     const lessonsWithQuizzes = [...new Set(quizQuestions?.map(q => q.lesson_id) || [])];
 
-    // Check if user passed all quizzes
-    if (lessonsWithQuizzes.length > 0) {
+    // Check if user passed all quizzes - skip for admin override
+    if (lessonsWithQuizzes.length > 0 && !adminOverride) {
       const { data: quizAttempts, error: attemptsError } = await supabase
         .from("quiz_attempts")
         .select("lesson_id, passed")
@@ -152,6 +159,8 @@ serve(async (req) => {
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+    } else if (lessonsWithQuizzes.length > 0 && adminOverride) {
+      console.log(`Admin override enabled - skipping quiz check (${lessonsWithQuizzes.length} quizzes)`);
     }
 
     // Check if certificate already exists
