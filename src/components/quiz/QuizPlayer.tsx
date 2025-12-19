@@ -4,17 +4,25 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { CheckCircle, XCircle, ChevronRight, RotateCcw, Trophy } from 'lucide-react';
 
+export type QuestionType = 'multiple_choice' | 'multiple_select' | 'true_false' | 'fill_blank';
+
 interface QuizQuestion {
   id: string;
   question: string;
+  question_type?: QuestionType;
   options: string[];
   correct_answer: number;
+  correct_answers?: number[] | null;
+  fill_blank_answer?: string | null;
+  case_sensitive?: boolean;
   explanation: string | null;
 }
 
@@ -27,6 +35,8 @@ interface QuizPlayerProps {
   isPreview?: boolean;
 }
 
+type AnswerValue = number | number[] | string;
+
 export function QuizPlayer({ 
   lessonId, 
   userId, 
@@ -36,23 +46,45 @@ export function QuizPlayer({
   isPreview = false,
 }: QuizPlayerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [showResults, setShowResults] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const currentQuestion = questions[currentIndex];
+  const questionType = currentQuestion?.question_type || 'multiple_choice';
   const progress = ((currentIndex + 1) / questions.length) * 100;
+
+  const isAnswerCorrect = (question: QuizQuestion, answer: AnswerValue): boolean => {
+    const type = question.question_type || 'multiple_choice';
+    
+    if (type === 'fill_blank') {
+      const userAnswer = (answer as string).trim();
+      const correctAnswer = (question.fill_blank_answer || '').trim();
+      return question.case_sensitive 
+        ? userAnswer === correctAnswer
+        : userAnswer.toLowerCase() === correctAnswer.toLowerCase();
+    }
+    
+    if (type === 'multiple_select') {
+      const userAnswers = (answer as number[]).sort();
+      const correctAnswers = (question.correct_answers || []).sort();
+      return JSON.stringify(userAnswers) === JSON.stringify(correctAnswers);
+    }
+    
+    // multiple_choice or true_false
+    return answer === question.correct_answer;
+  };
 
   const submitMutation = useMutation({
     mutationFn: async () => {
       let correctCount = 0;
-      const answerDetails: { questionId: string; selected: number; correct: boolean }[] = [];
+      const answerDetails: { questionId: string; selected: AnswerValue; correct: boolean }[] = [];
 
       questions.forEach((q) => {
         const selected = answers[q.id];
-        const correct = selected === q.correct_answer;
+        const correct = isAnswerCorrect(q, selected);
         if (correct) correctCount++;
         answerDetails.push({ questionId: q.id, selected, correct });
       });
@@ -60,7 +92,6 @@ export function QuizPlayer({
       const score = Math.round((correctCount / questions.length) * 100);
       const passed = score >= passingScore;
 
-      // Only save to database if not in preview mode and has userId
       if (!isPreview && userId) {
         const { error } = await supabase.from('quiz_attempts').insert({
           user_id: userId,
@@ -92,8 +123,20 @@ export function QuizPlayer({
     },
   });
 
-  const handleAnswer = (value: string) => {
+  const handleSingleAnswer = (value: string) => {
     setAnswers({ ...answers, [currentQuestion.id]: parseInt(value) });
+  };
+
+  const handleMultipleAnswer = (optionIndex: number, checked: boolean) => {
+    const currentAnswers = (answers[currentQuestion.id] as number[]) || [];
+    const newAnswers = checked
+      ? [...currentAnswers, optionIndex]
+      : currentAnswers.filter(i => i !== optionIndex);
+    setAnswers({ ...answers, [currentQuestion.id]: newAnswers });
+  };
+
+  const handleFillBlankAnswer = (value: string) => {
+    setAnswers({ ...answers, [currentQuestion.id]: value });
   };
 
   const handleNext = () => {
@@ -121,8 +164,33 @@ export function QuizPlayer({
     setShowExplanation(false);
   };
 
+  const isCurrentAnswered = () => {
+    const answer = answers[currentQuestion?.id];
+    if (questionType === 'fill_blank') {
+      return typeof answer === 'string' && answer.trim().length > 0;
+    }
+    if (questionType === 'multiple_select') {
+      return Array.isArray(answer) && answer.length > 0;
+    }
+    return typeof answer === 'number';
+  };
+
+  const areAllAnswered = () => {
+    return questions.every(q => {
+      const answer = answers[q.id];
+      const type = q.question_type || 'multiple_choice';
+      if (type === 'fill_blank') {
+        return typeof answer === 'string' && answer.trim().length > 0;
+      }
+      if (type === 'multiple_select') {
+        return Array.isArray(answer) && answer.length > 0;
+      }
+      return typeof answer === 'number';
+    });
+  };
+
   if (showResults) {
-    const correctCount = questions.filter(q => answers[q.id] === q.correct_answer).length;
+    const correctCount = questions.filter(q => isAnswerCorrect(q, answers[q.id])).length;
     const score = Math.round((correctCount / questions.length) * 100);
     const passed = score >= passingScore;
 
@@ -130,7 +198,7 @@ export function QuizPlayer({
       <Card className="max-w-2xl mx-auto">
         <CardHeader className="text-center">
           <div className={`mx-auto w-20 h-20 rounded-full flex items-center justify-center mb-4 ${
-            passed ? 'bg-emerald-100 text-emerald-600' : 'bg-red-100 text-red-600'
+            passed ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400' : 'bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400'
           }`}>
             {passed ? <Trophy className="h-10 w-10" /> : <XCircle className="h-10 w-10" />}
           </div>
@@ -147,19 +215,35 @@ export function QuizPlayer({
             {passed ? 'PASSED' : `Need ${passingScore}% to pass`}
           </Badge>
           
-          <div className="pt-6 space-y-3">
+          <div className="pt-6 space-y-3 text-left">
             {questions.map((q, idx) => {
-              const isCorrect = answers[q.id] === q.correct_answer;
+              const isCorrect = isAnswerCorrect(q, answers[q.id]);
+              const type = q.question_type || 'multiple_choice';
               return (
-                <div key={q.id} className={`flex items-center gap-3 p-3 rounded-lg text-left ${
-                  isCorrect ? 'bg-emerald-50 dark:bg-emerald-950/30' : 'bg-red-50 dark:bg-red-950/30'
+                <div key={q.id} className={`p-3 rounded-lg ${
+                  isCorrect 
+                    ? 'bg-emerald-50 dark:bg-emerald-950/30' 
+                    : 'bg-red-50 dark:bg-red-950/30'
                 }`}>
-                  {isCorrect ? (
-                    <CheckCircle className="h-5 w-5 text-emerald-500 flex-shrink-0" />
-                  ) : (
-                    <XCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
-                  )}
-                  <span className="text-sm">Q{idx + 1}: {q.question.substring(0, 50)}...</span>
+                  <div className="flex items-start gap-3">
+                    {isCorrect ? (
+                      <CheckCircle className="h-5 w-5 text-emerald-500 flex-shrink-0 mt-0.5" />
+                    ) : (
+                      <XCircle className="h-5 w-5 text-red-500 flex-shrink-0 mt-0.5" />
+                    )}
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">Q{idx + 1}: {q.question.substring(0, 60)}...</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {type === 'fill_blank' ? (
+                          <>Your answer: "{answers[q.id]}" {!isCorrect && `(Correct: "${q.fill_blank_answer}")`}</>
+                        ) : type === 'multiple_select' ? (
+                          <>Selected: {((answers[q.id] as number[]) || []).map(i => i + 1).join(', ') || 'None'}</>
+                        ) : (
+                          <>Selected: {q.options[answers[q.id] as number] || 'None'}</>
+                        )}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -183,30 +267,114 @@ export function QuizPlayer({
           <span className="text-sm text-muted-foreground">{Math.round(progress)}% complete</span>
         </div>
         <Progress value={progress} className="h-2" />
-        <CardTitle className="text-xl mt-4">{currentQuestion?.question}</CardTitle>
+        <div className="flex items-center gap-2 mt-4">
+          <Badge variant="outline" className="text-xs">
+            {questionType === 'multiple_choice' && 'Multiple Choice'}
+            {questionType === 'multiple_select' && 'Select All That Apply'}
+            {questionType === 'true_false' && 'True/False'}
+            {questionType === 'fill_blank' && 'Fill in the Blank'}
+          </Badge>
+        </div>
+        <CardTitle className="text-xl mt-2">{currentQuestion?.question}</CardTitle>
       </CardHeader>
       <CardContent>
-        <RadioGroup
-          value={answers[currentQuestion?.id]?.toString()}
-          onValueChange={handleAnswer}
-          className="space-y-3"
-        >
-          {currentQuestion?.options.map((option, idx) => (
-            <div
-              key={idx}
-              className={`flex items-center space-x-3 p-4 rounded-lg border transition-colors cursor-pointer ${
-                answers[currentQuestion?.id] === idx
-                  ? 'border-primary bg-primary/5'
-                  : 'hover:bg-muted/50'
-              }`}
-            >
-              <RadioGroupItem value={idx.toString()} id={`option-${idx}`} />
-              <Label htmlFor={`option-${idx}`} className="flex-1 cursor-pointer">
-                {option}
-              </Label>
-            </div>
-          ))}
-        </RadioGroup>
+        {/* Multiple Choice */}
+        {questionType === 'multiple_choice' && (
+          <RadioGroup
+            value={answers[currentQuestion?.id]?.toString()}
+            onValueChange={handleSingleAnswer}
+            className="space-y-3"
+          >
+            {currentQuestion?.options.map((option, idx) => (
+              <div
+                key={idx}
+                className={`flex items-center space-x-3 p-4 rounded-lg border transition-colors cursor-pointer ${
+                  answers[currentQuestion?.id] === idx
+                    ? 'border-primary bg-primary/5'
+                    : 'hover:bg-muted/50'
+                }`}
+              >
+                <RadioGroupItem value={idx.toString()} id={`option-${idx}`} />
+                <Label htmlFor={`option-${idx}`} className="flex-1 cursor-pointer">
+                  {option}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        )}
+
+        {/* True/False */}
+        {questionType === 'true_false' && (
+          <RadioGroup
+            value={answers[currentQuestion?.id]?.toString()}
+            onValueChange={handleSingleAnswer}
+            className="space-y-3"
+          >
+            {['True', 'False'].map((option, idx) => (
+              <div
+                key={idx}
+                className={`flex items-center space-x-3 p-4 rounded-lg border transition-colors cursor-pointer ${
+                  answers[currentQuestion?.id] === idx
+                    ? 'border-primary bg-primary/5'
+                    : 'hover:bg-muted/50'
+                }`}
+              >
+                <RadioGroupItem value={idx.toString()} id={`tf-${idx}`} />
+                <Label htmlFor={`tf-${idx}`} className="flex-1 cursor-pointer text-lg font-medium">
+                  {option}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        )}
+
+        {/* Multiple Select */}
+        {questionType === 'multiple_select' && (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">Select all that apply:</p>
+            {currentQuestion?.options.map((option, idx) => {
+              const currentAnswers = (answers[currentQuestion?.id] as number[]) || [];
+              const isChecked = currentAnswers.includes(idx);
+              return (
+                <div
+                  key={idx}
+                  className={`flex items-center space-x-3 p-4 rounded-lg border transition-colors cursor-pointer ${
+                    isChecked
+                      ? 'border-primary bg-primary/5'
+                      : 'hover:bg-muted/50'
+                  }`}
+                  onClick={() => handleMultipleAnswer(idx, !isChecked)}
+                >
+                  <Checkbox 
+                    checked={isChecked} 
+                    id={`ms-${idx}`}
+                    onCheckedChange={(checked) => handleMultipleAnswer(idx, !!checked)}
+                  />
+                  <Label htmlFor={`ms-${idx}`} className="flex-1 cursor-pointer">
+                    {option}
+                  </Label>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Fill in the Blank */}
+        {questionType === 'fill_blank' && (
+          <div className="space-y-3">
+            <Label htmlFor="fill-blank">Your Answer:</Label>
+            <Input
+              id="fill-blank"
+              value={(answers[currentQuestion?.id] as string) || ''}
+              onChange={(e) => handleFillBlankAnswer(e.target.value)}
+              placeholder="Type your answer here..."
+              className="text-lg"
+            />
+            {currentQuestion?.case_sensitive && (
+              <p className="text-xs text-muted-foreground">Note: This answer is case-sensitive</p>
+            )}
+          </div>
+        )}
 
         {showExplanation && currentQuestion?.explanation && (
           <div className="mt-4 p-4 bg-muted rounded-lg">
@@ -237,7 +405,7 @@ export function QuizPlayer({
           {currentIndex < questions.length - 1 ? (
             <Button
               onClick={handleNext}
-              disabled={answers[currentQuestion?.id] === undefined}
+              disabled={!isCurrentAnswered()}
             >
               Next
               <ChevronRight className="h-4 w-4 ml-1" />
@@ -245,7 +413,7 @@ export function QuizPlayer({
           ) : (
             <Button
               onClick={handleSubmit}
-              disabled={Object.keys(answers).length < questions.length || submitMutation.isPending}
+              disabled={!areAllAnswered() || submitMutation.isPending}
             >
               Submit Quiz
             </Button>

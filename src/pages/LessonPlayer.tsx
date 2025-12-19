@@ -202,8 +202,15 @@ export default function LessonPlayer() {
         .order('order_index');
       if (error) throw error;
       return data?.map(q => ({
-        ...q,
+        id: q.id,
+        question: q.question,
+        question_type: (q.question_type || 'multiple_choice') as 'multiple_choice' | 'multiple_select' | 'true_false' | 'fill_blank',
         options: (q.options as string[]) || [],
+        correct_answer: q.correct_answer,
+        correct_answers: (q as any).correct_answers || null,
+        fill_blank_answer: (q as any).fill_blank_answer || null,
+        case_sensitive: (q as any).case_sensitive || false,
+        explanation: q.explanation,
       })) || [];
     },
     enabled: !!currentLesson?.id,
