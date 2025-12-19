@@ -47,10 +47,10 @@ export function CourseReviews({ courseId, isEnrolled, isCompleted }: CourseRevie
         .order('created_at', { ascending: false });
       if (error) throw error;
       
-      // Fetch profiles separately
+      // Fetch public profiles (excludes email for privacy)
       const userIds = [...new Set(data.map(r => r.user_id))];
       const { data: profiles } = await supabase
-        .from('profiles')
+        .from('public_profiles')
         .select('id, full_name, avatar_url')
         .in('id', userIds);
       

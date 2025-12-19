@@ -432,13 +432,14 @@ export default function BlogPost() {
   };
 
   const fetchAuthor = async (authorId: string) => {
+    // Use public_profiles view to exclude email for privacy
     const { data } = await supabase
-      .from('profiles')
-      .select('id, full_name, avatar_url, bio, email')
+      .from('public_profiles')
+      .select('id, full_name, avatar_url, bio')
       .eq('id', authorId)
       .maybeSingle();
     
-    if (data) setAuthor(data);
+    if (data) setAuthor({ ...data, email: null });
   };
 
   const fetchComments = async (postId: string) => {
