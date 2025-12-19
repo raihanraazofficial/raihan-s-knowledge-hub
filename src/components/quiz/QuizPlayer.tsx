@@ -20,10 +20,11 @@ interface QuizQuestion {
 
 interface QuizPlayerProps {
   lessonId: string;
-  userId: string;
+  userId?: string;
   questions: QuizQuestion[];
   passingScore?: number;
   onComplete?: (passed: boolean, score: number) => void;
+  isPreview?: boolean;
 }
 
 export function QuizPlayer({ 
@@ -31,7 +32,8 @@ export function QuizPlayer({
   userId, 
   questions, 
   passingScore = 70,
-  onComplete 
+  onComplete,
+  isPreview = false,
 }: QuizPlayerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -58,22 +60,27 @@ export function QuizPlayer({
       const score = Math.round((correctCount / questions.length) * 100);
       const passed = score >= passingScore;
 
-      const { error } = await supabase.from('quiz_attempts').insert({
-        user_id: userId,
-        lesson_id: lessonId,
-        score,
-        total_questions: questions.length,
-        passed,
-        answers: answerDetails,
-      });
+      // Only save to database if not in preview mode and has userId
+      if (!isPreview && userId) {
+        const { error } = await supabase.from('quiz_attempts').insert({
+          user_id: userId,
+          lesson_id: lessonId,
+          score,
+          total_questions: questions.length,
+          passed,
+          answers: answerDetails,
+        });
 
-      if (error) throw error;
+        if (error) throw error;
+      }
 
       return { score, passed, correctCount };
     },
     onSuccess: ({ score, passed }) => {
       setShowResults(true);
-      queryClient.invalidateQueries({ queryKey: ['quiz-attempts'] });
+      if (!isPreview) {
+        queryClient.invalidateQueries({ queryKey: ['quiz-attempts'] });
+      }
       onComplete?.(passed, score);
     },
     onError: (error: Error) => {
