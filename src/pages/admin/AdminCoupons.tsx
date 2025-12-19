@@ -79,7 +79,17 @@ export default function AdminCoupons() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: async (couponData: Partial<Coupon>) => {
+    mutationFn: async (couponData: {
+      code: string;
+      description: string | null;
+      discount_type: string;
+      discount_value: number;
+      min_purchase: number | null;
+      max_uses: number | null;
+      valid_from: string | null;
+      valid_until: string | null;
+      is_active: boolean;
+    }) => {
       if (editingCoupon) {
         const { error } = await supabase
           .from('coupons')
@@ -87,7 +97,7 @@ export default function AdminCoupons() {
           .eq('id', editingCoupon.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('coupons').insert([couponData as any]);
+        const { error } = await supabase.from('coupons').insert([couponData]);
         if (error) throw error;
       }
     },

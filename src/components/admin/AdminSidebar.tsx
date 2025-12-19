@@ -8,7 +8,8 @@ import {
   Package,
   Settings,
   Award,
-  Trophy
+  Trophy,
+  Ticket
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -36,6 +37,7 @@ const managementItems = [
   { title: 'Products', url: '/admin/products', icon: Package },
   { title: 'Certificates', url: '/admin/certificates', icon: Award },
   { title: 'Badges', url: '/admin/badges', icon: Trophy },
+  { title: 'Coupons', url: '/admin/coupons', icon: Ticket },
 ];
 
 const settingsItems = [
