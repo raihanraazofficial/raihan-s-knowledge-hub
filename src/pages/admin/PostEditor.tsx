@@ -28,9 +28,9 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Save, Eye } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Eye, Link as LinkIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ImageUpload } from '@/components/admin/ImageUpload';
+
 
 const postSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200),
@@ -399,15 +399,32 @@ export default function PostEditor() {
                     name="featured_image"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Featured Image</FormLabel>
+                        <FormLabel>Featured Image URL</FormLabel>
                         <FormControl>
-                          <ImageUpload
-                            value={field.value}
-                            onChange={field.onChange}
-                            bucket="blog-images"
-                            folder="featured"
-                          />
+                          <div className="space-y-3">
+                            <div className="relative">
+                              <Input
+                                placeholder="https://example.com/image.jpg"
+                                {...field}
+                                className="pl-9"
+                              />
+                              <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            </div>
+                            {field.value && (
+                              <div className="relative rounded-lg border overflow-hidden">
+                                <img
+                                  src={field.value}
+                                  alt="Featured preview"
+                                  className="w-full h-32 object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </div>
                         </FormControl>
+                        <FormDescription>Paste an image URL</FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
