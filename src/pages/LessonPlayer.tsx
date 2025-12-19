@@ -187,6 +187,20 @@ export default function LessonPlayer() {
         .eq('user_id', user.id)
         .eq('course_id', course.id);
 
+      // Send course completion notification to teacher
+      try {
+        await supabase.functions.invoke('notify-course-completion', {
+          body: {
+            student_id: user.id,
+            course_id: course.id,
+            course_title: course.title,
+            milestone_type: 'course_completion'
+          }
+        });
+      } catch (notifyError) {
+        console.error('Failed to send notification:', notifyError);
+      }
+
       toast({
         title: '🎉 Congratulations!',
         description: 'You have completed the course and earned a certificate!',

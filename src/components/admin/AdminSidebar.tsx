@@ -15,7 +15,8 @@ import {
   Mail,
   User,
   FileUser,
-  TrendingUp
+  TrendingUp,
+  Activity
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -34,6 +35,7 @@ const mainNavItems = [
   { title: 'Overview', url: '/admin', icon: LayoutDashboard },
   { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
   { title: 'Revenue', url: '/admin/revenue', icon: TrendingUp },
+  { title: 'Engagement', url: '/admin/engagement', icon: Activity },
 ];
 
 const managementItems = [
