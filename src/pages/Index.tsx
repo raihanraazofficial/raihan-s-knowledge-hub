@@ -271,10 +271,36 @@ export default function Index() {
               </div>
               
               <h1 className="text-5xl md:text-7xl font-bold mb-6 font-serif">
-                <span className="text-white">Hi, I'm </span>
-                <span className="text-amber-400 italic">Raihan</span>
+                <span className="text-white animate-fade-in" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>Hi, I'm </span>
+                <span className="text-amber-400 italic inline-block animate-fade-in" style={{ animationDelay: '0.4s', animationFillMode: 'both' }}>
+                  {'Raihan'.split('').map((char, i) => (
+                    <span 
+                      key={i} 
+                      className="inline-block animate-fade-in"
+                      style={{ 
+                        animationDelay: `${0.5 + i * 0.1}s`,
+                        animationFillMode: 'both'
+                      }}
+                    >
+                      {char}
+                    </span>
+                  ))}
+                </span>
                 <br />
-                <span className="text-amber-400 italic">Raaz</span>
+                <span className="text-amber-400 italic inline-block">
+                  {'Raaz'.split('').map((char, i) => (
+                    <span 
+                      key={i} 
+                      className="inline-block animate-fade-in"
+                      style={{ 
+                        animationDelay: `${1.1 + i * 0.1}s`,
+                        animationFillMode: 'both'
+                      }}
+                    >
+                      {char}
+                    </span>
+                  ))}
+                </span>
               </h1>
               
               <p className="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed max-w-xl">
