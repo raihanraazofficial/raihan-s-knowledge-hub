@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import ResetPassword from "./pages/ResetPassword";
 import About from "./pages/About";
 import CV from "./pages/CV";
 import Projects from "./pages/Projects";
@@ -14,6 +15,9 @@ import Publications from "./pages/Publications";
 import PublicationDetail from "./pages/PublicationDetail";
 import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
+import Courses from "./pages/Courses";
+import DigitalProducts from "./pages/DigitalProducts";
+import Checkout from "./pages/Checkout";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,6 +32,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/about" element={<About />} />
             <Route path="/cv" element={<CV />} />
             <Route path="/projects" element={<Projects />} />
@@ -36,7 +41,9 @@ const App = () => (
             <Route path="/publications/:slug" element={<PublicationDetail />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="/courses" element={<Courses />} />
+            <Route path="/products" element={<DigitalProducts />} />
+            <Route path="/checkout/:productType/:productId" element={<Checkout />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

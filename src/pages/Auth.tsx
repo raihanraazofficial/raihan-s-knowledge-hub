@@ -6,10 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { z } from 'zod';
-import { Loader2, ArrowLeft, Mail, Lock, User, Shield } from 'lucide-react';
+import { Loader2, ArrowLeft, Mail, Lock, User, Shield, KeyRound } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 const signInSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -21,6 +21,7 @@ const signUpSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   confirmPassword: z.string(),
+  avatarUrl: z.string().url().optional().or(z.literal('')),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ['confirmPassword'],
@@ -31,7 +32,8 @@ export default function Auth() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [captchaVerified, setCaptchaVerified] = useState(false);
+  const [activeTab, setActiveTab] = useState('signin');
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [captchaAnswer, setCaptchaAnswer] = useState('');
   const [captchaQuestion, setCaptchaQuestion] = useState({ a: 0, b: 0, answer: 0 });
 
@@ -44,13 +46,16 @@ export default function Auth() {
   const [signUpEmail, setSignUpEmail] = useState('');
   const [signUpPassword, setSignUpPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+
+  // Forgot password state
+  const [resetEmail, setResetEmail] = useState('');
 
   const generateCaptcha = useCallback(() => {
     const a = Math.floor(Math.random() * 10) + 1;
     const b = Math.floor(Math.random() * 10) + 1;
     setCaptchaQuestion({ a, b, answer: a + b });
     setCaptchaAnswer('');
-    setCaptchaVerified(false);
   }, []);
 
   useEffect(() => {
@@ -65,7 +70,6 @@ export default function Auth() {
 
   const verifyCaptcha = () => {
     if (parseInt(captchaAnswer) === captchaQuestion.answer) {
-      setCaptchaVerified(true);
       return true;
     }
     toast({
@@ -79,9 +83,7 @@ export default function Auth() {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     if (!verifyCaptcha()) return;
-    
     setLoading(true);
 
     try {
@@ -112,9 +114,7 @@ export default function Auth() {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     if (!verifyCaptcha()) return;
-    
     setLoading(true);
 
     try {
@@ -123,6 +123,7 @@ export default function Auth() {
         email: signUpEmail,
         password: signUpPassword,
         confirmPassword,
+        avatarUrl,
       });
 
       if (!result.success) {
@@ -135,7 +136,7 @@ export default function Auth() {
         return;
       }
 
-      const { error } = await signUp(signUpEmail, signUpPassword, fullName);
+      const { error } = await signUp(signUpEmail, signUpPassword, fullName, avatarUrl);
       if (error) {
         const message = error.message.includes('already registered')
           ? 'An account with this email already exists.'
@@ -157,27 +158,116 @@ export default function Auth() {
     }
   };
 
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetEmail) {
+      toast({
+        title: 'Error',
+        description: 'Please enter your email address.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) {
+        toast({
+          title: 'Error',
+          description: error.message,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Email Sent',
+          description: 'Check your email for password reset instructions.',
+        });
+        setShowForgotPassword(false);
+        setResetEmail('');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (showForgotPassword) {
+    return (
+      <div className="min-h-screen flex items-center justify-center relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
+        <div className="absolute inset-0 opacity-20">
+          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="authNetwork" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+                <circle cx="50" cy="50" r="1.5" fill="#94a3b8" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#authNetwork)" />
+          </svg>
+        </div>
+
+        <div className="container relative z-10 px-4">
+          <div className="max-w-md mx-auto">
+            <Button variant="ghost" size="sm" onClick={() => setShowForgotPassword(false)} className="text-slate-300 hover:text-white hover:bg-white/10 mb-6">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Sign In
+            </Button>
+
+            <Card className="border-slate-700 bg-slate-900/80 backdrop-blur-sm">
+              <CardHeader className="text-center pb-4">
+                <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center mx-auto mb-4">
+                  <KeyRound className="h-6 w-6 text-amber-400" />
+                </div>
+                <CardTitle className="text-2xl font-serif text-white">Reset Password</CardTitle>
+                <CardDescription className="text-slate-400">Enter your email to receive reset instructions</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleForgotPassword} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="reset-email" className="text-slate-300">Email</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                      <Input
+                        id="reset-email"
+                        type="email"
+                        placeholder="your@email.com"
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        className="pl-10 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-amber-500"
+                        required
+                      />
+                    </div>
+                  </div>
+                  <Button type="submit" className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Send Reset Link
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
-      {/* Network Pattern */}
       <div className="absolute inset-0 opacity-20">
         <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <pattern id="authNetwork" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+            <pattern id="authNetwork2" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
               <circle cx="50" cy="50" r="1.5" fill="#94a3b8" />
-              <circle cx="0" cy="0" r="1" fill="#94a3b8" />
-              <circle cx="100" cy="0" r="1" fill="#94a3b8" />
-              <circle cx="0" cy="100" r="1" fill="#94a3b8" />
-              <circle cx="100" cy="100" r="1" fill="#94a3b8" />
             </pattern>
           </defs>
-          <rect width="100%" height="100%" fill="url(#authNetwork)" />
+          <rect width="100%" height="100%" fill="url(#authNetwork2)" />
         </svg>
       </div>
 
       <div className="container relative z-10 px-4">
         <div className="max-w-md mx-auto">
-          {/* Back to Home */}
           <Button asChild variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-white/10 mb-6">
             <Link to="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
@@ -190,11 +280,11 @@ export default function Auth() {
               <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center mx-auto mb-4">
                 <Shield className="h-6 w-6 text-amber-400" />
               </div>
-              <CardTitle className="text-2xl font-serif text-white">Welcome Back</CardTitle>
-              <CardDescription className="text-slate-400">Sign in to access your account</CardDescription>
+              <CardTitle className="text-2xl font-serif text-white">Welcome</CardTitle>
+              <CardDescription className="text-slate-400">Sign in or create your account</CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="signin" className="w-full">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full grid-cols-2 bg-slate-800 mb-6">
                   <TabsTrigger value="signin" className="data-[state=active]:bg-amber-500 data-[state=active]:text-slate-900">Sign In</TabsTrigger>
                   <TabsTrigger value="signup" className="data-[state=active]:bg-amber-500 data-[state=active]:text-slate-900">Sign Up</TabsTrigger>
@@ -232,8 +322,7 @@ export default function Auth() {
                         />
                       </div>
                     </div>
-                    
-                    {/* Captcha */}
+
                     <div className="space-y-2 p-4 rounded-lg bg-slate-800/50 border border-slate-700">
                       <Label className="text-slate-300 text-sm flex items-center gap-2">
                         <Shield className="h-4 w-4 text-amber-400" />
@@ -251,13 +340,7 @@ export default function Auth() {
                           placeholder="?"
                           required
                         />
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={generateCaptcha}
-                          className="text-slate-400 hover:text-white"
-                        >
+                        <Button type="button" variant="ghost" size="sm" onClick={generateCaptcha} className="text-slate-400 hover:text-white">
                           Refresh
                         </Button>
                       </div>
@@ -266,6 +349,10 @@ export default function Auth() {
                     <Button type="submit" className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold" disabled={loading}>
                       {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Sign In
+                    </Button>
+
+                    <Button type="button" variant="link" onClick={() => setShowForgotPassword(true)} className="w-full text-amber-400 hover:text-amber-300">
+                      Forgot your password?
                     </Button>
                   </form>
                 </TabsContent>
@@ -303,6 +390,17 @@ export default function Auth() {
                       </div>
                     </div>
                     <div className="space-y-2">
+                      <Label htmlFor="avatar-url" className="text-slate-300">Profile Picture URL (optional)</Label>
+                      <Input
+                        id="avatar-url"
+                        type="url"
+                        placeholder="https://example.com/your-photo.jpg"
+                        value={avatarUrl}
+                        onChange={(e) => setAvatarUrl(e.target.value)}
+                        className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 focus:border-amber-500"
+                      />
+                    </div>
+                    <div className="space-y-2">
                       <Label htmlFor="signup-password" className="text-slate-300">Password</Label>
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
@@ -332,8 +430,7 @@ export default function Auth() {
                         />
                       </div>
                     </div>
-                    
-                    {/* Captcha */}
+
                     <div className="space-y-2 p-4 rounded-lg bg-slate-800/50 border border-slate-700">
                       <Label className="text-slate-300 text-sm flex items-center gap-2">
                         <Shield className="h-4 w-4 text-amber-400" />
@@ -351,13 +448,7 @@ export default function Auth() {
                           placeholder="?"
                           required
                         />
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={generateCaptcha}
-                          className="text-slate-400 hover:text-white"
-                        >
+                        <Button type="button" variant="ghost" size="sm" onClick={generateCaptcha} className="text-slate-400 hover:text-white">
                           Refresh
                         </Button>
                       </div>
