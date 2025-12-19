@@ -10,10 +10,14 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { 
   ArrowLeft, Loader2, Star, Users, Clock, Award, PlayCircle, 
-  CheckCircle, Lock, BookOpen, Download
+  CheckCircle, Lock, BookOpen, Download, Eye
 } from 'lucide-react';
+import { CourseInstructors } from '@/components/course/CourseInstructors';
+import { CourseShare } from '@/components/course/CourseShare';
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -22,6 +26,7 @@ export default function CourseDetail() {
   const { toast } = useToast();
   const [activeLesson, setActiveLesson] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   // Fetch course details
   const { data: course, isLoading: courseLoading } = useQuery({
@@ -95,6 +100,9 @@ export default function CourseDetail() {
     (!accessExpiry || accessExpiry >= new Date());
   const completedLessons = progressData.filter(p => p.completed).length;
   const progressPercent = lessons.length > 0 ? (completedLessons / lessons.length) * 100 : 0;
+
+  // Find preview/intro lesson (first free lesson with video)
+  const previewLesson = lessons.find(l => l.is_free && l.video_url && l.lesson_type !== 'section');
 
   const handleEnroll = async () => {
     if (!user) {
@@ -232,7 +240,30 @@ export default function CourseDetail() {
                 {course.title}
               </h1>
 
-              <p className="text-lg text-slate-300 mb-6">{course.description}</p>
+              <p className="text-lg text-slate-300 mb-6">
+                <ReactMarkdown 
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    img: ({ node, ...props }) => (
+                      <img {...props} className="rounded-lg max-w-full my-4" />
+                    ),
+                    a: ({ node, ...props }) => (
+                      <a {...props} className="text-amber-400 hover:underline" target="_blank" rel="noopener noreferrer" />
+                    ),
+                    h1: ({ node, ...props }) => <h1 {...props} className="text-2xl font-bold text-white mt-6 mb-3" />,
+                    h2: ({ node, ...props }) => <h2 {...props} className="text-xl font-bold text-white mt-4 mb-2" />,
+                    h3: ({ node, ...props }) => <h3 {...props} className="text-lg font-semibold text-white mt-3 mb-2" />,
+                    p: ({ node, ...props }) => <p {...props} className="text-slate-300 mb-3" />,
+                    ul: ({ node, ...props }) => <ul {...props} className="list-disc list-inside text-slate-300 mb-3" />,
+                    ol: ({ node, ...props }) => <ol {...props} className="list-decimal list-inside text-slate-300 mb-3" />,
+                    li: ({ node, ...props }) => <li {...props} className="mb-1" />,
+                    code: ({ node, ...props }) => <code {...props} className="bg-slate-800 px-1 rounded text-amber-400" />,
+                    blockquote: ({ node, ...props }) => <blockquote {...props} className="border-l-4 border-amber-500 pl-4 italic text-slate-400 my-3" />,
+                  }}
+                >
+                  {course.description || ''}
+                </ReactMarkdown>
+              </p>
 
               <div className="flex flex-wrap items-center gap-6 text-sm text-slate-400">
                 <span className="flex items-center gap-1">
@@ -264,22 +295,52 @@ export default function CourseDetail() {
             </div>
 
             {/* Enrollment Card */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1 space-y-6">
               <Card className="bg-slate-800/50 border-slate-700 sticky top-24">
                 <CardContent className="p-6">
-                  <img
-                    src={course.featured_image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=300&fit=crop'}
-                    alt={course.title}
-                    className="w-full h-40 object-cover rounded-lg mb-6"
-                  />
-
-                  <div className="flex items-center gap-3 mb-6">
-                    <span className="text-3xl font-bold text-amber-400">
-                      {course.price === 0 ? 'Free' : `৳${course.price}`}
-                    </span>
-                    {course.original_price && course.original_price > course.price && (
-                      <span className="text-lg text-slate-500 line-through">৳{course.original_price}</span>
+                  {/* Course Preview / Image */}
+                  <div className="relative mb-6">
+                    {showPreview && previewLesson?.video_url ? (
+                      <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                        <iframe
+                          src={previewLesson.video_url.replace('watch?v=', 'embed/')}
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    ) : (
+                      <>
+                        <img
+                          src={course.featured_image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=300&fit=crop'}
+                          alt={course.title}
+                          className="w-full h-40 object-cover rounded-lg"
+                        />
+                        {previewLesson && !isEnrolled && (
+                          <Button 
+                            variant="secondary"
+                            size="sm"
+                            className="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-slate-900"
+                            onClick={() => setShowPreview(true)}
+                          >
+                            <Eye className="h-4 w-4 mr-1" />
+                            Preview
+                          </Button>
+                        )}
+                      </>
                     )}
+                  </div>
+
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                      <span className="text-3xl font-bold text-amber-400">
+                        {course.price === 0 ? 'Free' : `৳${course.price}`}
+                      </span>
+                      {course.original_price && course.original_price > course.price && (
+                        <span className="text-lg text-slate-500 line-through">৳{course.original_price}</span>
+                      )}
+                    </div>
+                    <CourseShare courseTitle={course.title} courseSlug={course.slug} />
                   </div>
 
                   {isEnrolled ? (
@@ -326,6 +387,9 @@ export default function CourseDetail() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Instructors */}
+              <CourseInstructors teacherId={course.teacher_id} courseId={course.id} />
             </div>
           </div>
         </div>
