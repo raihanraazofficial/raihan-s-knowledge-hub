@@ -44,6 +44,63 @@ export type Database = {
         }
         Relationships: []
       }
+      projects: {
+        Row: {
+          category: string | null
+          content: string | null
+          created_at: string | null
+          description: string | null
+          end_date: string | null
+          external_link: string | null
+          featured_image: string | null
+          github_link: string | null
+          id: string
+          is_featured: boolean | null
+          slug: string
+          start_date: string | null
+          status: string | null
+          tags: string[] | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          content?: string | null
+          created_at?: string | null
+          description?: string | null
+          end_date?: string | null
+          external_link?: string | null
+          featured_image?: string | null
+          github_link?: string | null
+          id?: string
+          is_featured?: boolean | null
+          slug: string
+          start_date?: string | null
+          status?: string | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          content?: string | null
+          created_at?: string | null
+          description?: string | null
+          end_date?: string | null
+          external_link?: string | null
+          featured_image?: string | null
+          github_link?: string | null
+          id?: string
+          is_featured?: boolean | null
+          slug?: string
+          start_date?: string | null
+          status?: string | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
