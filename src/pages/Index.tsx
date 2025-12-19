@@ -9,25 +9,29 @@ import { AnimatedSection, useStaggeredAnimation } from '@/hooks/useScrollAnimati
 import { useEffect, useState, useCallback } from 'react';
 import profilePhoto from '@/assets/profile-photo.jpg';
 
-const rotatingTexts = ['Raihan Raaz', 'Researcher', 'Innovator', 'Programmer'];
+const rotatingTexts = [
+  { text: 'Raihan Raaz', color: '#f59e0b' },    // amber
+  { text: 'Researcher', color: '#3b82f6' },      // blue
+  { text: 'Innovator', color: '#10b981' },       // emerald
+  { text: 'Programmer', color: '#8b5cf6' },      // violet
+];
 
 function RotatingTypingText() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [displayText, setDisplayText] = useState('');
   const [isTyping, setIsTyping] = useState(true);
 
-  const currentText = rotatingTexts[currentIndex];
+  const current = rotatingTexts[currentIndex];
 
   useEffect(() => {
     let timeout: NodeJS.Timeout;
 
     if (isTyping) {
-      if (displayText.length < currentText.length) {
+      if (displayText.length < current.text.length) {
         timeout = setTimeout(() => {
-          setDisplayText(currentText.slice(0, displayText.length + 1));
+          setDisplayText(current.text.slice(0, displayText.length + 1));
         }, 100);
       } else {
-        // Finished typing, wait then start deleting
         timeout = setTimeout(() => {
           setIsTyping(false);
         }, 2000);
@@ -38,19 +42,21 @@ function RotatingTypingText() {
           setDisplayText(displayText.slice(0, -1));
         }, 50);
       } else {
-        // Finished deleting, move to next text
         setCurrentIndex((prev) => (prev + 1) % rotatingTexts.length);
         setIsTyping(true);
       }
     }
 
     return () => clearTimeout(timeout);
-  }, [displayText, isTyping, currentText]);
+  }, [displayText, isTyping, current.text]);
 
   return (
-    <span className="text-amber-400 italic">
+    <span 
+      className="italic transition-colors duration-500"
+      style={{ color: current.color }}
+    >
       {displayText}
-      <span className="animate-pulse">|</span>
+      <span className="animate-pulse" style={{ color: current.color }}>|</span>
     </span>
   );
 }
