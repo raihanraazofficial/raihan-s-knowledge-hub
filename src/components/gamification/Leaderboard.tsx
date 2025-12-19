@@ -18,6 +18,7 @@ export function Leaderboard({ currentUserId, limit = 10 }: LeaderboardProps) {
       const { data, error } = await supabase
         .from("leaderboard")
         .select("*")
+        .order("rank", { ascending: true })
         .limit(limit);
       if (error) throw error;
       return data;

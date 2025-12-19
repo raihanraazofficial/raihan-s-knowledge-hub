@@ -257,18 +257,20 @@ export default function StudentDashboard() {
                         <Card key={enrollment.id} className="overflow-hidden">
                           <div className="relative">
                             <img
-                              src={enrollment.course?.featured_image || 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400'}
+                              src={
+                                enrollment.course?.featured_image ||
+                                'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400'
+                              }
                               alt={enrollment.course?.title}
                               className="w-full h-40 object-cover"
+                              loading="lazy"
                             />
                             <Badge className="absolute top-3 right-3 bg-amber-500">
                               {progress}% Complete
                             </Badge>
                           </div>
                           <CardContent className="pt-4">
-                            <h3 className="font-semibold mb-2 line-clamp-2">
-                              {enrollment.course?.title}
-                            </h3>
+                            <h3 className="font-semibold mb-2 line-clamp-2">{enrollment.course?.title}</h3>
                             <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
                               <span className="flex items-center gap-1">
                                 <Clock className="h-4 w-4" />
@@ -293,6 +295,68 @@ export default function StudentDashboard() {
                 </div>
               )}
 
+              {/* Completed Courses */}
+              {completedCourses.length > 0 && (
+                <div>
+                  <h2 className="text-xl font-semibold mb-4">Completed Courses</h2>
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {completedCourses.map((enrollment) => {
+                      const cert = certificates?.find((c: any) => c.course_id === enrollment.course_id);
+
+                      return (
+                        <Card key={enrollment.id} className="overflow-hidden">
+                          <div className="relative">
+                            <img
+                              src={
+                                enrollment.course?.featured_image ||
+                                'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400'
+                              }
+                              alt={enrollment.course?.title}
+                              className="w-full h-40 object-cover"
+                              loading="lazy"
+                            />
+                            <Badge variant="secondary" className="absolute top-3 right-3">
+                              <CheckCircle className="h-3.5 w-3.5 mr-1" />
+                              Completed
+                            </Badge>
+                          </div>
+                          <CardContent className="pt-4">
+                            <h3 className="font-semibold mb-2 line-clamp-2">{enrollment.course?.title}</h3>
+                            <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
+                              <span className="flex items-center gap-1">
+                                <Clock className="h-4 w-4" />
+                                {enrollment.course?.duration_hours || 0}h
+                              </span>
+                              <span>
+                                {enrollment.lessons_completed}/{enrollment.total_lessons} lessons
+                              </span>
+                            </div>
+
+                            <div className="grid gap-2">
+                              <Button asChild variant="secondary" className="w-full">
+                                <Link to={`/learn/${enrollment.course?.slug}`}>
+                                  <Play className="h-4 w-4 mr-2" />
+                                  Review
+                                </Link>
+                              </Button>
+
+                              {cert && (
+                                <Button asChild variant="outline" className="w-full">
+                                  <Link to={`/certificate/${cert.certificate_number}`}>
+                                    <GraduationCap className="h-4 w-4 mr-2" />
+                                    View Certificate
+                                  </Link>
+                                </Button>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Empty State */}
               {isLoading ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -305,9 +369,7 @@ export default function StudentDashboard() {
                   <CardContent className="py-12 text-center">
                     <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <h3 className="text-lg font-semibold mb-2">No courses yet</h3>
-                    <p className="text-muted-foreground mb-4">
-                      Start your learning journey by enrolling in a course
-                    </p>
+                    <p className="text-muted-foreground mb-4">Start your learning journey by enrolling in a course</p>
                     <Button asChild>
                       <Link to="/courses">Browse Courses</Link>
                     </Button>
