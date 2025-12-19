@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Award, CheckCircle, XCircle, Search, Calendar, BookOpen, ExternalLink, AlertTriangle } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+import { Award, CheckCircle, XCircle, Search, Calendar, BookOpen, ExternalLink, AlertTriangle, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface VerificationResult {
@@ -28,9 +29,24 @@ export default function VerifyCertificate() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialNumber = searchParams.get('id') || '';
   const [certificateNumber, setCertificateNumber] = useState(initialNumber);
-  const [searchQuery, setSearchQuery] = useState(initialNumber);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaQuestion, setCaptchaQuestion] = useState({ a: 0, b: 0, answer: 0 });
+  const [captchaVerified, setCaptchaVerified] = useState(false);
 
-  const { data: result, isLoading, error, isFetched } = useQuery({
+  const generateCaptcha = useCallback(() => {
+    const a = Math.floor(Math.random() * 10) + 1;
+    const b = Math.floor(Math.random() * 10) + 1;
+    setCaptchaQuestion({ a, b, answer: a + b });
+    setCaptchaAnswer('');
+    setCaptchaVerified(false);
+  }, []);
+
+  useEffect(() => {
+    generateCaptcha();
+  }, [generateCaptcha]);
+
+  const { data: result, isLoading, isFetched } = useQuery({
     queryKey: ['verify-certificate', searchQuery],
     queryFn: async (): Promise<VerificationResult | null> => {
       if (!searchQuery.trim()) return null;
@@ -51,12 +67,25 @@ export default function VerifyCertificate() {
 
       return data as VerificationResult;
     },
-    enabled: searchQuery.trim().length > 0,
-    retry: false, // Don't retry on rate limit errors
+    enabled: searchQuery.trim().length > 0 && captchaVerified,
+    retry: false,
   });
+
+  const verifyCaptcha = () => {
+    if (parseInt(captchaAnswer) === captchaQuestion.answer) {
+      return true;
+    }
+    toast.error('Please solve the math problem correctly.');
+    generateCaptcha();
+    return false;
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!verifyCaptcha()) return;
+    
+    setCaptchaVerified(true);
     setSearchQuery(certificateNumber.trim());
     if (certificateNumber.trim()) {
       setSearchParams({ id: certificateNumber.trim() });
@@ -65,7 +94,7 @@ export default function VerifyCertificate() {
     }
   };
 
-  const showResults = isFetched && searchQuery.trim().length > 0;
+  const showResults = isFetched && searchQuery.trim().length > 0 && captchaVerified;
   const isRateLimited = result?.error === 'Rate limit exceeded';
 
   return (
@@ -85,21 +114,46 @@ export default function VerifyCertificate() {
             </p>
           </div>
 
-          {/* Search Form */}
           <Card className="mb-8">
             <CardContent className="pt-6">
-              <form onSubmit={handleSearch} className="flex gap-2">
-                <Input
-                  type="text"
-                  placeholder="Enter certificate number (e.g., CERT-ABC123)"
-                  value={certificateNumber}
-                  onChange={(e) => setCertificateNumber(e.target.value)}
-                  className="flex-1"
-                />
-                <Button type="submit" disabled={isLoading}>
-                  <Search className="h-4 w-4 mr-2" />
-                  Verify
-                </Button>
+              <form onSubmit={handleSearch} className="space-y-4">
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Input
+                    type="text"
+                    placeholder="Enter certificate number (e.g., CERT-ABC123)"
+                    value={certificateNumber}
+                    onChange={(e) => setCertificateNumber(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button type="submit" disabled={isLoading} className="w-full sm:w-auto">
+                    <Search className="h-4 w-4 mr-2" />
+                    Verify
+                  </Button>
+                </div>
+
+                {/* CAPTCHA */}
+                <div className="p-4 rounded-lg bg-muted/50 border">
+                  <Label className="text-sm flex items-center gap-2 mb-3">
+                    <Shield className="h-4 w-4 text-primary" />
+                    Security Check
+                  </Label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-medium">
+                      {captchaQuestion.a} + {captchaQuestion.b} = ?
+                    </span>
+                    <Input
+                      type="number"
+                      value={captchaAnswer}
+                      onChange={(e) => setCaptchaAnswer(e.target.value)}
+                      className="w-20 text-center"
+                      placeholder="?"
+                      required
+                    />
+                    <Button type="button" variant="ghost" size="sm" onClick={generateCaptcha}>
+                      Refresh
+                    </Button>
+                  </div>
+                </div>
               </form>
             </CardContent>
           </Card>

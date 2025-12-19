@@ -404,176 +404,178 @@ export default function AdminCoupons() {
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
-          <DialogHeader className="flex-shrink-0">
+        <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-hidden flex flex-col p-0">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b flex-shrink-0">
             <DialogTitle>{editingCoupon ? 'Edit Coupon' : 'Create Coupon'}</DialogTitle>
           </DialogHeader>
-          <ScrollArea className="flex-1 -mx-6 px-6">
-            <div className="space-y-4 pb-4">
-            <div className="space-y-2">
-              <Label>Coupon Code *</Label>
-              <div className="flex gap-2">
-                <Input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="SUMMER2024"
-                  className="font-mono"
-                />
-                <Button type="button" variant="outline" onClick={generateCode}>Generate</Button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Description</Label>
-              <Textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Summer sale discount"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Discount Type *</Label>
-                <Select value={discountType} onValueChange={(v) => setDiscountType(v as 'percentage' | 'fixed')}>
+                <Label>Coupon Code *</Label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    placeholder="SUMMER2024"
+                    className="font-mono flex-1"
+                  />
+                  <Button type="button" variant="outline" onClick={generateCode} className="w-full sm:w-auto">
+                    Generate
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Summer sale discount"
+                  rows={2}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Discount Type *</Label>
+                  <Select value={discountType} onValueChange={(v) => setDiscountType(v as 'percentage' | 'fixed')}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="percentage">Percentage (%)</SelectItem>
+                      <SelectItem value="fixed">Fixed Amount (৳)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Discount Value *</Label>
+                  <Input
+                    type="number"
+                    value={discountValue}
+                    onChange={(e) => setDiscountValue(e.target.value)}
+                    placeholder={discountType === 'percentage' ? '10' : '500'}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Min Purchase (৳)</Label>
+                  <Input
+                    type="number"
+                    value={minPurchase}
+                    onChange={(e) => setMinPurchase(e.target.value)}
+                    placeholder="1000"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Max Uses</Label>
+                  <Input
+                    type="number"
+                    value={maxUses}
+                    onChange={(e) => setMaxUses(e.target.value)}
+                    placeholder="100"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Valid From</Label>
+                  <Input
+                    type="date"
+                    value={validFrom}
+                    onChange={(e) => setValidFrom(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Valid Until</Label>
+                  <Input
+                    type="date"
+                    value={validUntil}
+                    onChange={(e) => setValidUntil(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Applicable To</Label>
+                <Select value={productType} onValueChange={(v) => setProductType(v as 'all' | 'course' | 'digital')}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="percentage">Percentage (%)</SelectItem>
-                    <SelectItem value="fixed">Fixed Amount (৳)</SelectItem>
+                    <SelectItem value="all">All Products</SelectItem>
+                    <SelectItem value="course">Courses Only</SelectItem>
+                    <SelectItem value="digital">Digital Products Only</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label>Discount Value *</Label>
-                <Input
-                  type="number"
-                  value={discountValue}
-                  onChange={(e) => setDiscountValue(e.target.value)}
-                  placeholder={discountType === 'percentage' ? '10' : '500'}
-                />
+
+              {(productType === 'all' || productType === 'course') && courses && courses.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Specific Courses (leave empty for all)</Label>
+                  <div className="max-h-32 overflow-y-auto border rounded-md p-2 space-y-1">
+                    {courses.map((course) => (
+                      <div key={course.id} className="flex items-center gap-2 py-1">
+                        <Checkbox
+                          id={`course-${course.id}`}
+                          checked={selectedCourses.includes(course.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedCourses([...selectedCourses, course.id]);
+                            } else {
+                              setSelectedCourses(selectedCourses.filter(id => id !== course.id));
+                            }
+                          }}
+                        />
+                        <label htmlFor={`course-${course.id}`} className="text-sm cursor-pointer flex-1">
+                          {course.title}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(productType === 'all' || productType === 'digital') && digitalProducts && digitalProducts.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Specific Digital Products (leave empty for all)</Label>
+                  <div className="max-h-32 overflow-y-auto border rounded-md p-2 space-y-1">
+                    {digitalProducts.map((product) => (
+                      <div key={product.id} className="flex items-center gap-2 py-1">
+                        <Checkbox
+                          id={`product-${product.id}`}
+                          checked={selectedProducts.includes(product.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setSelectedProducts([...selectedProducts, product.id]);
+                            } else {
+                              setSelectedProducts(selectedProducts.filter(id => id !== product.id));
+                            }
+                          }}
+                        />
+                        <label htmlFor={`product-${product.id}`} className="text-sm cursor-pointer flex-1">
+                          {product.title}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-2">
+                <Switch checked={isActive} onCheckedChange={setIsActive} />
+                <Label>Active</Label>
               </div>
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Min Purchase (৳)</Label>
-                <Input
-                  type="number"
-                  value={minPurchase}
-                  onChange={(e) => setMinPurchase(e.target.value)}
-                  placeholder="1000"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Max Uses</Label>
-                <Input
-                  type="number"
-                  value={maxUses}
-                  onChange={(e) => setMaxUses(e.target.value)}
-                  placeholder="100"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Valid From</Label>
-                <Input
-                  type="date"
-                  value={validFrom}
-                  onChange={(e) => setValidFrom(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Valid Until</Label>
-                <Input
-                  type="date"
-                  value={validUntil}
-                  onChange={(e) => setValidUntil(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {/* Product Type Selection */}
-            <div className="space-y-2">
-              <Label>Applicable To</Label>
-              <Select value={productType} onValueChange={(v) => setProductType(v as 'all' | 'course' | 'digital')}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Products</SelectItem>
-                  <SelectItem value="course">Courses Only</SelectItem>
-                  <SelectItem value="digital">Digital Products Only</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Course Selection */}
-            {(productType === 'all' || productType === 'course') && courses && courses.length > 0 && (
-              <div className="space-y-2">
-                <Label>Specific Courses (leave empty for all)</Label>
-                <ScrollArea className="h-32 border rounded-md p-2">
-                  {courses.map((course) => (
-                    <div key={course.id} className="flex items-center gap-2 py-1">
-                      <Checkbox
-                        id={`course-${course.id}`}
-                        checked={selectedCourses.includes(course.id)}
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setSelectedCourses([...selectedCourses, course.id]);
-                          } else {
-                            setSelectedCourses(selectedCourses.filter(id => id !== course.id));
-                          }
-                        }}
-                      />
-                      <label htmlFor={`course-${course.id}`} className="text-sm cursor-pointer">
-                        {course.title}
-                      </label>
-                    </div>
-                  ))}
-                </ScrollArea>
-              </div>
-            )}
-
-            {/* Digital Product Selection */}
-            {(productType === 'all' || productType === 'digital') && digitalProducts && digitalProducts.length > 0 && (
-              <div className="space-y-2">
-                <Label>Specific Digital Products (leave empty for all)</Label>
-                <ScrollArea className="h-32 border rounded-md p-2">
-                  {digitalProducts.map((product) => (
-                    <div key={product.id} className="flex items-center gap-2 py-1">
-                      <Checkbox
-                        id={`product-${product.id}`}
-                        checked={selectedProducts.includes(product.id)}
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setSelectedProducts([...selectedProducts, product.id]);
-                          } else {
-                            setSelectedProducts(selectedProducts.filter(id => id !== product.id));
-                          }
-                        }}
-                      />
-                      <label htmlFor={`product-${product.id}`} className="text-sm cursor-pointer">
-                        {product.title}
-                      </label>
-                    </div>
-                  ))}
-                </ScrollArea>
-              </div>
-            )}
-
-            <div className="flex items-center gap-2">
-              <Switch checked={isActive} onCheckedChange={setIsActive} />
-              <Label>Active</Label>
-            </div>
-            </div>
-          </ScrollArea>
-          <DialogFooter className="flex-shrink-0 pt-4 border-t">
-            <Button variant="outline" onClick={handleCloseDialog}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={saveMutation.isPending}>
+          </div>
+          <DialogFooter className="px-6 py-4 border-t flex-shrink-0 gap-2 sm:gap-0">
+            <Button variant="outline" onClick={handleCloseDialog} className="w-full sm:w-auto">
+              Cancel
+            </Button>
+            <Button onClick={handleSubmit} disabled={saveMutation.isPending} className="w-full sm:w-auto">
               {editingCoupon ? 'Update' : 'Create'}
             </Button>
           </DialogFooter>

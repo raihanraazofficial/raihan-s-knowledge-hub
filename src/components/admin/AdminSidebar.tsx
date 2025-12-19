@@ -14,7 +14,8 @@ import {
   GraduationCap,
   Mail,
   User,
-  FileUser
+  FileUser,
+  TrendingUp
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -32,6 +33,7 @@ import {
 const mainNavItems = [
   { title: 'Overview', url: '/admin', icon: LayoutDashboard },
   { title: 'Analytics', url: '/admin/analytics', icon: BarChart3 },
+  { title: 'Revenue', url: '/admin/revenue', icon: TrendingUp },
 ];
 
 const managementItems = [
