@@ -404,10 +404,11 @@ export default function AdminCoupons() {
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle>{editingCoupon ? 'Edit Coupon' : 'Create Coupon'}</DialogTitle>
           </DialogHeader>
+          <ScrollArea className="flex-1 pr-4">
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Coupon Code *</Label>
@@ -569,6 +570,7 @@ export default function AdminCoupons() {
               <Label>Active</Label>
             </div>
           </div>
+          </ScrollArea>
           <DialogFooter>
             <Button variant="outline" onClick={handleCloseDialog}>Cancel</Button>
             <Button onClick={handleSubmit} disabled={saveMutation.isPending}>

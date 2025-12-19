@@ -271,6 +271,7 @@ export default function CourseEditor() {
   const [deleteLessonId, setDeleteLessonId] = useState<string | null>(null);
   const [openQuizEditors, setOpenQuizEditors] = useState<Set<string>>(new Set());
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -358,6 +359,23 @@ export default function CourseEditor() {
     },
   });
 
+  // Fetch teachers (users with teacher or admin role)
+  const { data: teachers } = useQuery({
+    queryKey: ['teachers-list'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select(`
+          user_id,
+          role,
+          profiles:user_id (full_name, email)
+        `)
+        .in('role', ['teacher', 'admin']);
+      if (error) throw error;
+      return data;
+    },
+  });
+
   useEffect(() => {
     if (course) {
       form.reset({
@@ -373,6 +391,7 @@ export default function CourseEditor() {
         is_bestseller: course.is_bestseller || false,
       });
       setSelectedTemplateId(course.certificate_template_id || null);
+      setSelectedTeacherId((course as any).teacher_id || null);
     }
   }, [course, form]);
 
@@ -396,6 +415,7 @@ export default function CourseEditor() {
         is_featured: data.is_featured,
         is_bestseller: data.is_bestseller,
         certificate_template_id: selectedTemplateId || null,
+        teacher_id: selectedTeacherId || null,
       };
 
       let courseId = id;
@@ -833,6 +853,35 @@ export default function CourseEditor() {
                         </p>
                       </div>
 
+                      {/* Teacher Assignment */}
+                      <div className="space-y-2 rounded-lg border p-3">
+                        <div className="flex items-center gap-2">
+                          <Users className="h-4 w-4 text-muted-foreground" />
+                          <label className="text-sm font-medium">Assigned Teacher</label>
+                        </div>
+                        <Select
+                          value={selectedTeacherId || 'none'}
+                          onValueChange={(value) => setSelectedTeacherId(value === 'none' ? null : value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="No teacher assigned" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">No teacher assigned</SelectItem>
+                            {teachers?.map((teacher: any) => (
+                              <SelectItem key={teacher.user_id} value={teacher.user_id}>
+                                <div className="flex items-center gap-2">
+                                  {teacher.profiles?.full_name || teacher.profiles?.email || 'Unknown'}
+                                  <span className="text-xs text-muted-foreground">({teacher.role})</span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          Assign a teacher to manage this course
+                        </p>
+                      </div>
                       <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
                         {saveMutation.isPending ? (
                           <>
