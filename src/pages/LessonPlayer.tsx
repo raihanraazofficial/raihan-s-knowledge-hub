@@ -38,6 +38,8 @@ interface Lesson {
   duration_minutes: number | null;
   order_index: number | null;
   is_free: boolean | null;
+  parent_id: string | null;
+  lesson_type: 'section' | 'lesson' | 'quiz';
 }
 
 export default function LessonPlayer() {
@@ -49,6 +51,7 @@ export default function LessonPlayer() {
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<'content' | 'quiz'>('content');
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const videoRef = useRef<HTMLIFrameElement>(null);
 
   const { data: course, isLoading: courseLoading } = useQuery({
@@ -370,46 +373,69 @@ export default function LessonPlayer() {
           
           <ScrollArea className="flex-1">
             <div className="p-2">
-              {lessons?.map((lesson, index) => {
-                const isCompleted = lessonProgress?.[lesson.id];
-                const isActive = index === currentLessonIndex;
-                const canAccess = canAccessLesson(lesson, index);
+              {(() => {
+                const sections = lessons?.filter(l => (l as any).lesson_type === 'section') || [];
+                const standaloneLessons = lessons?.filter(l => (l as any).lesson_type !== 'section' && !(l as any).parent_id) || [];
+                const getSubLessons = (sectionId: string) => lessons?.filter(l => (l as any).parent_id === sectionId) || [];
+                
+                const toggleSection = (sectionId: string) => {
+                  setExpandedSections(prev => {
+                    const newSet = new Set(prev);
+                    if (newSet.has(sectionId)) newSet.delete(sectionId);
+                    else newSet.add(sectionId);
+                    return newSet;
+                  });
+                };
+
+                const renderLesson = (lesson: Lesson, isSubLesson = false) => {
+                  const index = lessons?.findIndex(l => l.id === lesson.id) || 0;
+                  const isCompleted = lessonProgress?.[lesson.id];
+                  const isActive = index === currentLessonIndex;
+                  const canAccess = canAccessLesson(lesson, index);
+
+                  return (
+                    <button
+                      key={lesson.id}
+                      onClick={() => canAccess && setCurrentLessonIndex(index)}
+                      disabled={!canAccess}
+                      className={`w-full text-left p-3 rounded-lg mb-1 flex items-start gap-3 transition-colors ${isSubLesson ? 'ml-4' : ''} ${
+                        isActive ? 'bg-primary/10 text-primary' : canAccess ? 'hover:bg-muted' : 'opacity-50 cursor-not-allowed'
+                      }`}
+                    >
+                      <div className="mt-0.5">
+                        {!canAccess ? <Lock className="h-4 w-4" /> : isCompleted ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <Circle className="h-4 w-4" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium line-clamp-2">{lesson.title}</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                          <Clock className="h-3 w-3" />
+                          {lesson.duration_minutes || 0} min
+                          {lesson.is_free && <Badge variant="secondary" className="ml-2 text-xs">Free</Badge>}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                };
 
                 return (
-                  <button
-                    key={lesson.id}
-                    onClick={() => canAccess && setCurrentLessonIndex(index)}
-                    disabled={!canAccess}
-                    className={`w-full text-left p-3 rounded-lg mb-1 flex items-start gap-3 transition-colors ${
-                      isActive
-                        ? 'bg-primary/10 text-primary'
-                        : canAccess
-                        ? 'hover:bg-muted'
-                        : 'opacity-50 cursor-not-allowed'
-                    }`}
-                  >
-                    <div className="mt-0.5">
-                      {!canAccess ? (
-                        <Lock className="h-4 w-4" />
-                      ) : isCompleted ? (
-                        <CheckCircle className="h-4 w-4 text-emerald-500" />
-                      ) : (
-                        <Circle className="h-4 w-4" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium line-clamp-2">{lesson.title}</p>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                        <Clock className="h-3 w-3" />
-                        {lesson.duration_minutes || 0} min
-                        {lesson.is_free && (
-                          <Badge variant="secondary" className="ml-2 text-xs">Free</Badge>
-                        )}
-                      </p>
-                    </div>
-                  </button>
+                  <>
+                    {sections.map(section => (
+                      <div key={section.id} className="mb-2">
+                        <button
+                          onClick={() => toggleSection(section.id)}
+                          className="w-full text-left p-3 rounded-lg bg-muted/50 flex items-center gap-2 hover:bg-muted"
+                        >
+                          {expandedSections.has(section.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                          <span className="font-semibold text-sm">{section.title}</span>
+                          <span className="text-xs text-muted-foreground ml-auto">{getSubLessons(section.id).length} lessons</span>
+                        </button>
+                        {expandedSections.has(section.id) && getSubLessons(section.id).map(sub => renderLesson(sub, true))}
+                      </div>
+                    ))}
+                    {standaloneLessons.map(lesson => renderLesson(lesson))}
+                  </>
                 );
-              })}
+              })()}
             </div>
           </ScrollArea>
         </div>

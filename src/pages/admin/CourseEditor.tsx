@@ -21,13 +21,14 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock, FolderOpen } from 'lucide-react';
 import { CourseStudentAnalytics } from '@/components/admin/CourseStudentAnalytics';
 import { CourseAnalytics } from '@/components/admin/CourseAnalytics';
 import { LessonQuizEditor } from '@/components/quiz/LessonQuizEditor';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 import {
   DndContext,
   closestCenter,
@@ -86,10 +87,22 @@ interface Lesson {
   lesson_type: 'section' | 'lesson' | 'quiz';
 }
 
+interface SortableSectionCardProps {
+  section: Lesson;
+  subLessons: Lesson[];
+  allLessons: Lesson[];
+  onUpdate: (id: string, field: keyof Lesson, value: any) => void;
+  onDelete: (id: string) => void;
+  onAddSubLesson: (parentId: string) => void;
+  openQuizEditors: Set<string>;
+  onToggleQuiz: (id: string) => void;
+  onReorderSubLessons: (sectionId: string, oldIndex: number, newIndex: number) => void;
+}
+
 interface SortableLessonCardProps {
   lesson: Lesson;
-  index: number;
-  onUpdate: (index: number, field: keyof Lesson, value: any) => void;
+  isSubLesson?: boolean;
+  onUpdate: (id: string, field: keyof Lesson, value: any) => void;
   onDelete: (id: string) => void;
   openQuizEditors: Set<string>;
   onToggleQuiz: (id: string) => void;
@@ -97,7 +110,7 @@ interface SortableLessonCardProps {
 
 function SortableLessonCard({ 
   lesson, 
-  index, 
+  isSubLesson = false,
   onUpdate, 
   onDelete, 
   openQuizEditors,
@@ -119,7 +132,7 @@ function SortableLessonCard({
   };
 
   return (
-    <Card ref={setNodeRef} style={style}>
+    <Card ref={setNodeRef} style={style} className={isSubLesson ? 'ml-8 border-l-4 border-l-primary/30' : ''}>
       <CardHeader className="py-4">
         <div className="flex items-center gap-4">
           <button
@@ -130,12 +143,10 @@ function SortableLessonCard({
           >
             <GripVertical className="h-4 w-4" />
           </button>
-          <span className="text-sm font-medium text-muted-foreground">
-            {index + 1}
-          </span>
+          {isSubLesson && <Badge variant="secondary" className="text-xs">Sub-lesson</Badge>}
           <Input
             value={lesson.title}
-            onChange={(e) => onUpdate(index, 'title', e.target.value)}
+            onChange={(e) => onUpdate(lesson.id, 'title', e.target.value)}
             className="flex-1"
             placeholder="Lesson title"
           />
@@ -143,7 +154,7 @@ function SortableLessonCard({
             <label className="flex items-center gap-2 text-sm">
               <Switch
                 checked={lesson.is_free || false}
-                onCheckedChange={(checked) => onUpdate(index, 'is_free', checked)}
+                onCheckedChange={(checked) => onUpdate(lesson.id, 'is_free', checked)}
               />
               Free
             </label>
@@ -165,7 +176,7 @@ function SortableLessonCard({
             <div className="relative">
               <Input
                 value={lesson.video_url || ''}
-                onChange={(e) => onUpdate(index, 'video_url', e.target.value)}
+                onChange={(e) => onUpdate(lesson.id, 'video_url', e.target.value)}
                 placeholder="YouTube or Vimeo URL"
                 className="pl-9"
               />
@@ -177,7 +188,7 @@ function SortableLessonCard({
             <Input
               type="number"
               value={lesson.duration_minutes || 0}
-              onChange={(e) => onUpdate(index, 'duration_minutes', parseInt(e.target.value) || 0)}
+              onChange={(e) => onUpdate(lesson.id, 'duration_minutes', parseInt(e.target.value) || 0)}
               min={0}
             />
           </div>
@@ -186,7 +197,7 @@ function SortableLessonCard({
           <label className="text-sm font-medium">Description</label>
           <Textarea
             value={lesson.description || ''}
-            onChange={(e) => onUpdate(index, 'description', e.target.value)}
+            onChange={(e) => onUpdate(lesson.id, 'description', e.target.value)}
             placeholder="Lesson description"
             rows={2}
           />
@@ -195,7 +206,7 @@ function SortableLessonCard({
           <label className="text-sm font-medium">Content (Markdown)</label>
           <Textarea
             value={lesson.content || ''}
-            onChange={(e) => onUpdate(index, 'content', e.target.value)}
+            onChange={(e) => onUpdate(lesson.id, 'content', e.target.value)}
             placeholder="Lesson content..."
             rows={4}
             className="font-mono text-sm"
@@ -209,7 +220,7 @@ function SortableLessonCard({
             <Input
               type="number"
               value={lesson.quiz_time_limit_minutes || ''}
-              onChange={(e) => onUpdate(index, 'quiz_time_limit_minutes', e.target.value ? parseInt(e.target.value) : null)}
+              onChange={(e) => onUpdate(lesson.id, 'quiz_time_limit_minutes', e.target.value ? parseInt(e.target.value) : null)}
               placeholder="No limit"
               min={1}
             />
@@ -219,7 +230,7 @@ function SortableLessonCard({
             <Input
               type="number"
               value={lesson.quiz_passing_score || 70}
-              onChange={(e) => onUpdate(index, 'quiz_passing_score', parseInt(e.target.value) || 70)}
+              onChange={(e) => onUpdate(lesson.id, 'quiz_passing_score', parseInt(e.target.value) || 70)}
               min={0}
               max={100}
             />
@@ -264,6 +275,154 @@ function SortableLessonCard({
   );
 }
 
+function SortableSectionCard({
+  section,
+  subLessons,
+  allLessons,
+  onUpdate,
+  onDelete,
+  onAddSubLesson,
+  openQuizEditors,
+  onToggleQuiz,
+  onReorderSubLessons,
+}: SortableSectionCardProps) {
+  const [isExpanded, setIsExpanded] = useState(true);
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: section.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleSubLessonDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const oldIndex = subLessons.findIndex(l => l.id === active.id);
+      const newIndex = subLessons.findIndex(l => l.id === over.id);
+      onReorderSubLessons(section.id, oldIndex, newIndex);
+    }
+  };
+
+  return (
+    <div ref={setNodeRef} style={style} className="space-y-2">
+      <Card className="bg-muted/30 border-2 border-primary/20">
+        <CardHeader className="py-3">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
+              {...attributes}
+              {...listeners}
+            >
+              <GripVertical className="h-4 w-4" />
+            </button>
+            <FolderOpen className="h-5 w-5 text-primary" />
+            <Badge variant="outline">Section</Badge>
+            <Input
+              value={section.title}
+              onChange={(e) => onUpdate(section.id, 'title', e.target.value)}
+              className="flex-1 font-semibold"
+              placeholder="Section title"
+            />
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onAddSubLesson(section.id)}
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add Lesson
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsExpanded(!isExpanded)}
+              >
+                {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => onDelete(section.id)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+          <div className="ml-10 mt-2">
+            <Textarea
+              value={section.description || ''}
+              onChange={(e) => onUpdate(section.id, 'description', e.target.value)}
+              placeholder="Section description (optional)"
+              rows={1}
+              className="text-sm"
+            />
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Sub-lessons */}
+      {isExpanded && subLessons.length > 0 && (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleSubLessonDragEnd}
+        >
+          <SortableContext items={subLessons.map(l => l.id)} strategy={verticalListSortingStrategy}>
+            <div className="space-y-2 pl-4">
+              {subLessons.map((lesson) => (
+                <SortableLessonCard
+                  key={lesson.id}
+                  lesson={lesson}
+                  isSubLesson={true}
+                  onUpdate={onUpdate}
+                  onDelete={onDelete}
+                  openQuizEditors={openQuizEditors}
+                  onToggleQuiz={onToggleQuiz}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+
+      {isExpanded && subLessons.length === 0 && (
+        <div className="ml-8 p-4 border-2 border-dashed rounded-lg text-center text-muted-foreground">
+          <p className="text-sm">No lessons in this section yet.</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mt-2"
+            onClick={() => onAddSubLesson(section.id)}
+          >
+            <Plus className="h-4 w-4 mr-1" />
+            Add First Lesson
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function CourseEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -295,13 +454,42 @@ export default function CourseEditor() {
     });
   };
 
-  const handleLessonDragEnd = (event: DragEndEvent) => {
+  // Get sections and standalone lessons (no parent)
+  const sections = lessons.filter(l => l.lesson_type === 'section' && !l.parent_id);
+  const standaloneLessons = lessons.filter(l => l.lesson_type !== 'section' && !l.parent_id);
+  const getSubLessons = (sectionId: string) => lessons.filter(l => l.parent_id === sectionId);
+
+  const handleSectionDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      const oldIndex = lessons.findIndex(l => l.id === active.id);
-      const newIndex = lessons.findIndex(l => l.id === over.id);
-      setLessons(arrayMove(lessons, oldIndex, newIndex));
+      const topLevelItems = [...sections, ...standaloneLessons];
+      const oldIndex = topLevelItems.findIndex(l => l.id === active.id);
+      const newIndex = topLevelItems.findIndex(l => l.id === over.id);
+      
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const reordered = arrayMove(topLevelItems, oldIndex, newIndex);
+        // Rebuild full lessons array with new order
+        const newLessons: Lesson[] = [];
+        reordered.forEach(item => {
+          newLessons.push(item);
+          if (item.lesson_type === 'section') {
+            const subs = getSubLessons(item.id);
+            newLessons.push(...subs);
+          }
+        });
+        setLessons(newLessons);
+      }
     }
+  };
+
+  const handleReorderSubLessons = (sectionId: string, oldIndex: number, newIndex: number) => {
+    const subLessons = getSubLessons(sectionId);
+    const reorderedSubs = arrayMove(subLessons, oldIndex, newIndex);
+    
+    setLessons(prev => {
+      const others = prev.filter(l => l.parent_id !== sectionId);
+      return [...others, ...reorderedSubs];
+    });
   };
 
   const form = useForm<CourseFormData>({
@@ -372,19 +560,16 @@ export default function CourseEditor() {
         .in('role', ['teacher', 'admin']);
       if (roleError) throw roleError;
       
-      // Get unique user IDs
       const uniqueUserIds = [...new Set(roleData?.map(r => r.user_id) || [])];
       
       if (uniqueUserIds.length === 0) return [];
       
-      // Fetch profiles for these users
       const { data: profiles, error: profileError } = await supabase
         .from('profiles')
         .select('id, full_name, email')
         .in('id', uniqueUserIds);
       if (profileError) throw profileError;
       
-      // Map roles to profiles
       return profiles?.map(profile => ({
         user_id: profile.id,
         full_name: profile.full_name,
@@ -458,7 +643,7 @@ export default function CourseEditor() {
         courseId = newCourse.id;
       }
 
-      // Save lessons - fix the issue by properly awaiting and handling errors
+      // Save lessons with order and parent relationships
       if (courseId && lessons.length > 0) {
         for (let i = 0; i < lessons.length; i++) {
           const lesson = lessons[i];
@@ -473,21 +658,19 @@ export default function CourseEditor() {
             is_free: lesson.is_free || false,
             quiz_time_limit_minutes: lesson.quiz_time_limit_minutes,
             quiz_passing_score: lesson.quiz_passing_score || 70,
+            parent_id: lesson.parent_id,
+            lesson_type: lesson.lesson_type,
           };
 
           if (lesson.id.startsWith('new-')) {
-            // Insert new lesson
             const { error: insertError } = await supabase
               .from('course_lessons')
-              .insert([{
-                ...lessonData,
-              }]);
+              .insert([lessonData]);
             if (insertError) {
               console.error('Failed to insert lesson:', insertError);
               throw insertError;
             }
           } else {
-            // Update existing lesson
             const { error: updateError } = await supabase
               .from('course_lessons')
               .update(lessonData)
@@ -522,6 +705,17 @@ export default function CourseEditor() {
 
   const deleteLessonMutation = useMutation({
     mutationFn: async (lessonId: string) => {
+      // Also delete sub-lessons if deleting a section
+      const lesson = lessons.find(l => l.id === lessonId);
+      if (lesson?.lesson_type === 'section') {
+        const subLessons = lessons.filter(l => l.parent_id === lessonId);
+        for (const sub of subLessons) {
+          if (!sub.id.startsWith('new-')) {
+            await supabase.from('course_lessons').delete().eq('id', sub.id);
+          }
+        }
+      }
+      
       if (!lessonId.startsWith('new-')) {
         const { error } = await supabase
           .from('course_lessons')
@@ -529,7 +723,7 @@ export default function CourseEditor() {
           .eq('id', lessonId);
         if (error) throw error;
       }
-      setLessons(lessons.filter((l) => l.id !== lessonId));
+      setLessons(lessons.filter((l) => l.id !== lessonId && l.parent_id !== lessonId));
     },
     onSuccess: () => {
       toast({ title: 'Lesson deleted' });
@@ -554,9 +748,12 @@ export default function CourseEditor() {
   };
 
   const addLesson = (type: 'section' | 'lesson' = 'lesson', parentId: string | null = null) => {
+    const sectionCount = lessons.filter(l => l.lesson_type === 'section').length;
+    const lessonCount = lessons.filter(l => l.lesson_type !== 'section').length;
+    
     const newLesson: Lesson = {
       id: `new-${Date.now()}`,
-      title: type === 'section' ? `Section ${lessons.filter(l => l.lesson_type === 'section').length + 1}` : `Lesson ${lessons.length + 1}`,
+      title: type === 'section' ? `Section ${sectionCount + 1}` : `Lesson ${lessonCount + 1}`,
       description: null,
       video_url: null,
       content: null,
@@ -571,10 +768,8 @@ export default function CourseEditor() {
     setLessons([...lessons, newLesson]);
   };
 
-  const updateLesson = (index: number, field: keyof Lesson, value: any) => {
-    const updated = [...lessons];
-    updated[index] = { ...updated[index], [field]: value };
-    setLessons(updated);
+  const updateLesson = (lessonId: string, field: keyof Lesson, value: any) => {
+    setLessons(prev => prev.map(l => l.id === lessonId ? { ...l, [field]: value } : l));
   };
 
   if (courseLoading) {
@@ -585,6 +780,10 @@ export default function CourseEditor() {
       </div>
     );
   }
+
+  // Build ordered list for rendering
+  const orderedItems: { type: 'section' | 'lesson'; item: Lesson }[] = [];
+  const topLevelItems = [...sections, ...standaloneLessons].sort((a, b) => (a.order_index || 0) - (b.order_index || 0));
 
   return (
     <div className="space-y-6">
@@ -935,11 +1134,11 @@ export default function CourseEditor() {
             <TabsContent value="lessons" className="space-y-6 mt-6">
               <div className="flex justify-between items-center flex-wrap gap-2">
                 <p className="text-muted-foreground">
-                  Add and organize lessons for this course
+                  Organize lessons into sections for better structure
                 </p>
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => addLesson('section')}>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <FolderOpen className="h-4 w-4 mr-2" />
                     Add Section
                   </Button>
                   <Button type="button" onClick={() => addLesson('lesson')}>
@@ -952,22 +1151,49 @@ export default function CourseEditor() {
               {lessons.length === 0 ? (
                 <Card>
                   <CardContent className="py-12 text-center">
-                    <p className="text-muted-foreground">No lessons yet. Add your first lesson.</p>
+                    <FolderOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground mb-4">No lessons yet. Start by adding a section or lesson.</p>
+                    <div className="flex gap-2 justify-center">
+                      <Button type="button" variant="outline" onClick={() => addLesson('section')}>
+                        <FolderOpen className="h-4 w-4 mr-2" />
+                        Add Section
+                      </Button>
+                      <Button type="button" onClick={() => addLesson('lesson')}>
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Lesson
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               ) : (
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
-                  onDragEnd={handleLessonDragEnd}
+                  onDragEnd={handleSectionDragEnd}
                 >
-                  <SortableContext items={lessons.map(l => l.id)} strategy={verticalListSortingStrategy}>
+                  <SortableContext items={[...sections, ...standaloneLessons].map(l => l.id)} strategy={verticalListSortingStrategy}>
                     <div className="space-y-4">
-                      {lessons.map((lesson, index) => (
+                      {/* Render sections with their sub-lessons */}
+                      {sections.map((section) => (
+                        <SortableSectionCard
+                          key={section.id}
+                          section={section}
+                          subLessons={getSubLessons(section.id)}
+                          allLessons={lessons}
+                          onUpdate={updateLesson}
+                          onDelete={setDeleteLessonId}
+                          onAddSubLesson={(parentId) => addLesson('lesson', parentId)}
+                          openQuizEditors={openQuizEditors}
+                          onToggleQuiz={toggleQuizEditor}
+                          onReorderSubLessons={handleReorderSubLessons}
+                        />
+                      ))}
+                      
+                      {/* Render standalone lessons (not in any section) */}
+                      {standaloneLessons.map((lesson) => (
                         <SortableLessonCard
                           key={lesson.id}
                           lesson={lesson}
-                          index={index}
                           onUpdate={updateLesson}
                           onDelete={setDeleteLessonId}
                           openQuizEditors={openQuizEditors}
@@ -1014,6 +1240,11 @@ export default function CourseEditor() {
             <AlertDialogTitle>Delete Lesson</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete this lesson? This action cannot be undone.
+              {lessons.find(l => l.id === deleteLessonId)?.lesson_type === 'section' && (
+                <span className="block mt-2 text-destructive">
+                  Warning: This will also delete all sub-lessons in this section.
+                </span>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
