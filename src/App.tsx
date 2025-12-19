@@ -24,6 +24,8 @@ import LessonPlayer from "./pages/LessonPlayer";
 import Certificate from "./pages/Certificate";
 import VerifyCertificate from "./pages/VerifyCertificate";
 import ProfileSettings from "./pages/ProfileSettings";
+import BloggerDashboard from "./pages/BloggerDashboard";
+import TeacherDashboard from "./pages/TeacherDashboard";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -78,6 +80,8 @@ const App = () => (
             <Route path="/certificate/:certificateNumber" element={<Certificate />} />
             <Route path="/verify-certificate" element={<VerifyCertificate />} />
             <Route path="/profile" element={<ProfileSettings />} />
+            <Route path="/blogger" element={<BloggerDashboard />} />
+            <Route path="/teacher" element={<TeacherDashboard />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
