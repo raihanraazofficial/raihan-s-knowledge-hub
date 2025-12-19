@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,16 +11,16 @@ interface CourseInstructorsProps {
 }
 
 export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProps) {
-  // Fetch primary teacher profile
+  // Fetch primary teacher profile using public_profiles view
   const { data: primaryTeacher, isLoading: primaryLoading } = useQuery({
     queryKey: ['course-primary-teacher', teacherId],
     queryFn: async () => {
       if (!teacherId) return null;
       const { data, error } = await supabase
-        .from('profiles')
+        .from('public_profiles')
         .select('*')
         .eq('id', teacherId)
-        .single();
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -42,7 +41,7 @@ export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProp
       
       const userIds = courseTeachers.map(ct => ct.user_id);
       const { data: profiles } = await supabase
-        .from('profiles')
+        .from('public_profiles')
         .select('*')
         .in('id', userIds);
       
@@ -57,16 +56,9 @@ export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProp
 
   if (isLoading) {
     return (
-      <Card className="bg-slate-800/50 border-slate-700">
-        <CardHeader>
-          <CardTitle className="text-white">Instructors</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <Skeleton className="h-20 w-full bg-slate-700" />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="mt-6 pt-6 border-t border-slate-700">
+        <Skeleton className="h-16 w-full bg-slate-700" />
+      </div>
     );
   }
 
@@ -78,36 +70,34 @@ export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProp
   if (allInstructors.length === 0) return null;
 
   return (
-    <Card className="bg-slate-800/50 border-slate-700 relative z-0">
-      <CardHeader>
-        <CardTitle className="text-white flex items-center gap-2">
-          <User className="h-5 w-5 text-amber-400" />
-          Instructors
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <div className="mt-6 pt-6 border-t border-slate-700">
+      <h4 className="text-white font-semibold flex items-center gap-2 mb-4">
+        <User className="h-4 w-4 text-amber-400" />
+        Instructors
+      </h4>
+      <div className="space-y-3">
         {allInstructors.map((instructor) => (
-          <div key={instructor.id} className="flex items-start gap-4 p-4 bg-slate-800/50 rounded-lg">
-            <Avatar className="h-14 w-14">
+          <div key={instructor.id} className="flex items-center gap-3">
+            <Avatar className="h-10 w-10">
               <AvatarImage src={instructor.avatar_url || undefined} />
-              <AvatarFallback className="bg-amber-500/20 text-amber-400">
+              <AvatarFallback className="bg-amber-500/20 text-amber-400 text-sm">
                 {instructor.full_name?.charAt(0) || 'I'}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <h4 className="font-semibold text-white">{instructor.full_name || 'Instructor'}</h4>
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-white text-sm">{instructor.full_name || 'Instructor'}</span>
                 {instructor.role === 'primary' && (
                   <Badge className="bg-amber-500 text-slate-900 text-xs">Lead</Badge>
                 )}
               </div>
               {instructor.bio && (
-                <p className="text-sm text-slate-400 line-clamp-2">{instructor.bio}</p>
+                <p className="text-xs text-slate-400 truncate">{instructor.bio}</p>
               )}
             </div>
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

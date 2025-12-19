@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { CourseInstructors } from '@/components/course/CourseInstructors';
 import { CourseShare } from '@/components/course/CourseShare';
+import { CourseReviews } from '@/components/course/CourseReviews';
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -294,102 +295,105 @@ export default function CourseDetail() {
               )}
             </div>
 
-            {/* Enrollment Card */}
+            {/* Enrollment Card & Instructors */}
             <div className="lg:col-span-1 space-y-6">
-              <Card className="bg-slate-800/50 border-slate-700 sticky top-24 z-10">
-                <CardContent className="p-6">
-                  {/* Course Preview / Image */}
-                  <div className="relative mb-6">
-                    {showPreview && previewLesson?.video_url ? (
-                      <div className="aspect-video bg-black rounded-lg overflow-hidden">
-                        <iframe
-                          src={previewLesson.video_url.replace('watch?v=', 'embed/')}
-                          className="w-full h-full"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
+              {/* Sticky Enrollment Card */}
+              <div className="sticky top-24 z-10">
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardContent className="p-6">
+                    {/* Course Preview / Image */}
+                    <div className="relative mb-6">
+                      {showPreview && previewLesson?.video_url ? (
+                        <div className="aspect-video bg-black rounded-lg overflow-hidden">
+                          <iframe
+                            src={previewLesson.video_url.replace('watch?v=', 'embed/')}
+                            className="w-full h-full"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <img
+                            src={course.featured_image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=300&fit=crop'}
+                            alt={course.title}
+                            className="w-full h-40 object-cover rounded-lg"
+                          />
+                          {previewLesson && !isEnrolled && (
+                            <Button 
+                              variant="secondary"
+                              size="sm"
+                              className="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-slate-900"
+                              onClick={() => setShowPreview(true)}
+                            >
+                              <Eye className="h-4 w-4 mr-1" />
+                              Preview
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-3">
+                        <span className="text-3xl font-bold text-amber-400">
+                          {course.price === 0 ? 'Free' : `৳${course.price}`}
+                        </span>
+                        {course.original_price && course.original_price > course.price && (
+                          <span className="text-lg text-slate-500 line-through">৳{course.original_price}</span>
+                        )}
                       </div>
-                    ) : (
-                      <>
-                        <img
-                          src={course.featured_image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=300&fit=crop'}
-                          alt={course.title}
-                          className="w-full h-40 object-cover rounded-lg"
-                        />
-                        {previewLesson && !isEnrolled && (
+                      <CourseShare courseTitle={course.title} courseSlug={course.slug} />
+                    </div>
+
+                    {isEnrolled ? (
+                      <div className="space-y-3">
+                        <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" disabled>
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                          Enrolled
+                        </Button>
+                        {lessons.length > 0 && (
                           <Button 
-                            variant="secondary"
-                            size="sm"
-                            className="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-slate-900"
-                            onClick={() => setShowPreview(true)}
+                            variant="outline" 
+                            className="w-full border-amber-500 text-amber-400 hover:bg-amber-500/10"
+                            onClick={() => setActiveLesson(lessons[0].id)}
                           >
-                            <Eye className="h-4 w-4 mr-1" />
-                            Preview
+                            <PlayCircle className="mr-2 h-4 w-4" />
+                            Continue Learning
                           </Button>
                         )}
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-3">
-                      <span className="text-3xl font-bold text-amber-400">
-                        {course.price === 0 ? 'Free' : `৳${course.price}`}
-                      </span>
-                      {course.original_price && course.original_price > course.price && (
-                        <span className="text-lg text-slate-500 line-through">৳{course.original_price}</span>
-                      )}
-                    </div>
-                    <CourseShare courseTitle={course.title} courseSlug={course.slug} />
-                  </div>
-
-                  {isEnrolled ? (
-                    <div className="space-y-3">
-                      <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" disabled>
-                        <CheckCircle className="mr-2 h-4 w-4" />
-                        Enrolled
+                      </div>
+                    ) : (
+                      <Button 
+                        className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
+                        onClick={handleEnroll}
+                        disabled={enrolling}
+                      >
+                        {enrolling && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                        {course.price === 0 ? 'Enroll for Free' : 'Enroll Now'}
                       </Button>
-                      {lessons.length > 0 && (
-                        <Button 
-                          variant="outline" 
-                          className="w-full border-amber-500 text-amber-400 hover:bg-amber-500/10"
-                          onClick={() => setActiveLesson(lessons[0].id)}
-                        >
-                          <PlayCircle className="mr-2 h-4 w-4" />
-                          Continue Learning
-                        </Button>
-                      )}
-                    </div>
-                  ) : (
-                    <Button 
-                      className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
-                      onClick={handleEnroll}
-                      disabled={enrolling}
-                    >
-                      {enrolling && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                      {course.price === 0 ? 'Enroll for Free' : 'Enroll Now'}
-                    </Button>
-                  )}
+                    )}
 
-                  <div className="mt-6 space-y-3 text-sm text-slate-400">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-emerald-500" />
-                      Full lifetime access
+                    <div className="mt-6 space-y-3 text-sm text-slate-400">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle className="h-4 w-4 text-emerald-500" />
+                        Full lifetime access
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle className="h-4 w-4 text-emerald-500" />
+                        Certificate of completion
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle className="h-4 w-4 text-emerald-500" />
+                        Access on mobile and desktop
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-emerald-500" />
-                      Certificate of completion
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CheckCircle className="h-4 w-4 text-emerald-500" />
-                      Access on mobile and desktop
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* Instructors */}
-              <CourseInstructors teacherId={course.teacher_id} courseId={course.id} />
+                    {/* Instructors section inside sticky card */}
+                    <CourseInstructors teacherId={course.teacher_id} courseId={course.id} />
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </div>
         </div>
@@ -595,6 +599,17 @@ export default function CourseDetail() {
               </Card>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Reviews Section */}
+      <section className="py-12 bg-slate-800">
+        <div className="container">
+          <CourseReviews 
+            courseId={course.id} 
+            isEnrolled={isEnrolled} 
+            isCompleted={!!enrollment?.completed_at}
+          />
         </div>
       </section>
     </Layout>
