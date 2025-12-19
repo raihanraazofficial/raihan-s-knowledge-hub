@@ -15,8 +15,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Link, Navigate } from 'react-router-dom';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
 import {
   FileText,
   Plus,
@@ -24,14 +35,35 @@ import {
   Eye,
   Clock,
   TrendingUp,
-  Users,
-  BarChart3,
+  Trash2,
 } from 'lucide-react';
 
 export default function BloggerDashboard() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [deletePostId, setDeletePostId] = useState<string | null>(null);
+
+  // Delete post mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (postId: string) => {
+      // First delete related tags
+      await supabase.from('blog_post_tags').delete().eq('post_id', postId);
+      // Then delete the post
+      const { error } = await supabase.from('blog_posts').delete().eq('id', postId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['blogger-posts'] });
+      queryClient.invalidateQueries({ queryKey: ['blogger-stats'] });
+      toast({ title: 'Post deleted successfully' });
+      setDeletePostId(null);
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Failed to delete post', description: error.message, variant: 'destructive' });
+    },
+  });
 
   // Check if user has blogger role
   const { data: hasRole, isLoading: roleLoading } = useQuery({
@@ -223,22 +255,43 @@ export default function BloggerDashboard() {
             </TabsList>
 
             <TabsContent value="all">
-              <PostsTable posts={posts || []} />
+              <PostsTable posts={posts || []} onDelete={setDeletePostId} />
             </TabsContent>
             <TabsContent value="published">
-              <PostsTable posts={publishedPosts} />
+              <PostsTable posts={publishedPosts} onDelete={setDeletePostId} />
             </TabsContent>
             <TabsContent value="drafts">
-              <PostsTable posts={draftPosts} />
+              <PostsTable posts={draftPosts} onDelete={setDeletePostId} />
             </TabsContent>
           </Tabs>
         </div>
       </section>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deletePostId} onOpenChange={() => setDeletePostId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Post</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this post? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deletePostId && deleteMutation.mutate(deletePostId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Layout>
   );
 }
 
-function PostsTable({ posts }: { posts: any[] }) {
+function PostsTable({ posts, onDelete }: { posts: any[]; onDelete: (id: string) => void }) {
   if (posts.length === 0) {
     return (
       <Card>
@@ -298,6 +351,14 @@ function PostsTable({ posts }: { posts: any[] }) {
                       </a>
                     </Button>
                   )}
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={() => onDelete(post.id)}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </TableCell>
               </TableRow>
             ))}
