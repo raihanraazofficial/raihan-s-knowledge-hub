@@ -16,6 +16,8 @@ const navLinks = [
   { href: '/projects', label: 'Projects' },
   { href: '/publications', label: 'Publications' },
   { href: '/blog', label: 'Blog' },
+  { href: '/courses', label: 'Courses' },
+  { href: '/products', label: 'Products' },
   { href: '/cv', label: 'CV' },
 ];
 
