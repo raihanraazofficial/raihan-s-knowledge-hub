@@ -1,0 +1,337 @@
+import { useState } from 'react';
+import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { Layout } from '@/components/layout/Layout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle } from 'lucide-react';
+
+export default function Checkout() {
+  const { productType, productId } = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [orderComplete, setOrderComplete] = useState(false);
+  const [orderNumber, setOrderNumber] = useState('');
+
+  const [paymentMethod, setPaymentMethod] = useState('bkash');
+  const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [transactionId, setTransactionId] = useState('');
+  const [paymentPhone, setPaymentPhone] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const { data: product, isLoading: productLoading } = useQuery({
+    queryKey: ['checkout-product', productType, productId],
+    queryFn: async () => {
+      if (productType === 'course') {
+        const { data, error } = await supabase
+          .from('courses')
+          .select('*')
+          .eq('id', productId)
+          .single();
+        if (error) throw error;
+        return data;
+      } else {
+        const { data, error } = await supabase
+          .from('digital_resources')
+          .select('*')
+          .eq('id', productId)
+          .single();
+        if (error) throw error;
+        return data;
+      }
+    },
+    enabled: !!productType && !!productId,
+  });
+
+  const generateOrderNumber = () => {
+    const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const random = Math.random().toString(36).substring(2, 8).toUpperCase();
+    return `ORD-${date}-${random}`;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!transactionId || !paymentPhone) {
+      toast({
+        title: 'Error',
+        description: 'Please provide transaction ID and payment phone number.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setLoading(true);
+    const newOrderNumber = generateOrderNumber();
+
+    try {
+      const { error } = await supabase.from('orders').insert({
+        order_number: newOrderNumber,
+        user_id: user?.id || null,
+        product_type: productType,
+        product_id: productId,
+        amount: product?.price || 0,
+        currency: 'BDT',
+        payment_method: paymentMethod,
+        payment_phone: paymentPhone,
+        transaction_id: transactionId,
+        status: 'pending',
+        customer_name: customerName,
+        customer_email: customerEmail,
+        customer_phone: customerPhone,
+        notes: notes,
+      });
+
+      if (error) throw error;
+
+      setOrderNumber(newOrderNumber);
+      setOrderComplete(true);
+      toast({
+        title: 'Order Placed!',
+        description: 'Your order has been submitted for verification.',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to place order.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (orderComplete) {
+    return (
+      <Layout>
+        <section className="py-20 bg-gradient-to-b from-slate-900 to-slate-800 min-h-screen">
+          <div className="container max-w-2xl">
+            <Card className="bg-slate-800/50 border-slate-700 text-center">
+              <CardContent className="py-12">
+                <CheckCircle className="h-20 w-20 text-emerald-500 mx-auto mb-6" />
+                <h1 className="text-3xl font-bold text-white mb-4">Order Submitted!</h1>
+                <p className="text-slate-300 mb-6">
+                  Your order <span className="text-amber-400 font-mono">{orderNumber}</span> has been submitted for verification.
+                </p>
+                <div className="bg-slate-900/50 p-6 rounded-lg mb-6 text-left">
+                  <h3 className="text-lg font-semibold text-white mb-3">What happens next?</h3>
+                  <ol className="list-decimal list-inside text-slate-400 space-y-2">
+                    <li>Our team will verify your payment within 24 hours</li>
+                    <li>You'll receive a confirmation email once verified</li>
+                    <li>Access will be granted to your purchased content</li>
+                  </ol>
+                </div>
+                <div className="flex gap-4 justify-center">
+                  <Button asChild variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700">
+                    <Link to="/">Go Home</Link>
+                  </Button>
+                  <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+                    <Link to="/courses">Browse Courses</Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout>
+      <section className="py-20 bg-gradient-to-b from-slate-900 to-slate-800 min-h-screen">
+        <div className="container max-w-4xl">
+          <Button asChild variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-white/10 mb-6">
+            <Link to={productType === 'course' ? '/courses' : '/products'}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back
+            </Link>
+          </Button>
+
+          <div className="grid lg:grid-cols-3 gap-8">
+            {/* Order Summary */}
+            <Card className="lg:col-span-1 bg-slate-800/50 border-slate-700 h-fit">
+              <CardHeader>
+                <CardTitle className="text-white">Order Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {productLoading ? (
+                  <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
+                ) : product ? (
+                  <div>
+                    <img
+                      src={product.featured_image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400&h=200&fit=crop'}
+                      alt={product.title}
+                      className="w-full h-32 object-cover rounded-lg mb-4"
+                    />
+                    <h3 className="text-lg font-semibold text-white mb-2">{product.title}</h3>
+                    <div className="border-t border-slate-700 pt-4 mt-4">
+                      <div className="flex justify-between text-slate-400 mb-2">
+                        <span>Price</span>
+                        <span>৳{product.price}</span>
+                      </div>
+                      <div className="flex justify-between text-xl font-bold text-amber-400">
+                        <span>Total</span>
+                        <span>৳{product.price}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-slate-400">Product not found</p>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Payment Form */}
+            <Card className="lg:col-span-2 bg-slate-800/50 border-slate-700">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-amber-400" />
+                  Payment Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Customer Info */}
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Full Name *</Label>
+                      <Input
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="Your full name"
+                        className="bg-slate-900 border-slate-700 text-white"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Email *</Label>
+                      <Input
+                        type="email"
+                        value={customerEmail}
+                        onChange={(e) => setCustomerEmail(e.target.value)}
+                        placeholder="your@email.com"
+                        className="bg-slate-900 border-slate-700 text-white"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">Phone Number *</Label>
+                    <Input
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="01XXXXXXXXX"
+                      className="bg-slate-900 border-slate-700 text-white"
+                      required
+                    />
+                  </div>
+
+                  {/* Payment Method */}
+                  <div className="space-y-4">
+                    <Label className="text-slate-300">Payment Method *</Label>
+                    <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="grid grid-cols-3 gap-4">
+                      <div>
+                        <RadioGroupItem value="bkash" id="bkash" className="peer sr-only" />
+                        <Label
+                          htmlFor="bkash"
+                          className="flex flex-col items-center justify-center rounded-lg border-2 border-slate-700 bg-slate-900 p-4 hover:bg-slate-800 hover:border-pink-500 peer-data-[state=checked]:border-pink-500 peer-data-[state=checked]:bg-pink-500/10 cursor-pointer"
+                        >
+                          <Smartphone className="h-6 w-6 mb-2 text-pink-500" />
+                          <span className="text-white font-medium">bKash</span>
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem value="nagad" id="nagad" className="peer sr-only" />
+                        <Label
+                          htmlFor="nagad"
+                          className="flex flex-col items-center justify-center rounded-lg border-2 border-slate-700 bg-slate-900 p-4 hover:bg-slate-800 hover:border-orange-500 peer-data-[state=checked]:border-orange-500 peer-data-[state=checked]:bg-orange-500/10 cursor-pointer"
+                        >
+                          <Smartphone className="h-6 w-6 mb-2 text-orange-500" />
+                          <span className="text-white font-medium">Nagad</span>
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem value="rocket" id="rocket" className="peer sr-only" />
+                        <Label
+                          htmlFor="rocket"
+                          className="flex flex-col items-center justify-center rounded-lg border-2 border-slate-700 bg-slate-900 p-4 hover:bg-slate-800 hover:border-purple-500 peer-data-[state=checked]:border-purple-500 peer-data-[state=checked]:bg-purple-500/10 cursor-pointer"
+                        >
+                          <Smartphone className="h-6 w-6 mb-2 text-purple-500" />
+                          <span className="text-white font-medium">Rocket</span>
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
+                  {/* Payment Instructions */}
+                  <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                    <h4 className="text-white font-medium mb-2">Payment Instructions:</h4>
+                    <ol className="list-decimal list-inside text-slate-400 space-y-1 text-sm">
+                      <li>Send ৳{product?.price || 0} to our {paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1)} number: <span className="text-amber-400 font-mono">01XXXXXXXXX</span></li>
+                      <li>Use "Send Money" option</li>
+                      <li>Copy the Transaction ID from your payment confirmation</li>
+                      <li>Enter the Transaction ID below</li>
+                    </ol>
+                  </div>
+
+                  {/* Transaction Details */}
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Transaction ID *</Label>
+                      <Input
+                        value={transactionId}
+                        onChange={(e) => setTransactionId(e.target.value)}
+                        placeholder="Enter TrxID from payment"
+                        className="bg-slate-900 border-slate-700 text-white font-mono"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Payment Phone Number *</Label>
+                      <Input
+                        value={paymentPhone}
+                        onChange={(e) => setPaymentPhone(e.target.value)}
+                        placeholder="Phone used for payment"
+                        className="bg-slate-900 border-slate-700 text-white"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">Notes (Optional)</Label>
+                    <Textarea
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Any additional information..."
+                      className="bg-slate-900 border-slate-700 text-white"
+                    />
+                  </div>
+
+                  <Button type="submit" className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                    Submit Order
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+    </Layout>
+  );
+}

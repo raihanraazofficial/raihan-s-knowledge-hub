@@ -1,0 +1,103 @@
+import { Layout } from '@/components/layout/Layout';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { Link } from 'react-router-dom';
+import { Star, Download, Loader2 } from 'lucide-react';
+import { AnimatedSection } from '@/hooks/useScrollAnimation';
+
+export default function DigitalProducts() {
+  const { data: products = [], isLoading } = useQuery({
+    queryKey: ['all-digital-products'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('digital_resources')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  return (
+    <Layout>
+      <section className="py-20 bg-gradient-to-b from-slate-900 to-slate-800">
+        <div className="container">
+          <AnimatedSection animation="fade-up" className="text-center mb-12">
+            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 font-serif">
+              Digital Products
+            </h1>
+            <p className="text-xl text-slate-300 max-w-2xl mx-auto">
+              eBooks, templates, code repositories, and professional resources
+            </p>
+          </AnimatedSection>
+
+          {isLoading ? (
+            <div className="flex justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-amber-400" />
+            </div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-20">
+              <p className="text-slate-400 text-lg">No products available yet. Check back soon!</p>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {products.map((product, index) => (
+                <AnimatedSection key={product.id} animation="fade-up" delay={index * 100}>
+                  <Card className="bg-slate-800/50 border-slate-700 overflow-hidden hover:border-amber-500/50 transition-all duration-300 h-full flex flex-col">
+                    <div className="relative">
+                      <img
+                        src={product.featured_image || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=400&fit=crop'}
+                        alt={product.title}
+                        className="w-full h-48 object-cover"
+                      />
+                      {product.is_featured && (
+                        <Badge className="absolute top-4 left-4 bg-emerald-500 text-white">
+                          Featured
+                        </Badge>
+                      )}
+                      <Badge className="absolute top-4 right-4 bg-slate-700 text-slate-300">
+                        {product.resource_type || 'Digital'}
+                      </Badge>
+                    </div>
+                    <CardHeader className="pb-2">
+                      <h3 className="text-xl font-semibold text-white line-clamp-2">{product.title}</h3>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <p className="text-slate-400 text-sm line-clamp-2 mb-4">{product.description}</p>
+                      <div className="flex items-center gap-4 text-sm text-slate-400">
+                        <span className="flex items-center gap-1">
+                          <Download className="h-4 w-4" />
+                          {product.reviews_count || 0} reviews
+                        </span>
+                        <span className="flex items-center gap-1 text-amber-400">
+                          <Star className="h-4 w-4 fill-current" />
+                          {product.rating || 0}
+                        </span>
+                      </div>
+                    </CardContent>
+                    <CardFooter className="pt-4 border-t border-slate-700">
+                      <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl font-bold text-amber-400">৳{product.price}</span>
+                          {product.original_price && product.original_price > product.price && (
+                            <span className="text-sm text-slate-500 line-through">৳{product.original_price}</span>
+                          )}
+                        </div>
+                        <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+                          <Link to={`/products/${product.slug}`}>Buy Now</Link>
+                        </Button>
+                      </div>
+                    </CardFooter>
+                  </Card>
+                </AnimatedSection>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </Layout>
+  );
+}
