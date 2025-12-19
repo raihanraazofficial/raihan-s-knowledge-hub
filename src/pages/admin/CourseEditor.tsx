@@ -21,7 +21,8 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock } from 'lucide-react';
+import { CourseStudentAnalytics } from '@/components/admin/CourseStudentAnalytics';
 import { LessonQuizEditor } from '@/components/quiz/LessonQuizEditor';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -62,6 +63,7 @@ const courseSchema = z.object({
   price: z.number().min(0, 'Price must be positive'),
   original_price: z.number().min(0).optional(),
   duration_hours: z.number().min(0).optional(),
+  access_duration_months: z.number().min(1).max(120).optional(),
   is_featured: z.boolean(),
   is_bestseller: z.boolean(),
 });
@@ -308,6 +310,7 @@ export default function CourseEditor() {
       price: 0,
       original_price: 0,
       duration_hours: 0,
+      access_duration_months: 12,
       is_featured: false,
       is_bestseller: false,
     },
@@ -365,6 +368,7 @@ export default function CourseEditor() {
         price: Number(course.price) || 0,
         original_price: Number(course.original_price) || 0,
         duration_hours: course.duration_hours || 0,
+        access_duration_months: (course as any).access_duration_months || 12,
         is_featured: course.is_featured || false,
         is_bestseller: course.is_bestseller || false,
       });
@@ -388,6 +392,7 @@ export default function CourseEditor() {
         price: data.price,
         original_price: data.original_price || null,
         duration_hours: data.duration_hours || 0,
+        access_duration_months: data.access_duration_months || 12,
         is_featured: data.is_featured,
         is_bestseller: data.is_bestseller,
         certificate_template_id: selectedTemplateId || null,
@@ -542,6 +547,12 @@ export default function CourseEditor() {
             <TabsList>
               <TabsTrigger value="details">Course Details</TabsTrigger>
               <TabsTrigger value="lessons">Lessons ({lessons.length})</TabsTrigger>
+              {isEditing && (
+                <TabsTrigger value="students" className="gap-2">
+                  <Users className="h-4 w-4" />
+                  Students
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="details" className="space-y-6 mt-6">
@@ -701,6 +712,32 @@ export default function CourseEditor() {
                           </FormItem>
                         )}
                       />
+
+                      <FormField
+                        control={form.control}
+                        name="access_duration_months"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-2">
+                              <Clock className="h-4 w-4" />
+                              Access Duration (months)
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={120}
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 12)}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              How long students can access the course after enrollment
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </CardContent>
                   </Card>
 
@@ -855,6 +892,12 @@ export default function CourseEditor() {
                 )}
               </Button>
             </TabsContent>
+
+            {isEditing && (
+              <TabsContent value="students" className="mt-6">
+                <CourseStudentAnalytics courseId={id} />
+              </TabsContent>
+            )}
           </Tabs>
         </form>
       </Form>

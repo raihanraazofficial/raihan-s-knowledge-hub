@@ -243,8 +243,19 @@ export default function LessonPlayer() {
 
   const canAccessLesson = (lesson: Lesson, index: number) => {
     if (lesson.is_free) return true;
-    if (enrollment?.status === 'active' || enrollment?.status === 'completed') return true;
-    return false;
+    if (!enrollment) return false;
+    
+    // Check if enrollment is active or completed
+    const hasValidStatus = enrollment.status === 'active' || enrollment.status === 'completed';
+    if (!hasValidStatus) return false;
+    
+    // Check if access has expired
+    const accessExpiry = (enrollment as any).access_expires_at;
+    if (accessExpiry && new Date(accessExpiry) < new Date()) {
+      return false;
+    }
+    
+    return true;
   };
 
   const getYouTubeEmbedUrl = (url: string) => {

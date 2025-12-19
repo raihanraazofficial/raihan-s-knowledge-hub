@@ -487,6 +487,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          access_duration_months: number | null
           certificate_template_id: string | null
           created_at: string | null
           description: string | null
@@ -504,6 +505,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          access_duration_months?: number | null
           certificate_template_id?: string | null
           created_at?: string | null
           description?: string | null
@@ -521,6 +523,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          access_duration_months?: number | null
           certificate_template_id?: string | null
           created_at?: string | null
           description?: string | null
@@ -597,30 +600,45 @@ export type Database = {
       }
       enrollments: {
         Row: {
+          access_expires_at: string | null
+          amount_paid: number | null
           completed_at: string | null
           course_id: string
           enrolled_at: string | null
           id: string
+          payment_status: string | null
+          payment_type: string | null
           progress_percent: number | null
           status: string | null
+          total_amount: number | null
           user_id: string
         }
         Insert: {
+          access_expires_at?: string | null
+          amount_paid?: number | null
           completed_at?: string | null
           course_id: string
           enrolled_at?: string | null
           id?: string
+          payment_status?: string | null
+          payment_type?: string | null
           progress_percent?: number | null
           status?: string | null
+          total_amount?: number | null
           user_id: string
         }
         Update: {
+          access_expires_at?: string | null
+          amount_paid?: number | null
           completed_at?: string | null
           course_id?: string
           enrolled_at?: string | null
           id?: string
+          payment_status?: string | null
+          payment_type?: string | null
           progress_percent?: number | null
           status?: string | null
+          total_amount?: number | null
           user_id?: string
         }
         Relationships: [
@@ -1267,6 +1285,50 @@ export type Database = {
             columns: ["lesson_id"]
             isOneToOne: false
             referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_course_analytics: {
+        Row: {
+          access_duration_months: number | null
+          access_expires_at: string | null
+          amount_paid: number | null
+          avg_quiz_score: number | null
+          certificate_issued_at: string | null
+          certificate_number: string | null
+          completed_at: string | null
+          course_id: string | null
+          course_price: number | null
+          course_title: string | null
+          enrolled_at: string | null
+          enrollment_id: string | null
+          enrollment_status: string | null
+          lessons_completed: number | null
+          payment_status: string | null
+          payment_type: string | null
+          progress_percent: number | null
+          quiz_attempts: number | null
+          quizzes_passed: number | null
+          student_email: string | null
+          student_name: string | null
+          total_amount: number | null
+          total_lessons: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_analytics"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
             referencedColumns: ["id"]
           },
         ]
