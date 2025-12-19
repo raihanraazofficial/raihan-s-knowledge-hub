@@ -714,7 +714,7 @@ export default function TeacherDashboard() {
                         </div>
                         <div className="flex gap-2 flex-wrap">
                           <Button variant="outline" className="flex-1" asChild>
-                            <Link to={`/admin/courses/${course.id}`}>
+                            <Link to={`/teacher/courses/${course.id}`}>
                               <Edit className="h-4 w-4 mr-1" />
                               Edit
                             </Link>

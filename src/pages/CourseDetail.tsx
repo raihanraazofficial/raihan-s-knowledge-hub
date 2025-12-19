@@ -296,7 +296,7 @@ export default function CourseDetail() {
 
             {/* Enrollment Card */}
             <div className="lg:col-span-1 space-y-6">
-              <Card className="bg-slate-800/50 border-slate-700 sticky top-24">
+              <Card className="bg-slate-800/50 border-slate-700 sticky top-24 z-10">
                 <CardContent className="p-6">
                   {/* Course Preview / Image */}
                   <div className="relative mb-6">
@@ -455,7 +455,7 @@ export default function CourseDetail() {
                 <CardHeader className="border-b border-slate-700">
                   <CardTitle className="text-white flex items-center gap-2">
                     <BookOpen className="h-5 w-5 text-amber-400" />
-                    কোর্স কন্টেন্ট
+                    Curriculum
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
@@ -501,11 +501,14 @@ export default function CourseDetail() {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
-                                    টপিক {index}. {lesson.title} - {lesson.duration_minutes || 0} মিনিট
+                                    Topic {index}. {lesson.title} - {lesson.duration_minutes || 0} min
                                   </p>
                                 </div>
                               </div>
                               <div className="flex items-center gap-3 flex-shrink-0">
+                                {lesson.is_free && !isEnrolled && (
+                                  <Badge variant="secondary" className="text-xs">Free</Badge>
+                                )}
                                 {isCompleted ? (
                                   <CheckCircle className="h-5 w-5 text-emerald-400" />
                                 ) : canAccess ? (
@@ -565,7 +568,7 @@ export default function CourseDetail() {
                                     }`}
                                   >
                                     <p className={`font-medium ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
-                                      টপিক {globalIndex}. {lesson.title} - {lesson.duration_minutes || 0} মিনিট
+                                      Topic {globalIndex}. {lesson.title} - {lesson.duration_minutes || 0} min
                                     </p>
                                     <div className="flex items-center gap-3">
                                       {lesson.is_free && !isEnrolled && (

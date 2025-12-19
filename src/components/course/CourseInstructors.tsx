@@ -78,7 +78,7 @@ export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProp
   if (allInstructors.length === 0) return null;
 
   return (
-    <Card className="bg-slate-800/50 border-slate-700">
+    <Card className="bg-slate-800/50 border-slate-700 relative z-0">
       <CardHeader>
         <CardTitle className="text-white flex items-center gap-2">
           <User className="h-5 w-5 text-amber-400" />
