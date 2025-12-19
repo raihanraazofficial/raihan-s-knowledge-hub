@@ -1,1 +1,7 @@
 project_id = "fwtmnqbugpqgbpetmgyg"
+
+[functions.totp-2fa]
+verify_jwt = false
+
+[functions.verify-2fa-login]
+verify_jwt = false
