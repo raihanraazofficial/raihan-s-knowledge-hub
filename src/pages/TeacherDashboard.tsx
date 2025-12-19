@@ -50,6 +50,7 @@ import {
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { StudentReportButton } from '@/components/teacher/StudentReportButton';
+import { BulkReportExport } from '@/components/teacher/BulkReportExport';
 import { CohortAnalytics } from '@/components/teacher/CohortAnalytics';
 import {
   BookOpen,
@@ -682,7 +683,7 @@ export default function TeacherDashboard() {
                             <span className="text-muted-foreground">Avg Quiz Score:</span> {Math.round(course.avgQuizScore)}%
                           </div>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 flex-wrap">
                           <Button variant="outline" className="flex-1" asChild>
                             <Link to={`/admin/courses/${course.id}`}>
                               <Edit className="h-4 w-4 mr-1" />
@@ -698,6 +699,11 @@ export default function TeacherDashboard() {
                             Students
                           </Button>
                         </div>
+                        <BulkReportExport
+                          courseId={course.id}
+                          courseName={course.title}
+                          studentCount={course.enrollments}
+                        />
                       </div>
                     </CardContent>
                   </Card>
