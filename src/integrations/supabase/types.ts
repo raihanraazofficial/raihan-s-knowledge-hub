@@ -254,26 +254,35 @@ export type Database = {
       certificates: {
         Row: {
           certificate_number: string
+          completion_date: string | null
           course_id: string
+          course_title: string | null
           id: string
           issued_at: string | null
           pdf_url: string | null
+          student_name: string | null
           user_id: string
         }
         Insert: {
           certificate_number: string
+          completion_date?: string | null
           course_id: string
+          course_title?: string | null
           id?: string
           issued_at?: string | null
           pdf_url?: string | null
+          student_name?: string | null
           user_id: string
         }
         Update: {
           certificate_number?: string
+          completion_date?: string | null
           course_id?: string
+          course_title?: string | null
           id?: string
           issued_at?: string | null
           pdf_url?: string | null
+          student_name?: string | null
           user_id?: string
         }
         Relationships: [
@@ -296,6 +305,8 @@ export type Database = {
           id: string
           is_free: boolean | null
           order_index: number | null
+          quiz_passing_score: number | null
+          quiz_time_limit_minutes: number | null
           title: string
           updated_at: string | null
           video_url: string | null
@@ -309,6 +320,8 @@ export type Database = {
           id?: string
           is_free?: boolean | null
           order_index?: number | null
+          quiz_passing_score?: number | null
+          quiz_time_limit_minutes?: number | null
           title: string
           updated_at?: string | null
           video_url?: string | null
@@ -322,6 +335,8 @@ export type Database = {
           id?: string
           is_free?: boolean | null
           order_index?: number | null
+          quiz_passing_score?: number | null
+          quiz_time_limit_minutes?: number | null
           title?: string
           updated_at?: string | null
           video_url?: string | null

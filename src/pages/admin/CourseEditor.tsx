@@ -76,6 +76,8 @@ interface Lesson {
   duration_minutes: number | null;
   order_index: number | null;
   is_free: boolean | null;
+  quiz_time_limit_minutes: number | null;
+  quiz_passing_score: number | null;
 }
 
 interface SortableLessonCardProps {
@@ -192,6 +194,30 @@ function SortableLessonCard({
             rows={4}
             className="font-mono text-sm"
           />
+        </div>
+
+        {/* Quiz Settings */}
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Quiz Time Limit (minutes)</label>
+            <Input
+              type="number"
+              value={lesson.quiz_time_limit_minutes || ''}
+              onChange={(e) => onUpdate(index, 'quiz_time_limit_minutes', e.target.value ? parseInt(e.target.value) : null)}
+              placeholder="No limit"
+              min={1}
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Quiz Passing Score (%)</label>
+            <Input
+              type="number"
+              value={lesson.quiz_passing_score || 70}
+              onChange={(e) => onUpdate(index, 'quiz_passing_score', parseInt(e.target.value) || 70)}
+              min={0}
+              max={100}
+            />
+          </div>
         </div>
 
         {/* Quiz Editor - only for saved lessons */}
@@ -382,6 +408,8 @@ export default function CourseEditor() {
             duration_minutes: lesson.duration_minutes || 0,
             order_index: i,
             is_free: lesson.is_free || false,
+            quiz_time_limit_minutes: lesson.quiz_time_limit_minutes,
+            quiz_passing_score: lesson.quiz_passing_score || 70,
           };
 
           if (lesson.id.startsWith('new-')) {
@@ -457,6 +485,8 @@ export default function CourseEditor() {
       duration_minutes: 0,
       order_index: lessons.length,
       is_free: false,
+      quiz_time_limit_minutes: null,
+      quiz_passing_score: 70,
     };
     setLessons([...lessons, newLesson]);
   };
