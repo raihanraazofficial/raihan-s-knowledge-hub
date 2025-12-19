@@ -62,9 +62,13 @@ export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProp
     );
   }
 
+  // Combine and deduplicate instructors (primary teacher might also be in course_teachers)
+  const primaryInstructor = primaryTeacher ? { ...primaryTeacher, role: 'primary' } : null;
+  const coInstructorIds = new Set(coInstructors.map(c => c.id));
+  
   const allInstructors = [
-    ...(primaryTeacher ? [{ ...primaryTeacher, role: 'primary' }] : []),
-    ...coInstructors
+    ...(primaryInstructor && !coInstructorIds.has(primaryInstructor.id) ? [primaryInstructor] : []),
+    ...coInstructors.map(c => c.id === teacherId ? { ...c, role: 'primary' } : c)
   ];
 
   if (allInstructors.length === 0) return null;
