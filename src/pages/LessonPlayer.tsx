@@ -16,6 +16,7 @@ import { useAchievements } from '@/hooks/useAchievements';
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Play,
   CheckCircle,
   Circle,
