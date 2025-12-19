@@ -87,6 +87,10 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
   const [isSendingBulkEmail, setIsSendingBulkEmail] = useState(false);
   const [showBadgeDialog, setShowBadgeDialog] = useState(false);
   const [selectedBadgeId, setSelectedBadgeId] = useState<string>('');
+  const [showGrantAccessDialog, setShowGrantAccessDialog] = useState(false);
+  const [grantAccessEmail, setGrantAccessEmail] = useState('');
+  const [grantAccessMonths, setGrantAccessMonths] = useState(12);
+  const [postCompletionAccessDays, setPostCompletionAccessDays] = useState(30);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -213,6 +217,108 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
       toast({ title: 'Student access restored' });
+    },
+  });
+
+  // Grant access to a new student by email
+  const grantAccessMutation = useMutation({
+    mutationFn: async ({ email, courseId, months }: { email: string; courseId: string; months: number }) => {
+      // Find user by email from profiles
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('email', email)
+        .single();
+      
+      if (profileError || !profile) {
+        throw new Error('User not found with this email. The student must register first.');
+      }
+
+      // Check if already enrolled
+      const { data: existingEnrollment } = await supabase
+        .from('enrollments')
+        .select('id')
+        .eq('user_id', profile.id)
+        .eq('course_id', courseId)
+        .single();
+
+      if (existingEnrollment) {
+        throw new Error('Student is already enrolled in this course');
+      }
+
+      // Get course details
+      const { data: course } = await supabase
+        .from('courses')
+        .select('price, title')
+        .eq('id', courseId)
+        .single();
+
+      const accessExpiresAt = new Date();
+      accessExpiresAt.setMonth(accessExpiresAt.getMonth() + months);
+
+      // Create enrollment
+      const { error: enrollmentError } = await supabase
+        .from('enrollments')
+        .insert({
+          user_id: profile.id,
+          course_id: courseId,
+          status: 'active',
+          payment_status: 'full',
+          payment_type: 'admin_grant',
+          amount_paid: 0,
+          total_amount: course?.price || 0,
+          access_expires_at: accessExpiresAt.toISOString(),
+        });
+
+      if (enrollmentError) throw enrollmentError;
+
+      // Send notification
+      try {
+        await supabase.functions.invoke('send-notification', {
+          body: {
+            type: 'course_access',
+            to: email,
+            customerName: 'Student',
+            productName: course?.title || 'Course',
+            courseName: course?.title,
+          },
+        });
+      } catch (e) {
+        console.error('Failed to send notification:', e);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
+      toast({ title: 'Access granted successfully' });
+      setShowGrantAccessDialog(false);
+      setGrantAccessEmail('');
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: 'Failed to grant access', 
+        description: error.message,
+        variant: 'destructive' 
+      });
+    },
+  });
+
+  // Extend access after course completion
+  const extendPostCompletionAccessMutation = useMutation({
+    mutationFn: async ({ enrollmentId, days }: { enrollmentId: string; days: number }) => {
+      const accessExpiresAt = new Date();
+      accessExpiresAt.setDate(accessExpiresAt.getDate() + days);
+      
+      const { error } = await supabase
+        .from('enrollments')
+        .update({ 
+          access_expires_at: accessExpiresAt.toISOString(),
+        })
+        .eq('id', enrollmentId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['student-course-analytics'] });
+      toast({ title: 'Post-completion access extended' });
     },
   });
 
@@ -524,6 +630,14 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
             <SelectItem value="full">Full</SelectItem>
           </SelectContent>
         </Select>
+        
+        {/* Grant Access Button */}
+        {courseId && (
+          <Button variant="outline" onClick={() => setShowGrantAccessDialog(true)}>
+            <Users className="h-4 w-4 mr-2" />
+            Grant Access
+          </Button>
+        )}
         
         {/* Bulk Email Button */}
         {selectedStudents.size > 0 && (
@@ -873,6 +987,50 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                       </>
                     )}
                   </div>
+
+                  {/* Post-Completion Access Extension */}
+                  {selectedStudent.certificate_number && (
+                    <div className="mt-4 pt-4 border-t">
+                      <p className="text-sm font-medium mb-2">Post-Completion Access</p>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Allow student to access lessons after course completion
+                      </p>
+                      <div className="flex gap-2">
+                        <Select 
+                          value={postCompletionAccessDays.toString()} 
+                          onValueChange={(v) => setPostCompletionAccessDays(parseInt(v))}
+                        >
+                          <SelectTrigger className="w-[140px]">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="7">7 days</SelectItem>
+                            <SelectItem value="14">14 days</SelectItem>
+                            <SelectItem value="30">30 days</SelectItem>
+                            <SelectItem value="60">60 days</SelectItem>
+                            <SelectItem value="90">90 days</SelectItem>
+                            <SelectItem value="180">180 days</SelectItem>
+                            <SelectItem value="365">1 year</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button 
+                          size="sm"
+                          onClick={() => extendPostCompletionAccessMutation.mutate({
+                            enrollmentId: selectedStudent.enrollment_id,
+                            days: postCompletionAccessDays,
+                          })}
+                          disabled={extendPostCompletionAccessMutation.isPending}
+                        >
+                          {extendPostCompletionAccessMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Clock className="h-4 w-4 mr-2" />
+                          )}
+                          Extend Access
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -1033,6 +1191,71 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
                     Send Emails
                   </>
                 )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Grant Access Dialog */}
+      <Dialog open={showGrantAccessDialog} onOpenChange={setShowGrantAccessDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Grant Course Access</DialogTitle>
+            <DialogDescription>
+              Give a student access to this course without payment
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Student Email</label>
+              <Input
+                type="email"
+                placeholder="student@example.com"
+                value={grantAccessEmail}
+                onChange={(e) => setGrantAccessEmail(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                The student must already have an account
+              </p>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Access Duration</label>
+              <Select 
+                value={grantAccessMonths.toString()} 
+                onValueChange={(v) => setGrantAccessMonths(parseInt(v))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 month</SelectItem>
+                  <SelectItem value="3">3 months</SelectItem>
+                  <SelectItem value="6">6 months</SelectItem>
+                  <SelectItem value="12">12 months</SelectItem>
+                  <SelectItem value="24">24 months</SelectItem>
+                  <SelectItem value="36">Lifetime (36 months)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex gap-2 justify-end pt-4">
+              <Button variant="outline" onClick={() => setShowGrantAccessDialog(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={() => courseId && grantAccessMutation.mutate({
+                  email: grantAccessEmail,
+                  courseId,
+                  months: grantAccessMonths,
+                })}
+                disabled={!grantAccessEmail || grantAccessMutation.isPending}
+              >
+                {grantAccessMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Users className="h-4 w-4 mr-2" />
+                )}
+                Grant Access
               </Button>
             </div>
           </div>

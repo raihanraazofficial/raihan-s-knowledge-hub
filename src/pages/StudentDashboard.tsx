@@ -18,10 +18,13 @@ import {
   GraduationCap,
   Star,
   Trophy,
+  User,
 } from 'lucide-react';
 import { BadgeDisplay } from '@/components/gamification/BadgeDisplay';
 import { PointsDisplay } from '@/components/gamification/PointsDisplay';
 import { Leaderboard } from '@/components/gamification/Leaderboard';
+import { StudentProfileEditor } from '@/components/student/StudentProfileEditor';
+import { CourseCompletionCertificate } from '@/components/student/CourseCompletionCertificate';
 
 interface EnrolledCourse {
   id: string;
@@ -220,6 +223,10 @@ export default function StudentDashboard() {
                 <BookOpen className="h-4 w-4" />
                 My Courses
               </TabsTrigger>
+              <TabsTrigger value="certificates" className="gap-2">
+                <GraduationCap className="h-4 w-4" />
+                Certificates
+              </TabsTrigger>
               <TabsTrigger value="achievements" className="gap-2">
                 <Star className="h-4 w-4" />
                 Achievements
@@ -227,6 +234,10 @@ export default function StudentDashboard() {
               <TabsTrigger value="leaderboard" className="gap-2">
                 <Trophy className="h-4 w-4" />
                 Leaderboard
+              </TabsTrigger>
+              <TabsTrigger value="profile" className="gap-2">
+                <User className="h-4 w-4" />
+                Profile
               </TabsTrigger>
             </TabsList>
 
@@ -282,40 +293,6 @@ export default function StudentDashboard() {
                 </div>
               )}
 
-              {/* Certificates */}
-              {certificates && certificates.length > 0 && (
-                <div>
-                  <h2 className="text-xl font-semibold mb-4">My Certificates</h2>
-                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {certificates.map((cert: any) => (
-                      <Card key={cert.id}>
-                        <CardContent className="pt-6">
-                          <div className="flex items-start gap-4">
-                            <div className="p-3 rounded-full bg-gradient-to-br from-amber-400 to-amber-600">
-                              <GraduationCap className="h-6 w-6 text-white" />
-                            </div>
-                            <div className="flex-1">
-                              <h3 className="font-semibold">{cert.courses?.title}</h3>
-                              <p className="text-sm text-muted-foreground mb-2">
-                                Certificate #{cert.certificate_number}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Issued: {new Date(cert.issued_at).toLocaleDateString()}
-                              </p>
-                              <Button asChild variant="link" className="px-0 mt-2">
-                                <Link to={`/certificate/${cert.certificate_number}`}>
-                                  View Certificate
-                                </Link>
-                              </Button>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {/* Empty State */}
               {isLoading ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -339,6 +316,80 @@ export default function StudentDashboard() {
               ) : null}
             </TabsContent>
 
+            {/* Certificates Tab */}
+            <TabsContent value="certificates" className="space-y-6">
+              <h2 className="text-xl font-semibold">My Certificates</h2>
+              
+              {/* Existing Certificates */}
+              {certificates && certificates.length > 0 && (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {certificates.map((cert: any) => (
+                    <Card key={cert.id}>
+                      <CardContent className="pt-6">
+                        <div className="flex items-start gap-4">
+                          <div className="p-3 rounded-full bg-gradient-to-br from-amber-400 to-amber-600">
+                            <GraduationCap className="h-6 w-6 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold">{cert.courses?.title}</h3>
+                            <p className="text-sm text-muted-foreground mb-2">
+                              Certificate #{cert.certificate_number}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Issued: {new Date(cert.issued_at).toLocaleDateString()}
+                            </p>
+                            <Button asChild variant="link" className="px-0 mt-2">
+                              <Link to={`/certificate/${cert.certificate_number}`}>
+                                View Certificate
+                              </Link>
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              {/* Course Completion Status for generating certificates */}
+              {enrollments && enrollments.length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium">Generate Certificates</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Complete all lessons and quizzes to earn your certificate
+                  </p>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {enrollments
+                      .filter(e => !certificates?.some((c: any) => c.course_id === e.course_id))
+                      .map((enrollment) => (
+                        <CourseCompletionCertificate
+                          key={enrollment.course_id}
+                          courseId={enrollment.course_id}
+                          courseTitle={enrollment.course?.title || 'Course'}
+                          courseSlug={enrollment.course?.slug || ''}
+                        />
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Empty State */}
+              {!certificates?.length && !enrollments?.length && (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <GraduationCap className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">No certificates yet</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Complete a course to earn your first certificate
+                    </p>
+                    <Button asChild>
+                      <Link to="/courses">Browse Courses</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
             <TabsContent value="achievements" className="space-y-6">
               <div className="grid gap-6 lg:grid-cols-3">
                 <div className="lg:col-span-2">
@@ -353,6 +404,13 @@ export default function StudentDashboard() {
             <TabsContent value="leaderboard">
               <div className="max-w-2xl mx-auto">
                 <Leaderboard currentUserId={user.id} limit={20} />
+              </div>
+            </TabsContent>
+
+            {/* Profile Tab */}
+            <TabsContent value="profile" className="space-y-6">
+              <div className="max-w-2xl">
+                <StudentProfileEditor />
               </div>
             </TabsContent>
           </Tabs>
