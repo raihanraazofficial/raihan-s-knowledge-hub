@@ -536,7 +536,9 @@ export type Database = {
           duration_minutes: number | null
           id: string
           is_free: boolean | null
+          lesson_type: string
           order_index: number | null
+          parent_id: string | null
           quiz_passing_score: number | null
           quiz_time_limit_minutes: number | null
           title: string
@@ -551,7 +553,9 @@ export type Database = {
           duration_minutes?: number | null
           id?: string
           is_free?: boolean | null
+          lesson_type?: string
           order_index?: number | null
+          parent_id?: string | null
           quiz_passing_score?: number | null
           quiz_time_limit_minutes?: number | null
           title: string
@@ -566,7 +570,9 @@ export type Database = {
           duration_minutes?: number | null
           id?: string
           is_free?: boolean | null
+          lesson_type?: string
           order_index?: number | null
+          parent_id?: string | null
           quiz_passing_score?: number | null
           quiz_time_limit_minutes?: number | null
           title?: string
@@ -586,6 +592,13 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_lessons_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
             referencedColumns: ["id"]
           },
         ]

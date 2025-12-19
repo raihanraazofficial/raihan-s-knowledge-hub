@@ -82,6 +82,8 @@ interface Lesson {
   is_free: boolean | null;
   quiz_time_limit_minutes: number | null;
   quiz_passing_score: number | null;
+  parent_id: string | null;
+  lesson_type: 'section' | 'lesson' | 'quiz';
 }
 
 interface SortableLessonCardProps {
@@ -413,7 +415,11 @@ export default function CourseEditor() {
 
   useEffect(() => {
     if (courseLessons) {
-      setLessons(courseLessons);
+      setLessons(courseLessons.map(l => ({
+        ...l,
+        lesson_type: (l.lesson_type || 'lesson') as 'section' | 'lesson' | 'quiz',
+        parent_id: l.parent_id || null,
+      })));
     }
   }, [courseLessons]);
 
@@ -547,10 +553,10 @@ export default function CourseEditor() {
     }
   };
 
-  const addLesson = () => {
+  const addLesson = (type: 'section' | 'lesson' = 'lesson', parentId: string | null = null) => {
     const newLesson: Lesson = {
       id: `new-${Date.now()}`,
-      title: `Lesson ${lessons.length + 1}`,
+      title: type === 'section' ? `Section ${lessons.filter(l => l.lesson_type === 'section').length + 1}` : `Lesson ${lessons.length + 1}`,
       description: null,
       video_url: null,
       content: null,
@@ -559,6 +565,8 @@ export default function CourseEditor() {
       is_free: false,
       quiz_time_limit_minutes: null,
       quiz_passing_score: 70,
+      parent_id: parentId,
+      lesson_type: type,
     };
     setLessons([...lessons, newLesson]);
   };
@@ -925,14 +933,20 @@ export default function CourseEditor() {
             </TabsContent>
 
             <TabsContent value="lessons" className="space-y-6 mt-6">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center flex-wrap gap-2">
                 <p className="text-muted-foreground">
                   Add and organize lessons for this course
                 </p>
-                <Button type="button" onClick={addLesson}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Lesson
-                </Button>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" onClick={() => addLesson('section')}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Section
+                  </Button>
+                  <Button type="button" onClick={() => addLesson('lesson')}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Lesson
+                  </Button>
+                </div>
               </div>
 
               {lessons.length === 0 ? (

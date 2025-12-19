@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.notify-course-completion]
 verify_jwt = true
+
+[functions.generate-student-report]
+verify_jwt = true

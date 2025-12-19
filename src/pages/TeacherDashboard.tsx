@@ -49,6 +49,8 @@ import {
 } from '@/components/ui/select';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import { StudentReportButton } from '@/components/teacher/StudentReportButton';
+import { CohortAnalytics } from '@/components/teacher/CohortAnalytics';
 import {
   BookOpen,
   Users,
@@ -644,6 +646,10 @@ export default function TeacherDashboard() {
                 <MessageSquare className="h-4 w-4" />
                 <span className="hidden sm:inline">Discussions</span>
               </TabsTrigger>
+              <TabsTrigger value="cohorts" className="gap-2">
+                <TrendingUp className="h-4 w-4" />
+                <span className="hidden sm:inline">Cohorts</span>
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="courses" className="space-y-4">
@@ -747,6 +753,7 @@ export default function TeacherDashboard() {
                             <TableHead>Course</TableHead>
                             <TableHead>Progress</TableHead>
                             <TableHead>Status</TableHead>
+                            <TableHead>Report</TableHead>
                             <TableHead>Actions</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -774,6 +781,14 @@ export default function TeacherDashboard() {
                                   <Badge variant={enrollment.enrollment_status === 'completed' ? 'default' : enrollment.enrollment_status === 'suspended' ? 'destructive' : 'secondary'}>
                                     {enrollment.enrollment_status}
                                   </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  <StudentReportButton
+                                    studentId={enrollment.user_id}
+                                    courseId={enrollment.course_id}
+                                    studentName={enrollment.student_name || 'Student'}
+                                    courseName={enrollment.course_title || 'Course'}
+                                  />
                                 </TableCell>
                                 <TableCell>
                                   <div className="flex gap-1">
@@ -1057,6 +1072,10 @@ export default function TeacherDashboard() {
                   )}
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="cohorts">
+              <CohortAnalytics courseIds={courses?.map(c => c.id) || []} />
             </TabsContent>
           </Tabs>
         </div>

@@ -145,8 +145,31 @@ export default function LessonPlayer() {
       // Track achievement for lesson completion
       trackLessonComplete(lessonId);
       
-      // Check if course is completed
+      // Calculate new progress percentage
       const completedCount = Object.values(lessonProgress || {}).filter(Boolean).length + 1;
+      const totalLessons = lessons?.length || 1;
+      const newProgressPercent = Math.round((completedCount / totalLessons) * 100);
+      
+      // Send milestone notifications at 25%, 50%, 75%
+      if (course && [25, 50, 75].includes(newProgressPercent)) {
+        try {
+          await supabase.functions.invoke('notify-course-completion', {
+            body: {
+              userId: user?.id,
+              courseId: course.id,
+              notificationType: 'progress_milestone',
+              milestoneData: {
+                progressPercent: newProgressPercent,
+                lessonTitle: currentLesson?.title,
+              }
+            }
+          });
+        } catch (error) {
+          console.error('Failed to send milestone notification:', error);
+        }
+      }
+      
+      // Check if course is completed
       if (lessons && completedCount >= lessons.length) {
         // Generate certificate and track course completion
         await generateCertificate();
