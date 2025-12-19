@@ -16,7 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import {
   BookOpen,
   Users,
@@ -30,6 +31,7 @@ import {
 
 export default function TeacherDashboard() {
   const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
 
   // Check if user has teacher role
   const { data: hasRole, isLoading: roleLoading } = useQuery({
