@@ -6,13 +6,57 @@ import { ArrowRight, Download, Sparkles, Zap, Cpu, Lightbulb, Users, ExternalLin
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { AnimatedSection, useStaggeredAnimation } from '@/hooks/useScrollAnimation';
-import { TypingText } from '@/hooks/useTypingAnimation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import profilePhoto from '@/assets/profile-photo.jpg';
+
+const rotatingTexts = ['Raihan Raaz', 'Researcher', 'Innovator', 'Programmer'];
+
+function RotatingTypingText() {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [displayText, setDisplayText] = useState('');
+  const [isTyping, setIsTyping] = useState(true);
+
+  const currentText = rotatingTexts[currentIndex];
+
+  useEffect(() => {
+    let timeout: NodeJS.Timeout;
+
+    if (isTyping) {
+      if (displayText.length < currentText.length) {
+        timeout = setTimeout(() => {
+          setDisplayText(currentText.slice(0, displayText.length + 1));
+        }, 100);
+      } else {
+        // Finished typing, wait then start deleting
+        timeout = setTimeout(() => {
+          setIsTyping(false);
+        }, 2000);
+      }
+    } else {
+      if (displayText.length > 0) {
+        timeout = setTimeout(() => {
+          setDisplayText(displayText.slice(0, -1));
+        }, 50);
+      } else {
+        // Finished deleting, move to next text
+        setCurrentIndex((prev) => (prev + 1) % rotatingTexts.length);
+        setIsTyping(true);
+      }
+    }
+
+    return () => clearTimeout(timeout);
+  }, [displayText, isTyping, currentText]);
+
+  return (
+    <span className="text-amber-400 italic">
+      {displayText}
+      <span className="animate-pulse">|</span>
+    </span>
+  );
+}
 
 export default function Index() {
   const queryClient = useQueryClient();
-  const [showRaaz, setShowRaaz] = useState(false);
 
   // Fetch latest 5 publications with realtime
   const { data: publications = [] } = useQuery({
@@ -393,27 +437,7 @@ export default function Index() {
               <h1 className="text-5xl md:text-7xl font-bold mb-6 font-serif">
                 <span className="text-white animate-fade-in" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>Hi, I'm </span>
                 <br />
-                <span className="text-amber-400 italic">
-                  <TypingText 
-                    text="Raihan" 
-                    speed={150} 
-                    delay={800}
-                    showCursor={!showRaaz}
-                    onComplete={() => setShowRaaz(true)}
-                  />
-                </span>
-                <br />
-                <span className="text-amber-400 italic">
-                  {showRaaz && (
-                    <TypingText 
-                      text="Raaz" 
-                      speed={150} 
-                      delay={200}
-                      showCursor={true}
-                      cursorClassName="text-amber-400"
-                    />
-                  )}
-                </span>
+                <RotatingTypingText />
               </h1>
               
               <p className="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed max-w-xl animate-fade-in" style={{ animationDelay: '2.5s', animationFillMode: 'both' }}>
