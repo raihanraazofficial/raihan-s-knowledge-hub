@@ -30,7 +30,8 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Save, Eye, Link as LinkIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-
+import { RichTextEditor } from '@/components/admin/RichTextEditor';
+import { TagSelector } from '@/components/admin/TagSelector';
 
 const postSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200),
@@ -55,6 +56,7 @@ export default function PostEditor() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!id && id !== 'new';
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const form = useForm<PostFormData>({
     resolver: zodResolver(postSchema),
@@ -84,6 +86,20 @@ export default function PostEditor() {
         .single();
       if (error) throw error;
       return data;
+    },
+    enabled: isEditing,
+  });
+
+  const { data: postTags } = useQuery({
+    queryKey: ['admin-post-tags', id],
+    queryFn: async () => {
+      if (!isEditing) return [];
+      const { data, error } = await supabase
+        .from('blog_post_tags')
+        .select('tag_id')
+        .eq('post_id', id);
+      if (error) throw error;
+      return data.map((t) => t.tag_id);
     },
     enabled: isEditing,
   });
@@ -118,6 +134,12 @@ export default function PostEditor() {
     }
   }, [post, form]);
 
+  useEffect(() => {
+    if (postTags) {
+      setSelectedTags(postTags);
+    }
+  }, [postTags]);
+
   const saveMutation = useMutation({
     mutationFn: async (data: PostFormData) => {
       const postData = {
@@ -136,6 +158,8 @@ export default function PostEditor() {
         published_at: data.status === 'published' ? new Date().toISOString() : null,
       };
 
+      let postId = id;
+
       if (isEditing) {
         const { error } = await supabase
           .from('blog_posts')
@@ -143,10 +167,31 @@ export default function PostEditor() {
           .eq('id', id);
         if (error) throw error;
       } else {
-        const { error } = await supabase
+        const { data: newPost, error } = await supabase
           .from('blog_posts')
-          .insert([postData]);
+          .insert([postData])
+          .select('id')
+          .single();
         if (error) throw error;
+        postId = newPost.id;
+      }
+
+      // Update tags
+      if (postId) {
+        // Delete existing tags
+        await supabase.from('blog_post_tags').delete().eq('post_id', postId);
+
+        // Insert new tags
+        if (selectedTags.length > 0) {
+          const tagInserts = selectedTags.map((tagId) => ({
+            post_id: postId,
+            tag_id: tagId,
+          }));
+          const { error: tagError } = await supabase
+            .from('blog_post_tags')
+            .insert(tagInserts);
+          if (tagError) throw tagError;
+        }
       }
     },
     onSuccess: () => {
@@ -283,14 +328,12 @@ export default function PostEditor() {
                       <FormItem>
                         <FormLabel>Content</FormLabel>
                         <FormControl>
-                          <Textarea
-                            placeholder="Write your post content here... (Markdown supported)"
-                            rows={20}
-                            className="font-mono"
-                            {...field}
+                          <RichTextEditor
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Write your post content here..."
                           />
                         </FormControl>
-                        <FormDescription>Supports Markdown formatting</FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -393,6 +436,15 @@ export default function PostEditor() {
                       </FormItem>
                     )}
                   />
+
+                  <div className="space-y-2">
+                    <FormLabel>Tags</FormLabel>
+                    <TagSelector
+                      value={selectedTags}
+                      onChange={setSelectedTags}
+                    />
+                    <FormDescription>Select tags for this post</FormDescription>
+                  </div>
 
                   <FormField
                     control={form.control}
