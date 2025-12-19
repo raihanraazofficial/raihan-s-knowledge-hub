@@ -1466,6 +1466,30 @@ export type Database = {
         }
         Relationships: []
       }
+      verification_rate_limits: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          id: string
+          ip_address: string
+          window_start: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string | null
+          id?: string
+          ip_address: string
+          window_start?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string | null
+          id?: string
+          ip_address?: string
+          window_start?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       certificate_analytics: {
@@ -1595,6 +1619,7 @@ export type Database = {
       }
     }
     Functions: {
+      cleanup_old_rate_limits: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
