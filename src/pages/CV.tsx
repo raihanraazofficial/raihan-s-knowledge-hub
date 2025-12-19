@@ -1,21 +1,76 @@
 import { Layout } from '@/components/layout/Layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Download, GraduationCap, Briefcase, Award, BookOpen } from 'lucide-react';
+import { Download, GraduationCap, Briefcase, Award, BookOpen, Code, Wrench, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export default function CV() {
+  const education = [
+    {
+      degree: "Bachelor of Science in Electrical and Electronic Engineering",
+      institution: "University Name, Bangladesh",
+      period: "Expected Graduation: 2025",
+      description: "Focused on power systems, control systems, and applications of AI in electrical engineering.",
+      current: true,
+    },
+    {
+      degree: "Higher Secondary Certificate (HSC)",
+      institution: "College Name, Bangladesh",
+      period: "Year of Completion",
+      description: "Science group with focus on Physics, Chemistry, and Mathematics.",
+      current: false,
+    },
+  ];
+
+  const experience = [
+    {
+      title: "Research Assistant",
+      company: "Research Lab / Institution Name",
+      period: "2023 - Present",
+      responsibilities: [
+        "Conducted research on AI applications in power system optimization",
+        "Developed machine learning models for energy forecasting",
+        "Published research papers in peer-reviewed journals",
+      ],
+      current: true,
+    },
+    {
+      title: "Teaching Assistant",
+      company: "University Name",
+      period: "2022 - 2023",
+      responsibilities: [
+        "Assisted in conducting lab sessions for circuit analysis courses",
+        "Mentored junior students in project work",
+      ],
+      current: false,
+    },
+  ];
+
+  const skills = {
+    "Programming Languages": ["Python", "MATLAB", "C/C++", "JavaScript"],
+    "AI/ML Frameworks": ["TensorFlow", "PyTorch", "Scikit-learn", "Keras"],
+    "Engineering Tools": ["ETAP", "Simulink", "PSpice", "AutoCAD"],
+    "Other Skills": ["Research Writing", "Data Analysis", "LaTeX", "Git"],
+  };
+
+  const awards = [
+    { title: "Academic Excellence Award", organization: "University Name", year: "2023" },
+    { title: "Best Paper Award", organization: "Conference Name", year: "2023" },
+    { title: "Research Grant Recipient", organization: "Funding Organization", year: "2022" },
+  ];
+
   return (
     <Layout>
-      {/* Hero */}
-      <section className="hero-gradient text-primary-foreground py-16 md:py-24">
+      {/* Hero Section */}
+      <section className="py-20 md:py-28 bg-background">
         <div className="container">
           <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">Curriculum Vitae</h1>
-            <p className="text-xl opacity-90 mb-6">
+            <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
+            <h1 className="text-5xl md:text-6xl font-bold font-serif mb-6">Curriculum Vitae</h1>
+            <p className="text-xl text-muted-foreground mb-8">
               Academic and Professional Background
             </p>
-            <Button variant="secondary" size="lg">
+            <Button size="lg">
               <Download className="mr-2 h-5 w-5" />
               Download PDF
             </Button>
@@ -23,145 +78,154 @@ export default function CV() {
         </div>
       </section>
 
-      <div className="container py-16">
-        <div className="max-w-4xl mx-auto space-y-12">
+      <div className="container pb-20">
+        <div className="max-w-4xl mx-auto space-y-16">
+          
           {/* Education */}
           <section>
-            <div className="flex items-center gap-3 mb-6">
-              <GraduationCap className="h-8 w-8 text-primary" />
-              <h2 className="text-2xl font-bold">Education</h2>
+            <div className="flex items-center gap-4 mb-8">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <GraduationCap className="h-6 w-6 text-primary" />
+              </div>
+              <h2 className="text-3xl font-bold font-serif">Education</h2>
             </div>
-            <Card className="shadow-card">
-              <CardContent className="pt-6">
-                <div className="space-y-6">
-                  <div className="border-l-2 border-primary pl-4">
-                    <h3 className="font-semibold text-lg">Bachelor of Science in Electrical and Electronic Engineering</h3>
-                    <p className="text-primary font-medium">University Name, Bangladesh</p>
-                    <p className="text-muted-foreground text-sm">Expected Graduation: 2025</p>
-                    <p className="text-muted-foreground mt-2">
-                      Focused on power systems, control systems, and applications of AI in electrical engineering.
-                    </p>
-                  </div>
-                  <div className="border-l-2 border-muted pl-4">
-                    <h3 className="font-semibold text-lg">Higher Secondary Certificate (HSC)</h3>
-                    <p className="text-primary font-medium">College Name, Bangladesh</p>
-                    <p className="text-muted-foreground text-sm">Year of Completion</p>
-                    <p className="text-muted-foreground mt-2">
-                      Science group with focus on Physics, Chemistry, and Mathematics.
-                    </p>
+            
+            <div className="space-y-6">
+              {education.map((edu, index) => (
+                <div 
+                  key={index}
+                  className={`relative pl-8 pb-6 ${index !== education.length - 1 ? 'border-l-2' : ''} ${edu.current ? 'border-primary' : 'border-border'}`}
+                >
+                  {/* Timeline Dot */}
+                  <div className={`absolute -left-2.5 top-0 h-5 w-5 rounded-full border-4 ${edu.current ? 'bg-primary border-primary/20' : 'bg-muted border-border'}`} />
+                  
+                  <div className="p-6 rounded-2xl bg-muted/50 border border-border hover:border-primary/30 transition-colors">
+                    <div className="flex items-start justify-between gap-4 mb-2">
+                      <h3 className="font-semibold text-lg">{edu.degree}</h3>
+                      {edu.current && <Badge className="bg-green-500 text-white border-0">Current</Badge>}
+                    </div>
+                    <p className="text-primary font-medium mb-1">{edu.institution}</p>
+                    <p className="text-sm text-muted-foreground mb-3">{edu.period}</p>
+                    <p className="text-muted-foreground">{edu.description}</p>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              ))}
+            </div>
           </section>
 
           {/* Experience */}
           <section>
-            <div className="flex items-center gap-3 mb-6">
-              <Briefcase className="h-8 w-8 text-primary" />
-              <h2 className="text-2xl font-bold">Experience</h2>
+            <div className="flex items-center gap-4 mb-8">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <Briefcase className="h-6 w-6 text-primary" />
+              </div>
+              <h2 className="text-3xl font-bold font-serif">Experience</h2>
             </div>
-            <Card className="shadow-card">
-              <CardContent className="pt-6">
-                <div className="space-y-6">
-                  <div className="border-l-2 border-primary pl-4">
-                    <h3 className="font-semibold text-lg">Research Assistant</h3>
-                    <p className="text-primary font-medium">Research Lab / Institution Name</p>
-                    <p className="text-muted-foreground text-sm">2023 - Present</p>
-                    <ul className="text-muted-foreground mt-2 space-y-1 list-disc list-inside">
-                      <li>Conducted research on AI applications in power system optimization</li>
-                      <li>Developed machine learning models for energy forecasting</li>
-                      <li>Published research papers in peer-reviewed journals</li>
-                    </ul>
-                  </div>
-                  <div className="border-l-2 border-muted pl-4">
-                    <h3 className="font-semibold text-lg">Teaching Assistant</h3>
-                    <p className="text-primary font-medium">University Name</p>
-                    <p className="text-muted-foreground text-sm">2022 - 2023</p>
-                    <ul className="text-muted-foreground mt-2 space-y-1 list-disc list-inside">
-                      <li>Assisted in conducting lab sessions for circuit analysis courses</li>
-                      <li>Mentored junior students in project work</li>
+            
+            <div className="space-y-6">
+              {experience.map((exp, index) => (
+                <div 
+                  key={index}
+                  className={`relative pl-8 pb-6 ${index !== experience.length - 1 ? 'border-l-2' : ''} ${exp.current ? 'border-primary' : 'border-border'}`}
+                >
+                  <div className={`absolute -left-2.5 top-0 h-5 w-5 rounded-full border-4 ${exp.current ? 'bg-primary border-primary/20' : 'bg-muted border-border'}`} />
+                  
+                  <div className="p-6 rounded-2xl bg-muted/50 border border-border hover:border-primary/30 transition-colors">
+                    <div className="flex items-start justify-between gap-4 mb-2">
+                      <h3 className="font-semibold text-lg">{exp.title}</h3>
+                      {exp.current && <Badge className="bg-green-500 text-white border-0">Current</Badge>}
+                    </div>
+                    <p className="text-primary font-medium mb-1">{exp.company}</p>
+                    <p className="text-sm text-muted-foreground mb-4">{exp.period}</p>
+                    <ul className="space-y-2">
+                      {exp.responsibilities.map((item, i) => (
+                        <li key={i} className="flex items-start gap-3 text-muted-foreground">
+                          <div className="h-1.5 w-1.5 rounded-full bg-amber-500 mt-2 shrink-0" />
+                          {item}
+                        </li>
+                      ))}
                     </ul>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              ))}
+            </div>
           </section>
 
           {/* Skills */}
           <section>
-            <div className="flex items-center gap-3 mb-6">
-              <BookOpen className="h-8 w-8 text-primary" />
-              <h2 className="text-2xl font-bold">Technical Skills</h2>
+            <div className="flex items-center gap-4 mb-8">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <Code className="h-6 w-6 text-primary" />
+              </div>
+              <h2 className="text-3xl font-bold font-serif">Technical Skills</h2>
             </div>
-            <Card className="shadow-card">
-              <CardContent className="pt-6">
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div>
-                    <h4 className="font-semibold mb-3">Programming Languages</h4>
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary">Python</Badge>
-                      <Badge variant="secondary">MATLAB</Badge>
-                      <Badge variant="secondary">C/C++</Badge>
-                      <Badge variant="secondary">JavaScript</Badge>
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold mb-3">AI/ML Frameworks</h4>
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary">TensorFlow</Badge>
-                      <Badge variant="secondary">PyTorch</Badge>
-                      <Badge variant="secondary">Scikit-learn</Badge>
-                      <Badge variant="secondary">Keras</Badge>
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold mb-3">Engineering Tools</h4>
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary">ETAP</Badge>
-                      <Badge variant="secondary">Simulink</Badge>
-                      <Badge variant="secondary">PSpice</Badge>
-                      <Badge variant="secondary">AutoCAD</Badge>
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold mb-3">Other Skills</h4>
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary">Research Writing</Badge>
-                      <Badge variant="secondary">Data Analysis</Badge>
-                      <Badge variant="secondary">LaTeX</Badge>
-                      <Badge variant="secondary">Git</Badge>
-                    </div>
+            
+            <div className="grid md:grid-cols-2 gap-6">
+              {Object.entries(skills).map(([category, items]) => (
+                <div 
+                  key={category}
+                  className="p-6 rounded-2xl bg-muted/50 border border-border"
+                >
+                  <h4 className="font-semibold mb-4 flex items-center gap-2">
+                    <Wrench className="h-4 w-4 text-primary" />
+                    {category}
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {items.map((skill) => (
+                      <Badge 
+                        key={skill} 
+                        variant="secondary"
+                        className="hover:bg-primary hover:text-primary-foreground transition-colors"
+                      >
+                        {skill}
+                      </Badge>
+                    ))}
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              ))}
+            </div>
           </section>
 
           {/* Awards */}
           <section>
-            <div className="flex items-center gap-3 mb-6">
-              <Award className="h-8 w-8 text-primary" />
-              <h2 className="text-2xl font-bold">Awards & Achievements</h2>
+            <div className="flex items-center gap-4 mb-8">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <Award className="h-6 w-6 text-primary" />
+              </div>
+              <h2 className="text-3xl font-bold font-serif">Awards & Achievements</h2>
             </div>
-            <Card className="shadow-card">
-              <CardContent className="pt-6">
-                <ul className="space-y-4">
-                  <li className="border-l-2 border-primary pl-4">
-                    <h4 className="font-semibold">Academic Excellence Award</h4>
-                    <p className="text-muted-foreground text-sm">University Name, 2023</p>
-                  </li>
-                  <li className="border-l-2 border-primary pl-4">
-                    <h4 className="font-semibold">Best Paper Award</h4>
-                    <p className="text-muted-foreground text-sm">Conference Name, 2023</p>
-                  </li>
-                  <li className="border-l-2 border-primary pl-4">
-                    <h4 className="font-semibold">Research Grant Recipient</h4>
-                    <p className="text-muted-foreground text-sm">Funding Organization, 2022</p>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
+            
+            <div className="grid md:grid-cols-3 gap-4">
+              {awards.map((award, index) => (
+                <div 
+                  key={index}
+                  className="p-6 rounded-2xl bg-muted/50 border border-border hover:border-amber-500/50 transition-colors group"
+                >
+                  <Award className="h-8 w-8 text-amber-500 mb-3 group-hover:scale-110 transition-transform" />
+                  <h4 className="font-semibold mb-1">{award.title}</h4>
+                  <p className="text-sm text-muted-foreground">{award.organization}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{award.year}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* CTA */}
+          <section className="text-center pt-8">
+            <p className="text-muted-foreground mb-6">
+              Interested in collaborating or learning more about my work?
+            </p>
+            <div className="flex flex-wrap gap-4 justify-center">
+              <Button asChild size="lg">
+                <Link to="/publications">
+                  View Publications
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link to="/projects">View Projects</Link>
+              </Button>
+            </div>
           </section>
         </div>
       </div>
