@@ -1119,6 +1119,36 @@ export type Database = {
         }
         Relationships: []
       }
+      pending_2fa_auth: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          ip_address: string | null
+          token_hash: string
+          used: boolean | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          token_hash: string
+          used?: boolean | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          token_hash?: string
+          used?: boolean | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       points_history: {
         Row: {
           action_type: string
@@ -1523,24 +1553,30 @@ export type Database = {
       }
       verification_rate_limits: {
         Row: {
+          action_type: string | null
           attempts: number | null
           created_at: string | null
           id: string
           ip_address: string
+          user_id: string | null
           window_start: string | null
         }
         Insert: {
+          action_type?: string | null
           attempts?: number | null
           created_at?: string | null
           id?: string
           ip_address: string
+          user_id?: string | null
           window_start?: string | null
         }
         Update: {
+          action_type?: string | null
           attempts?: number | null
           created_at?: string | null
           id?: string
           ip_address?: string
+          user_id?: string | null
           window_start?: string | null
         }
         Relationships: []
@@ -1701,6 +1737,7 @@ export type Database = {
       }
     }
     Functions: {
+      cleanup_expired_2fa_tokens: { Args: never; Returns: undefined }
       cleanup_old_rate_limits: { Args: never; Returns: undefined }
       has_role: {
         Args: {

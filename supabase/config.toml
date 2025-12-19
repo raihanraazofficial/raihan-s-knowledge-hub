@@ -35,3 +35,9 @@ verify_jwt = true
 
 [functions.notify-co-instructor]
 verify_jwt = true
+
+[functions.create-pending-2fa-auth]
+verify_jwt = false
+
+[functions.complete-2fa-auth]
+verify_jwt = false
