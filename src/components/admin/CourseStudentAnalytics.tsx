@@ -35,7 +35,11 @@ import {
   TrendingUp,
   Eye,
   Mail,
+  Send,
+  Loader2,
 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 
 interface StudentAnalytics {
   enrollment_id: string;
@@ -73,6 +77,10 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
   const [selectedStudent, setSelectedStudent] = useState<StudentAnalytics | null>(null);
+  const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set());
+  const [showBulkEmailDialog, setShowBulkEmailDialog] = useState(false);
+  const [bulkEmailType, setBulkEmailType] = useState<string>('access_expiring');
+  const [isSendingBulkEmail, setIsSendingBulkEmail] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -179,6 +187,75 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
       console.error('Failed to send notification:', error);
       toast({ title: 'Failed to send notification', variant: 'destructive' });
     }
+  };
+
+  const toggleStudentSelection = (enrollmentId: string) => {
+    setSelectedStudents(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(enrollmentId)) {
+        newSet.delete(enrollmentId);
+      } else {
+        newSet.add(enrollmentId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleAllStudents = () => {
+    if (selectedStudents.size === filteredAnalytics?.length) {
+      setSelectedStudents(new Set());
+    } else {
+      setSelectedStudents(new Set(filteredAnalytics?.map(s => s.enrollment_id) || []));
+    }
+  };
+
+  const sendBulkEmail = async () => {
+    if (selectedStudents.size === 0) {
+      toast({ title: 'No students selected', variant: 'destructive' });
+      return;
+    }
+
+    setIsSendingBulkEmail(true);
+    const studentsToEmail = analytics?.filter(s => selectedStudents.has(s.enrollment_id) && s.student_email) || [];
+    
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const student of studentsToEmail) {
+      try {
+        const daysRemaining = student.access_expires_at 
+          ? Math.ceil((new Date(student.access_expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+          : 0;
+
+        await supabase.functions.invoke('send-notification', {
+          body: {
+            type: bulkEmailType,
+            to: student.student_email,
+            customerName: student.student_name || 'Student',
+            productName: student.course_title,
+            courseName: student.course_title,
+            paymentStatus: student.payment_status,
+            amountPaid: student.amount_paid,
+            totalAmount: student.total_amount || student.course_price,
+            expiresAt: student.access_expires_at,
+            daysRemaining: Math.max(0, daysRemaining),
+          },
+        });
+        successCount++;
+      } catch (error) {
+        console.error(`Failed to send email to ${student.student_email}:`, error);
+        errorCount++;
+      }
+    }
+
+    setIsSendingBulkEmail(false);
+    setShowBulkEmailDialog(false);
+    setSelectedStudents(new Set());
+    
+    toast({ 
+      title: 'Bulk emails sent', 
+      description: `${successCount} sent, ${errorCount} failed` 
+    });
   };
 
   const filteredAnalytics = analytics?.filter((item) => {
@@ -320,17 +397,36 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
             <SelectItem value="full">Full</SelectItem>
           </SelectContent>
         </Select>
+        
+        {/* Bulk Email Button */}
+        {selectedStudents.size > 0 && (
+          <Button onClick={() => setShowBulkEmailDialog(true)} className="ml-auto">
+            <Mail className="h-4 w-4 mr-2" />
+            Email {selectedStudents.size} Student{selectedStudents.size > 1 ? 's' : ''}
+          </Button>
+        )}
       </div>
 
       {/* Students Table */}
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Student Enrollments</CardTitle>
+          {filteredAnalytics && filteredAnalytics.length > 0 && (
+            <Button variant="outline" size="sm" onClick={toggleAllStudents}>
+              {selectedStudents.size === filteredAnalytics.length ? 'Deselect All' : 'Select All'}
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">
+                  <Checkbox
+                    checked={filteredAnalytics?.length ? selectedStudents.size === filteredAnalytics.length : false}
+                    onCheckedChange={toggleAllStudents}
+                  />
+                </TableHead>
                 <TableHead>Student</TableHead>
                 {!courseId && <TableHead>Course</TableHead>}
                 <TableHead>Progress</TableHead>
@@ -344,13 +440,19 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
             <TableBody>
               {filteredAnalytics?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={courseId ? 7 : 8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={courseId ? 8 : 9} className="text-center py-8 text-muted-foreground">
                     No students found
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredAnalytics?.map((student) => (
                   <TableRow key={student.enrollment_id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedStudents.has(student.enrollment_id)}
+                        onCheckedChange={() => toggleStudentSelection(student.enrollment_id)}
+                      />
+                    </TableCell>
                     <TableCell>
                       <div>
                         <p className="font-medium">{student.student_name || 'Unknown'}</p>
@@ -656,6 +758,64 @@ export function CourseStudentAnalytics({ courseId }: CourseStudentAnalyticsProps
               )}
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Email Dialog */}
+      <Dialog open={showBulkEmailDialog} onOpenChange={setShowBulkEmailDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Send Bulk Email</DialogTitle>
+            <DialogDescription>
+              Send notification emails to {selectedStudents.size} selected student{selectedStudents.size > 1 ? 's' : ''}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Email Type</label>
+              <Select value={bulkEmailType} onValueChange={setBulkEmailType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="access_expiring">Access Expiring Reminder</SelectItem>
+                  <SelectItem value="access_expired">Access Expired Notice</SelectItem>
+                  <SelectItem value="payment_updated">Payment Status Update</SelectItem>
+                  <SelectItem value="course_access">Course Access Granted</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="text-sm text-muted-foreground">
+              <p className="font-medium mb-2">Selected students:</p>
+              <div className="max-h-32 overflow-y-auto space-y-1 bg-muted rounded-md p-2">
+                {analytics?.filter(s => selectedStudents.has(s.enrollment_id)).map(s => (
+                  <p key={s.enrollment_id} className="text-xs">
+                    {s.student_name || 'Unknown'} - {s.student_email}
+                  </p>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2 justify-end pt-4">
+              <Button variant="outline" onClick={() => setShowBulkEmailDialog(false)}>
+                Cancel
+              </Button>
+              <Button onClick={sendBulkEmail} disabled={isSendingBulkEmail}>
+                {isSendingBulkEmail ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4 mr-2" />
+                    Send Emails
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
