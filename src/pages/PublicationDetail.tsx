@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, ExternalLink, FileText, Copy, Check, Users, BookOpen, Calendar } from 'lucide-react';
+import { ArrowLeft, ExternalLink, FileText, Copy, Check, Users, BookOpen, Calendar, Quote } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
@@ -188,9 +188,9 @@ export default function PublicationDetail() {
   if (loading) {
     return (
       <Layout>
-        <section className="hero-gradient text-primary-foreground py-16">
+        <section className="py-20 bg-background">
           <div className="container">
-            <Skeleton className="h-10 w-3/4 max-w-xl mx-auto bg-primary-foreground/20" />
+            <Skeleton className="h-10 w-3/4 max-w-xl mx-auto" />
           </div>
         </section>
       </Layout>
@@ -216,64 +216,68 @@ export default function PublicationDetail() {
   return (
     <Layout>
       {/* Hero */}
-      <section className="hero-gradient text-primary-foreground py-16 md:py-20">
+      <section className="py-16 md:py-24 bg-background">
         <div className="container">
           <div className="max-w-4xl mx-auto">
-            <Button asChild variant="ghost" size="sm" className="text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 mb-6">
+            <Button asChild variant="ghost" size="sm" className="mb-8">
               <Link to="/publications">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Publications
               </Link>
             </Button>
-            <Badge variant="secondary" className="mb-4">
+            
+            <Badge className="mb-4 bg-primary/10 text-primary border-primary/20">
               {typeLabels[publication.publication_type]}
             </Badge>
-            <h1 className="text-2xl md:text-4xl font-bold mb-4">{publication.title}</h1>
-            <div className="flex items-center gap-2 text-primary-foreground/90">
-              <Users className="h-5 w-5" />
-              <span>{publication.authors.join(', ')}</span>
+            
+            <h1 className="text-3xl md:text-4xl font-bold font-serif mb-6 leading-tight">
+              {publication.title}
+            </h1>
+            
+            {/* Authors */}
+            <div className="flex items-start gap-3 mb-8">
+              <Users className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
+              <p className="text-lg text-muted-foreground">
+                {publication.authors.join(', ')}
+              </p>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Meta Info */}
-      <section className="py-6 border-b border-border bg-muted/30">
-        <div className="container">
-          <div className="max-w-4xl mx-auto flex flex-wrap gap-6 items-center text-sm">
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-primary" />
-              <span className="font-medium">
-                {publication.journal_name || publication.conference_name}
-              </span>
+            
+            {/* Meta Info */}
+            <div className="flex flex-wrap gap-4 items-center text-sm text-muted-foreground mb-8">
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-4 w-4" />
+                <span className="font-medium">
+                  {publication.journal_name || publication.conference_name}
+                </span>
+              </div>
+              {publication.volume && (
+                <span>Vol. {publication.volume}{publication.issue && `(${publication.issue})`}</span>
+              )}
+              {publication.pages && (
+                <span>pp. {publication.pages}</span>
+              )}
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                <span>
+                  {publication.month && `${monthNames[publication.month - 1]} `}{publication.year}
+                </span>
+              </div>
             </div>
-            {publication.volume && (
-              <span className="text-muted-foreground">
-                Vol. {publication.volume}{publication.issue && `(${publication.issue})`}
-              </span>
-            )}
-            {publication.pages && (
-              <span className="text-muted-foreground">pp. {publication.pages}</span>
-            )}
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-primary" />
-              <span>
-                {publication.month && `${monthNames[publication.month - 1]} `}{publication.year}
-              </span>
-            </div>
-            <div className="flex gap-2 ml-auto">
+            
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-3">
               {publication.doi && (
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" className="gap-2">
                   <a href={`https://doi.org/${publication.doi}`} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                    DOI
+                    <ExternalLink className="h-4 w-4" />
+                    View on DOI
                   </a>
                 </Button>
               )}
               {publication.pdf_url && (
-                <Button asChild size="sm">
+                <Button asChild className="gap-2">
                   <a href={publication.pdf_url} target="_blank" rel="noopener noreferrer">
-                    <FileText className="mr-2 h-4 w-4" />
+                    <FileText className="h-4 w-4" />
                     Download PDF
                   </a>
                 </Button>
@@ -284,25 +288,32 @@ export default function PublicationDetail() {
       </section>
 
       {/* Content */}
-      <section className="py-12">
+      <section className="py-12 bg-muted/30">
         <div className="container">
-          <div className="max-w-4xl mx-auto grid md:grid-cols-3 gap-8">
+          <div className="max-w-4xl mx-auto grid lg:grid-cols-3 gap-8">
             {/* Main Content */}
-            <div className="md:col-span-2 space-y-8">
+            <div className="lg:col-span-2 space-y-8">
               {/* Abstract */}
-              <div>
-                <h2 className="text-xl font-bold mb-4">Abstract</h2>
-                <p className="text-muted-foreground leading-relaxed">{publication.abstract}</p>
-              </div>
+              <Card className="border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Quote className="h-5 w-5 text-primary" />
+                    Abstract
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-muted-foreground leading-relaxed">{publication.abstract}</p>
+                </CardContent>
+              </Card>
 
               {/* Citations */}
-              <Card className="shadow-card">
+              <Card className="border-border">
                 <CardHeader>
                   <CardTitle>Cite This Paper</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Tabs defaultValue="apa" className="w-full">
-                    <TabsList className="grid grid-cols-4 w-full">
+                    <TabsList className="grid grid-cols-4 w-full mb-4">
                       <TabsTrigger value="apa">APA</TabsTrigger>
                       <TabsTrigger value="mla">MLA</TabsTrigger>
                       <TabsTrigger value="ieee">IEEE</TabsTrigger>
@@ -318,7 +329,7 @@ export default function PublicationDetail() {
                       return (
                         <TabsContent key={format} value={format}>
                           <div className="relative">
-                            <pre className={`p-4 bg-muted rounded-md text-sm overflow-x-auto ${format === 'bibtex' ? 'whitespace-pre' : 'whitespace-pre-wrap'}`}>
+                            <pre className={`p-4 bg-muted rounded-lg text-sm overflow-x-auto ${format === 'bibtex' ? 'whitespace-pre' : 'whitespace-pre-wrap'}`}>
                               {citation}
                             </pre>
                             <Button
@@ -328,7 +339,7 @@ export default function PublicationDetail() {
                               onClick={() => copyToClipboard(citation, format.toUpperCase())}
                             >
                               {copiedFormat === format.toUpperCase() ? (
-                                <Check className="h-4 w-4" />
+                                <Check className="h-4 w-4 text-green-500" />
                               ) : (
                                 <Copy className="h-4 w-4" />
                               )}
@@ -344,38 +355,37 @@ export default function PublicationDetail() {
 
             {/* Sidebar */}
             <div className="space-y-6">
-              {/* Keywords */}
-              <Card className="shadow-card">
-                <CardHeader>
-                  <CardTitle className="text-base">Keywords</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex flex-wrap gap-2">
-                    {publication.keywords?.map(keyword => (
-                      <Badge key={keyword} variant="secondary">{keyword}</Badge>
-                    ))}
+              {/* Metrics */}
+              <Card className="border-border">
+                <CardContent className="pt-6">
+                  <div className="text-center">
+                    <div className="text-4xl font-bold text-primary font-serif">{publication.citation_count}</div>
+                    <div className="text-sm text-muted-foreground mt-1">Citations</div>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Metrics */}
-              <Card className="shadow-card">
-                <CardHeader>
-                  <CardTitle className="text-base">Metrics</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-center">
-                    <div className="text-3xl font-bold text-primary">{publication.citation_count}</div>
-                    <div className="text-sm text-muted-foreground">Citations</div>
-                  </div>
-                </CardContent>
-              </Card>
+              {/* Keywords */}
+              {publication.keywords?.length > 0 && (
+                <Card className="border-border">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">Keywords</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-wrap gap-2">
+                      {publication.keywords.map(keyword => (
+                        <Badge key={keyword} variant="secondary">{keyword}</Badge>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               {/* DOI Card */}
               {publication.doi && (
-                <Card className="shadow-card">
-                  <CardHeader>
-                    <CardTitle className="text-base">DOI</CardTitle>
+                <Card className="border-border">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">DOI</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <a 
