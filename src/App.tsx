@@ -22,6 +22,7 @@ import Checkout from "./pages/Checkout";
 import StudentDashboard from "./pages/StudentDashboard";
 import LessonPlayer from "./pages/LessonPlayer";
 import Certificate from "./pages/Certificate";
+import VerifyCertificate from "./pages/VerifyCertificate";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -66,6 +67,7 @@ const App = () => (
             <Route path="/dashboard" element={<StudentDashboard />} />
             <Route path="/learn/:slug" element={<LessonPlayer />} />
             <Route path="/certificate/:certificateNumber" element={<Certificate />} />
+            <Route path="/verify-certificate" element={<VerifyCertificate />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />

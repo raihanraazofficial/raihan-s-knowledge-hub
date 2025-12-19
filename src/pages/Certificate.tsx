@@ -173,15 +173,16 @@ export default function Certificate() {
                   <Share2 className="h-4 w-4" />
                   Share Certificate
                 </Button>
-                <Button variant="outline" className="gap-2" asChild>
-                  <a
-                    href={`/api/certificate/${certificate.certificate_number}/pdf`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Download className="h-4 w-4" />
-                    Download PDF
-                  </a>
+                <Button 
+                  variant="outline" 
+                  className="gap-2" 
+                  onClick={() => {
+                    const pdfUrl = `https://fwtmnqbugpqgbpetmgyg.supabase.co/functions/v1/generate-certificate-pdf?certificate_number=${certificate.certificate_number}`;
+                    window.open(pdfUrl, '_blank');
+                  }}
+                >
+                  <Download className="h-4 w-4" />
+                  Download PDF
                 </Button>
               </div>
             </CardContent>
@@ -195,9 +196,11 @@ export default function Certificate() {
                 <div>
                   <h3 className="font-semibold mb-2">Verification</h3>
                   <p className="text-sm text-muted-foreground">
-                    This certificate can be verified by visiting this URL or searching for the
-                    certificate ID <span className="font-mono">{certificate.certificate_number}</span> on our
-                    verification page.
+                    This certificate can be verified by visiting{' '}
+                    <Link to={`/verify-certificate?id=${certificate.certificate_number}`} className="text-primary underline">
+                      our verification page
+                    </Link>{' '}
+                    or searching for the certificate ID <span className="font-mono">{certificate.certificate_number}</span>.
                   </p>
                 </div>
               </div>
