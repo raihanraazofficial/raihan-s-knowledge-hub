@@ -48,6 +48,7 @@ interface Order {
   status: string | null;
   notes: string | null;
   created_at: string | null;
+  user_id: string | null;
 }
 
 export default function AdminOrders() {
@@ -86,6 +87,55 @@ export default function AdminOrders() {
         .eq('id', orderId);
       
       if (error) throw error;
+
+      // Get the order details for notification
+      const order = orders?.find(o => o.id === orderId);
+      if (order?.customer_email) {
+        // Send email notification
+        try {
+          await supabase.functions.invoke('send-notification', {
+            body: {
+              type: status === 'verified' ? 'payment_verified' : 'payment_rejected',
+              to: order.customer_email,
+              customerName: order.customer_name || 'Customer',
+              productName: order.product_type,
+              orderNumber: order.order_number,
+            },
+          });
+
+          // If verified and it's a course, create enrollment
+          if (status === 'verified' && order.product_type === 'course' && order.user_id) {
+            const { error: enrollError } = await supabase
+              .from('enrollments')
+              .upsert({
+                user_id: order.user_id,
+                course_id: order.product_id,
+                status: 'active',
+              }, { onConflict: 'user_id,course_id' });
+            
+            if (!enrollError) {
+              // Send course access notification
+              const { data: courseData } = await supabase
+                .from('courses')
+                .select('title')
+                .eq('id', order.product_id)
+                .single();
+
+              await supabase.functions.invoke('send-notification', {
+                body: {
+                  type: 'course_access',
+                  to: order.customer_email,
+                  customerName: order.customer_name || 'Customer',
+                  productName: order.product_type,
+                  courseName: courseData?.title,
+                },
+              });
+            }
+          }
+        } catch (emailError) {
+          console.error('Failed to send notification:', emailError);
+        }
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });

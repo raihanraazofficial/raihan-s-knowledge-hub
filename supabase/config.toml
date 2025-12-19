@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.verify-2fa-login]
 verify_jwt = false
+
+[functions.send-notification]
+verify_jwt = false
