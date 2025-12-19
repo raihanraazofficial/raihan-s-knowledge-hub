@@ -1,7 +1,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings } from 'lucide-react';
+import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -115,6 +115,12 @@ export function Header() {
                   <Link to="/dashboard" className="flex items-center">
                     <BookOpen className="h-4 w-4 mr-2" />
                     My Learning
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/customer" className="flex items-center">
+                    <ShoppingBag className="h-4 w-4 mr-2" />
+                    My Purchases
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

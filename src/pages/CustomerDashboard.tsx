@@ -1,0 +1,298 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Layout } from '@/components/layout/Layout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Link, Navigate } from 'react-router-dom';
+import {
+  Package,
+  Download,
+  ShoppingBag,
+  Clock,
+  CheckCircle,
+  FileText,
+  Receipt,
+  User,
+} from 'lucide-react';
+import { format } from 'date-fns';
+import { StudentProfileEditor } from '@/components/student/StudentProfileEditor';
+
+interface Order {
+  id: string;
+  order_number: string;
+  amount: number;
+  status: string;
+  product_type: string;
+  product_id: string;
+  created_at: string;
+  digital_resources?: {
+    title: string;
+    slug: string;
+    resource_type: string;
+  };
+}
+
+export default function CustomerDashboard() {
+  const { user, loading: authLoading } = useAuth();
+
+  const { data: orders, isLoading } = useQuery({
+    queryKey: ['customer-orders', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      
+      const { data, error } = await supabase
+        .from('orders')
+        .select(`
+          id,
+          order_number,
+          amount,
+          status,
+          product_type,
+          product_id,
+          created_at
+        `)
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Enrich with product details
+      const enrichedOrders = await Promise.all(
+        (data || []).map(async (order) => {
+          if (order.product_type === 'digital') {
+            const { data: product } = await supabase
+              .from('digital_resources')
+              .select('title, slug, resource_type')
+              .eq('id', order.product_id)
+              .single();
+            return { ...order, digital_resources: product };
+          }
+          return order;
+        })
+      );
+
+      return enrichedOrders as Order[];
+    },
+    enabled: !!user,
+  });
+
+  if (authLoading) {
+    return (
+      <Layout>
+        <div className="container py-12">
+          <Skeleton className="h-8 w-48 mb-8" />
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-40" />
+            ))}
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  const completedOrders = orders?.filter(o => o.status === 'verified') || [];
+  const pendingOrders = orders?.filter(o => o.status === 'pending') || [];
+  const digitalPurchases = completedOrders.filter(o => o.product_type === 'digital');
+
+  return (
+    <Layout>
+      <section className="py-12 bg-gradient-to-b from-background to-muted/20 min-h-screen">
+        <div className="container">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-2">My Purchases</h1>
+            <p className="text-muted-foreground">View your orders and download digital products</p>
+          </div>
+
+          {/* Stats Cards */}
+          <div className="grid gap-4 md:grid-cols-4 mb-8">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-full bg-primary/10">
+                    <ShoppingBag className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{orders?.length || 0}</p>
+                    <p className="text-sm text-muted-foreground">Total Orders</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-full bg-emerald-500/10">
+                    <CheckCircle className="h-6 w-6 text-emerald-500" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{completedOrders.length}</p>
+                    <p className="text-sm text-muted-foreground">Completed</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-full bg-amber-500/10">
+                    <Clock className="h-6 w-6 text-amber-500" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{pendingOrders.length}</p>
+                    <p className="text-sm text-muted-foreground">Pending</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-full bg-purple-500/10">
+                    <Package className="h-6 w-6 text-purple-500" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{digitalPurchases.length}</p>
+                    <p className="text-sm text-muted-foreground">Digital Products</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Tabs defaultValue="purchases" className="space-y-6">
+            <TabsList>
+              <TabsTrigger value="purchases" className="gap-2">
+                <Package className="h-4 w-4" />
+                My Purchases
+              </TabsTrigger>
+              <TabsTrigger value="orders" className="gap-2">
+                <Receipt className="h-4 w-4" />
+                Order History
+              </TabsTrigger>
+              <TabsTrigger value="profile" className="gap-2">
+                <User className="h-4 w-4" />
+                Profile
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="purchases" className="space-y-6">
+              <h2 className="text-xl font-semibold">Digital Products</h2>
+              
+              {digitalPurchases.length > 0 ? (
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {digitalPurchases.map((order) => (
+                    <Card key={order.id} className="overflow-hidden">
+                      <CardContent className="pt-6">
+                        <div className="flex items-start gap-4">
+                          <div className="p-3 rounded-full bg-gradient-to-br from-primary to-primary/60">
+                            <FileText className="h-6 w-6 text-primary-foreground" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold">
+                              {order.digital_resources?.title || 'Digital Product'}
+                            </h3>
+                            <Badge variant="secondary" className="mt-1">
+                              {order.digital_resources?.resource_type || 'Digital'}
+                            </Badge>
+                            <p className="text-sm text-muted-foreground mt-2">
+                              Purchased: {format(new Date(order.created_at), 'MMM d, yyyy')}
+                            </p>
+                            <Button size="sm" className="mt-3 w-full">
+                              <Download className="h-4 w-4 mr-2" />
+                              Download
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">No purchases yet</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Browse our digital products to get started
+                    </p>
+                    <Button asChild>
+                      <Link to="/products">Browse Products</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="orders" className="space-y-6">
+              <h2 className="text-xl font-semibold">Order History</h2>
+              
+              {isLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-20" />
+                  ))}
+                </div>
+              ) : orders && orders.length > 0 ? (
+                <div className="space-y-4">
+                  {orders.map((order) => (
+                    <Card key={order.id}>
+                      <CardContent className="py-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <div className="p-2 rounded-full bg-muted">
+                              {order.product_type === 'digital' ? (
+                                <Package className="h-5 w-5 text-muted-foreground" />
+                              ) : (
+                                <FileText className="h-5 w-5 text-muted-foreground" />
+                              )}
+                            </div>
+                            <div>
+                              <p className="font-medium">Order #{order.order_number}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {format(new Date(order.created_at), 'MMM d, yyyy h:mm a')}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">৳{order.amount.toLocaleString()}</p>
+                            <Badge 
+                              variant={order.status === 'verified' ? 'default' : 'secondary'}
+                              className={order.status === 'verified' ? 'bg-emerald-500' : ''}
+                            >
+                              {order.status === 'verified' ? 'Completed' : 'Pending'}
+                            </Badge>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <Receipt className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">No orders yet</h3>
+                    <p className="text-muted-foreground">Your order history will appear here</p>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="profile">
+              <StudentProfileEditor />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </section>
+    </Layout>
+  );
+}

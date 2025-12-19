@@ -473,6 +473,7 @@ export type Database = {
       coupons: {
         Row: {
           applicable_courses: string[] | null
+          applicable_products: string[] | null
           code: string
           created_at: string | null
           description: string | null
@@ -482,6 +483,7 @@ export type Database = {
           is_active: boolean | null
           max_uses: number | null
           min_purchase: number | null
+          product_type: string | null
           updated_at: string | null
           used_count: number | null
           valid_from: string | null
@@ -489,6 +491,7 @@ export type Database = {
         }
         Insert: {
           applicable_courses?: string[] | null
+          applicable_products?: string[] | null
           code: string
           created_at?: string | null
           description?: string | null
@@ -498,6 +501,7 @@ export type Database = {
           is_active?: boolean | null
           max_uses?: number | null
           min_purchase?: number | null
+          product_type?: string | null
           updated_at?: string | null
           used_count?: number | null
           valid_from?: string | null
@@ -505,6 +509,7 @@ export type Database = {
         }
         Update: {
           applicable_courses?: string[] | null
+          applicable_products?: string[] | null
           code?: string
           created_at?: string | null
           description?: string | null
@@ -514,6 +519,7 @@ export type Database = {
           is_active?: boolean | null
           max_uses?: number | null
           min_purchase?: number | null
+          product_type?: string | null
           updated_at?: string | null
           used_count?: number | null
           valid_from?: string | null
@@ -648,6 +654,7 @@ export type Database = {
           rating: number | null
           slug: string
           students_count: number | null
+          teacher_id: string | null
           title: string
           updated_at: string | null
         }
@@ -666,6 +673,7 @@ export type Database = {
           rating?: number | null
           slug: string
           students_count?: number | null
+          teacher_id?: string | null
           title: string
           updated_at?: string | null
         }
@@ -684,6 +692,7 @@ export type Database = {
           rating?: number | null
           slug?: string
           students_count?: number | null
+          teacher_id?: string | null
           title?: string
           updated_at?: string | null
         }
