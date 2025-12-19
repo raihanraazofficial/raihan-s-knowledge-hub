@@ -388,10 +388,10 @@ export default function CourseDetail() {
             {/* Lesson List */}
             <div className="lg:col-span-1">
               <Card className="bg-slate-800/50 border-slate-700">
-                <CardHeader>
+                <CardHeader className="border-b border-slate-700">
                   <CardTitle className="text-white flex items-center gap-2">
                     <BookOpen className="h-5 w-5 text-amber-400" />
-                    Course Curriculum
+                    কোর্স কন্টেন্ট
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
@@ -400,7 +400,7 @@ export default function CourseDetail() {
                       No lessons available yet
                     </div>
                   ) : (
-                    <Accordion type="multiple" defaultValue={lessons.filter(l => l.lesson_type === 'section').map(s => s.id)} className="w-full">
+                    <Accordion type="multiple" className="w-full">
                       {(() => {
                         // Group lessons by sections
                         const sections = lessons.filter(l => l.lesson_type === 'section' && !l.parent_id);
@@ -415,43 +415,42 @@ export default function CourseDetail() {
                           const isActive = activeLesson === lesson.id;
 
                           return (
-                            <button
+                            <div
                               key={lesson.id}
-                              onClick={() => handleLessonClick(lesson)}
-                              className={`w-full p-4 text-left flex items-center gap-3 transition-colors ${
+                              onClick={() => canAccess && handleLessonClick(lesson)}
+                              className={`flex items-center justify-between px-6 py-4 border-b border-slate-700/50 last:border-b-0 cursor-pointer transition-colors ${
                                 isActive 
-                                  ? 'bg-amber-500/10 border-l-2 border-amber-500' 
-                                  : 'hover:bg-slate-700/50'
-                              } ${!canAccess ? 'opacity-60' : ''}`}
-                            >
-                              <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                isCompleted 
-                                  ? 'bg-emerald-500/20 text-emerald-400' 
+                                  ? 'bg-amber-500/10' 
                                   : canAccess 
-                                    ? 'bg-slate-700 text-slate-400' 
-                                    : 'bg-slate-700 text-slate-500'
-                              }`}>
+                                    ? 'hover:bg-slate-700/30' 
+                                    : 'opacity-70'
+                              }`}
+                            >
+                              <div className="flex items-center gap-4 flex-1 min-w-0">
+                                {/* Thumbnail placeholder */}
+                                <div className="w-12 h-12 rounded bg-slate-700 flex-shrink-0 flex items-center justify-center">
+                                  {canAccess ? (
+                                    <PlayCircle className="h-5 w-5 text-slate-400" />
+                                  ) : (
+                                    <Lock className="h-4 w-4 text-slate-500" />
+                                  )}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
+                                    টপিক {index}. {lesson.title} - {lesson.duration_minutes || 0} মিনিট
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-3 flex-shrink-0">
                                 {isCompleted ? (
-                                  <CheckCircle className="h-4 w-4" />
+                                  <CheckCircle className="h-5 w-5 text-emerald-400" />
                                 ) : canAccess ? (
-                                  <PlayCircle className="h-4 w-4" />
+                                  <PlayCircle className="h-5 w-5 text-slate-400" />
                                 ) : (
-                                  <Lock className="h-4 w-4" />
+                                  <Lock className="h-5 w-5 text-slate-500" />
                                 )}
                               </div>
-                              <div className="flex-1 min-w-0">
-                                <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-white'}`}>
-                                  {index}. {lesson.title}
-                                </p>
-                                <p className="text-xs text-slate-500 flex items-center gap-2">
-                                  <Clock className="h-3 w-3" />
-                                  {lesson.duration_minutes || 0} min
-                                  {lesson.is_free && !isEnrolled && (
-                                    <Badge variant="secondary" className="text-xs">Free</Badge>
-                                  )}
-                                </p>
-                              </div>
-                            </button>
+                            </div>
                           );
                         };
 
@@ -460,38 +459,66 @@ export default function CourseDetail() {
                             {/* Render sections with their sub-lessons */}
                             {sections.map((section) => {
                               const subLessons = getSubLessons(section.id);
+                              const sectionHasFreeLessons = subLessons.some(l => l.is_free);
+                              
                               return (
                                 <AccordionItem key={section.id} value={section.id} className="border-slate-700">
-                                  <AccordionTrigger className="px-4 py-3 hover:bg-slate-700/50 text-white font-semibold">
-                                    <div className="flex items-center gap-2">
-                                      <BookOpen className="h-4 w-4 text-amber-400" />
-                                      {section.title}
-                                      <Badge variant="outline" className="ml-2 text-xs">
-                                        {subLessons.length} lessons
-                                      </Badge>
+                                  <AccordionTrigger className="px-6 py-4 hover:bg-slate-700/30 text-slate-200 font-semibold hover:no-underline">
+                                    <div className="flex items-center gap-3 flex-1">
+                                      <span className="text-left">{section.title}</span>
+                                      {!isEnrolled && !sectionHasFreeLessons && (
+                                        <Lock className="h-4 w-4 text-slate-500" />
+                                      )}
                                     </div>
                                   </AccordionTrigger>
-                                  <AccordionContent className="p-0">
-                                    <div className="divide-y divide-slate-700/50">
-                                      {subLessons.map((lesson) => {
-                                        globalIndex++;
-                                        return renderLesson(lesson, globalIndex);
-                                      })}
-                                    </div>
+                                  <AccordionContent className="p-0 bg-slate-800/30">
+                                    {subLessons.map((lesson) => {
+                                      globalIndex++;
+                                      return renderLesson(lesson, globalIndex);
+                                    })}
                                   </AccordionContent>
                                 </AccordionItem>
                               );
                             })}
                             
-                            {/* Render standalone lessons (no parent) */}
-                            {standaloneLessons.length > 0 && (
-                              <div className="divide-y divide-slate-700">
-                                {standaloneLessons.map((lesson) => {
-                                  globalIndex++;
-                                  return renderLesson(lesson, globalIndex);
-                                })}
-                              </div>
-                            )}
+                            {/* Render standalone lessons (no parent) as accordion items */}
+                            {standaloneLessons.length > 0 && standaloneLessons.map((lesson) => {
+                              globalIndex++;
+                              const isCompleted = progressData.some(p => p.lesson_id === lesson.id && p.completed);
+                              const canAccess = lesson.is_free || isEnrolled;
+                              const isActive = activeLesson === lesson.id;
+                              
+                              return (
+                                <AccordionItem key={lesson.id} value={lesson.id} className="border-slate-700">
+                                  <div
+                                    onClick={() => canAccess && handleLessonClick(lesson)}
+                                    className={`flex items-center justify-between px-6 py-4 cursor-pointer transition-colors ${
+                                      isActive 
+                                        ? 'bg-amber-500/10' 
+                                        : canAccess 
+                                          ? 'hover:bg-slate-700/30' 
+                                          : 'opacity-70'
+                                    }`}
+                                  >
+                                    <p className={`font-medium ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
+                                      টপিক {globalIndex}. {lesson.title} - {lesson.duration_minutes || 0} মিনিট
+                                    </p>
+                                    <div className="flex items-center gap-3">
+                                      {lesson.is_free && !isEnrolled && (
+                                        <Badge variant="secondary" className="text-xs">Free</Badge>
+                                      )}
+                                      {isCompleted ? (
+                                        <CheckCircle className="h-5 w-5 text-emerald-400" />
+                                      ) : canAccess ? (
+                                        <PlayCircle className="h-5 w-5 text-slate-400" />
+                                      ) : (
+                                        <Lock className="h-5 w-5 text-slate-500" />
+                                      )}
+                                    </div>
+                                  </div>
+                                </AccordionItem>
+                              );
+                            })}
                           </>
                         );
                       })()}
