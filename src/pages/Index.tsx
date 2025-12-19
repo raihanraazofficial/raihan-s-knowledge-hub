@@ -3,13 +3,18 @@ import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowRight, Download, Sparkles, Zap, Cpu, Lightbulb, Users, ExternalLink, Github, Calendar, Clock, Star, ShoppingCart, FileText, Send } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { AnimatedSection, useStaggeredAnimation } from '@/hooks/useScrollAnimation';
+import { TypingText } from '@/hooks/useTypingAnimation';
+import { useEffect, useState } from 'react';
 import profilePhoto from '@/assets/profile-photo.jpg';
 
 export default function Index() {
-  // Fetch latest 5 publications
+  const queryClient = useQueryClient();
+  const [showRaaz, setShowRaaz] = useState(false);
+
+  // Fetch latest 5 publications with realtime
   const { data: publications = [] } = useQuery({
     queryKey: ['latest-publications'],
     queryFn: async () => {
@@ -24,6 +29,98 @@ export default function Index() {
     },
   });
 
+  // Fetch featured projects with realtime
+  const { data: projects = [] } = useQuery({
+    queryKey: ['featured-projects'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('is_featured', true)
+        .order('created_at', { ascending: false })
+        .limit(3);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Fetch latest blog posts with realtime
+  const { data: blogPosts = [] } = useQuery({
+    queryKey: ['latest-blog-posts'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('blog_posts')
+        .select('*, blog_categories(name)')
+        .eq('status', 'published')
+        .order('published_at', { ascending: false })
+        .limit(3);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Fetch featured courses with realtime
+  const { data: courses = [] } = useQuery({
+    queryKey: ['featured-courses'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('courses')
+        .select('*')
+        .eq('is_featured', true)
+        .order('created_at', { ascending: false })
+        .limit(3);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Fetch featured digital resources with realtime
+  const { data: resources = [] } = useQuery({
+    queryKey: ['featured-resources'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('digital_resources')
+        .select('*')
+        .eq('is_featured', true)
+        .order('created_at', { ascending: false })
+        .limit(3);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Setup realtime subscriptions
+  useEffect(() => {
+    const channels = [
+      supabase.channel('publications-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'publications' }, () => {
+          queryClient.invalidateQueries({ queryKey: ['latest-publications'] });
+        }),
+      supabase.channel('projects-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => {
+          queryClient.invalidateQueries({ queryKey: ['featured-projects'] });
+        }),
+      supabase.channel('blog-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'blog_posts' }, () => {
+          queryClient.invalidateQueries({ queryKey: ['latest-blog-posts'] });
+        }),
+      supabase.channel('courses-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, () => {
+          queryClient.invalidateQueries({ queryKey: ['featured-courses'] });
+        }),
+      supabase.channel('resources-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'digital_resources' }, () => {
+          queryClient.invalidateQueries({ queryKey: ['featured-resources'] });
+        }),
+    ];
+
+    channels.forEach(channel => channel.subscribe());
+
+    return () => {
+      channels.forEach(channel => supabase.removeChannel(channel));
+    };
+  }, [queryClient]);
+
   const researchAreas = [
     { icon: Zap, title: 'Power Systems', desc: 'Research in smart grids, renewable energy integration, and power system optimization.' },
     { icon: Cpu, title: 'AI & Machine Learning', desc: 'Applying deep learning and ML techniques to solve complex engineering problems.' },
@@ -31,135 +128,160 @@ export default function Index() {
     { icon: Users, title: 'Education', desc: 'Empowering students through courses, mentorship, and knowledge sharing.' },
   ];
 
-  const featuredProjects = [
+  // Fallback data for empty states
+  const fallbackProjects = [
     {
+      id: '1',
       title: 'Smart Grid Optimization System',
       description: 'AI-powered system for optimizing power distribution in smart grids...',
-      image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=800&h=600&fit=crop',
+      featured_image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=800&h=600&fit=crop',
       tags: ['Python', 'TensorFlow', 'Power Systems'],
       slug: 'smart-grid-optimization',
-      featured: true,
+      is_featured: true,
     },
     {
+      id: '2',
       title: 'Renewable Energy Forecasting',
       description: 'Machine learning model for predicting solar and wind energy...',
-      image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&h=600&fit=crop',
+      featured_image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&h=600&fit=crop',
       tags: ['ML', 'Data Science', 'Renewable Energy'],
       slug: 'renewable-energy-forecasting',
-      featured: true,
+      is_featured: true,
     },
     {
+      id: '3',
       title: 'Power System Fault Detection',
       description: 'Real-time fault detection system using deep learning for electrical...',
-      image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop',
+      featured_image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop',
       tags: ['Deep Learning', 'Signal Processing', 'IoT'],
       slug: 'fault-detection',
-      featured: false,
+      is_featured: false,
     },
   ];
 
-  const blogPosts = [
+  const fallbackBlogPosts = [
     {
-      title: 'Understanding Deep Learning for Power...',
-      excerpt: 'A comprehensive guide to applying deep learning techniques in moder...',
-      image: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop',
-      category: 'AI/ML',
-      date: 'Dec 15, 2024',
-      readTime: '8 min read',
+      id: '1',
+      title: 'Understanding Deep Learning for Power Systems',
+      excerpt: 'A comprehensive guide to applying deep learning techniques in modern power systems...',
+      featured_image: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop',
+      blog_categories: { name: 'AI/ML' },
+      published_at: '2024-12-15',
+      reading_time: 8,
       slug: 'deep-learning-power',
     },
     {
+      id: '2',
       title: 'The Future of Smart Grids in Bangladesh',
-      excerpt: 'Exploring the potential and challenges of implementing smart...',
-      image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=800&h=600&fit=crop',
-      category: 'Power Systems',
-      date: 'Dec 10, 2024',
-      readTime: '6 min read',
+      excerpt: 'Exploring the potential and challenges of implementing smart grid technology...',
+      featured_image: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=800&h=600&fit=crop',
+      blog_categories: { name: 'Power Systems' },
+      published_at: '2024-12-10',
+      reading_time: 6,
       slug: 'smart-grids-bangladesh',
     },
     {
-      title: 'Getting Started with TensorFlow for...',
-      excerpt: 'A practical introduction to using TensorFlow for solving real-world...',
-      image: 'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800&h=600&fit=crop',
-      category: 'Tutorial',
-      date: 'Dec 5, 2024',
-      readTime: '12 min read',
+      id: '3',
+      title: 'Getting Started with TensorFlow for Engineers',
+      excerpt: 'A practical introduction to using TensorFlow for solving real-world engineering problems...',
+      featured_image: 'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800&h=600&fit=crop',
+      blog_categories: { name: 'Tutorial' },
+      published_at: '2024-12-05',
+      reading_time: 12,
       slug: 'tensorflow-tutorial',
     },
   ];
 
-  const courses = [
+  const fallbackCourses = [
     {
+      id: '1',
       title: 'Complete Power Systems Analysis',
-      description: 'Master the fundamentals and advanced concepts of power syste...',
-      image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=600&fit=crop',
-      students: 1250,
-      hours: 24,
+      description: 'Master the fundamentals and advanced concepts of power systems...',
+      featured_image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=600&fit=crop',
+      students_count: 1250,
+      duration_hours: 24,
       rating: 4.9,
       price: 4999,
-      originalPrice: 7999,
-      bestseller: true,
+      original_price: 7999,
+      is_bestseller: true,
+      slug: 'power-systems-analysis',
     },
     {
+      id: '2',
       title: 'Machine Learning for Engineers',
-      description: 'Learn practical ML techniques specifically designed for engineeri...',
-      image: 'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800&h=600&fit=crop',
-      students: 890,
-      hours: 18,
+      description: 'Learn practical ML techniques specifically designed for engineering applications...',
+      featured_image: 'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800&h=600&fit=crop',
+      students_count: 890,
+      duration_hours: 18,
       rating: 4.8,
       price: 3999,
-      originalPrice: 5999,
-      bestseller: false,
+      original_price: 5999,
+      is_bestseller: false,
+      slug: 'ml-for-engineers',
     },
     {
+      id: '3',
       title: 'Smart Grid Technologies',
-      description: 'Comprehensive course on modern smart grid systems, IoT integration,...',
-      image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop',
-      students: 560,
-      hours: 30,
+      description: 'Comprehensive course on modern smart grid systems and IoT integration...',
+      featured_image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop',
+      students_count: 560,
+      duration_hours: 30,
       rating: 4.9,
       price: 5499,
-      originalPrice: 8999,
-      bestseller: true,
+      original_price: 8999,
+      is_bestseller: true,
+      slug: 'smart-grid-tech',
     },
   ];
 
-  const resources = [
+  const fallbackResources = [
     {
+      id: '1',
       title: 'Power Systems Analysis eBook',
-      description: 'Comprehensive digital guide with 400+ pages covering advanced...',
-      image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=600&fit=crop',
-      reviews: 156,
+      description: 'Comprehensive digital guide with 400+ pages covering advanced power systems...',
+      featured_image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=600&fit=crop',
+      reviews_count: 156,
       rating: 4.5,
       price: 999,
-      originalPrice: 1499,
+      original_price: 1499,
+      slug: 'power-systems-ebook',
     },
     {
+      id: '2',
       title: 'Engineering Templates Bundle',
       description: 'Professional templates for reports, presentations, and documentation...',
-      image: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=800&h=600&fit=crop',
-      reviews: 89,
+      featured_image: 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=800&h=600&fit=crop',
+      reviews_count: 89,
       rating: 4.3,
       price: 599,
-      originalPrice: 899,
+      original_price: 899,
+      slug: 'engineering-templates',
     },
     {
+      id: '3',
       title: 'ML Project Code Repository',
-      description: 'Complete source code for 15+ machine learning projects with...',
-      image: 'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800&h=600&fit=crop',
-      reviews: 234,
+      description: 'Complete source code for 15+ machine learning projects with documentation...',
+      featured_image: 'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800&h=600&fit=crop',
+      reviews_count: 234,
       rating: 4.7,
       price: 1499,
-      originalPrice: 2499,
+      original_price: 2499,
+      slug: 'ml-code-repo',
     },
   ];
 
-  // Staggered animation hooks for different sections
+  // Use database data or fallback
+  const displayProjects = projects.length > 0 ? projects : fallbackProjects;
+  const displayBlogPosts = blogPosts.length > 0 ? blogPosts : fallbackBlogPosts;
+  const displayCourses = courses.length > 0 ? courses : fallbackCourses;
+  const displayResources = resources.length > 0 ? resources : fallbackResources;
+
+  // Staggered animation hooks
   const researchAnimation = useStaggeredAnimation(researchAreas.length, 150);
-  const projectsAnimation = useStaggeredAnimation(featuredProjects.length, 200);
-  const blogAnimation = useStaggeredAnimation(blogPosts.length, 150);
-  const coursesAnimation = useStaggeredAnimation(courses.length, 150);
-  const resourcesAnimation = useStaggeredAnimation(resources.length, 150);
+  const projectsAnimation = useStaggeredAnimation(displayProjects.length, 200);
+  const blogAnimation = useStaggeredAnimation(displayBlogPosts.length, 150);
+  const coursesAnimation = useStaggeredAnimation(displayCourses.length, 150);
+  const resourcesAnimation = useStaggeredAnimation(displayResources.length, 150);
 
   return (
     <Layout>
@@ -269,39 +391,32 @@ export default function Index() {
               </div>
               
               <h1 className="text-5xl md:text-7xl font-bold mb-6 font-serif">
-                <span className="text-white animate-fade-in" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>Hi, I'm </span>
-                <span className="text-amber-400 italic inline-block animate-fade-in" style={{ animationDelay: '0.4s', animationFillMode: 'both' }}>
-                  {'Raihan'.split('').map((char, i) => (
-                    <span 
-                      key={i} 
-                      className="inline-block animate-fade-in"
-                      style={{ 
-                        animationDelay: `${0.5 + i * 0.1}s`,
-                        animationFillMode: 'both'
-                      }}
-                    >
-                      {char}
-                    </span>
-                  ))}
+                <span className="text-white animate-fade-in" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>Hi, I'm </span>
+                <br />
+                <span className="text-amber-400 italic">
+                  <TypingText 
+                    text="Raihan" 
+                    speed={150} 
+                    delay={800}
+                    showCursor={!showRaaz}
+                    onComplete={() => setShowRaaz(true)}
+                  />
                 </span>
                 <br />
-                <span className="text-amber-400 italic inline-block">
-                  {'Raaz'.split('').map((char, i) => (
-                    <span 
-                      key={i} 
-                      className="inline-block animate-fade-in"
-                      style={{ 
-                        animationDelay: `${1.1 + i * 0.1}s`,
-                        animationFillMode: 'both'
-                      }}
-                    >
-                      {char}
-                    </span>
-                  ))}
+                <span className="text-amber-400 italic">
+                  {showRaaz && (
+                    <TypingText 
+                      text="Raaz" 
+                      speed={150} 
+                      delay={200}
+                      showCursor={true}
+                      cursorClassName="text-amber-400"
+                    />
+                  )}
                 </span>
               </h1>
               
-              <p className="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed max-w-xl animate-fade-in" style={{ animationDelay: '1.5s', animationFillMode: 'both' }}>
+              <p className="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed max-w-xl animate-fade-in" style={{ animationDelay: '2.5s', animationFillMode: 'both' }}>
                 A passionate researcher and educator specializing in{' '}
                 <span className="text-amber-400 font-medium">Electrical & Electronic Engineering</span>,{' '}
                 <span className="text-amber-400 font-medium">AI/Machine Learning</span>, and{' '}
@@ -309,7 +424,7 @@ export default function Index() {
                 Dedicated to advancing knowledge and empowering the next generation of engineers.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-4 animate-fade-in" style={{ animationDelay: '1.8s', animationFillMode: 'both' }}>
+              <div className="flex flex-col sm:flex-row gap-4 animate-fade-in" style={{ animationDelay: '2.8s', animationFillMode: 'both' }}>
                 <Button asChild size="lg" className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-8 rounded-full transition-transform hover:scale-105">
                   <Link to="/projects">
                     Discover My Work
@@ -409,9 +524,9 @@ export default function Index() {
             </AnimatedSection>
             
             <div ref={projectsAnimation.ref} className="grid md:grid-cols-3 gap-6 mb-10">
-              {featuredProjects.map((project, index) => (
+              {displayProjects.map((project: any, index: number) => (
                 <div 
-                  key={index} 
+                  key={project.id} 
                   className={`bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
                     projectsAnimation.isVisible 
                       ? 'opacity-100 translate-y-0' 
@@ -421,11 +536,11 @@ export default function Index() {
                 >
                   <div className="relative h-48 overflow-hidden">
                     <img 
-                      src={project.image} 
+                      src={project.featured_image || 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop'} 
                       alt={project.title} 
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
                     />
-                    {project.featured && (
+                    {project.is_featured && (
                       <Badge className="absolute top-4 left-4 bg-amber-500 text-slate-900 hover:bg-amber-500">
                         Featured
                       </Badge>
@@ -433,9 +548,9 @@ export default function Index() {
                   </div>
                   <div className="p-6">
                     <h3 className="font-bold text-lg mb-2 group-hover:text-amber-500 transition-colors">{project.title}</h3>
-                    <p className="text-muted-foreground text-sm mb-4">{project.description}</p>
+                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{project.description}</p>
                     <div className="flex flex-wrap gap-2 mb-4">
-                      {project.tags.map((tag, i) => (
+                      {(project.tags || []).slice(0, 3).map((tag: string, i: number) => (
                         <Badge key={i} variant="secondary" className="text-xs">{tag}</Badge>
                       ))}
                     </div>
@@ -446,9 +561,13 @@ export default function Index() {
                           View Project
                         </Link>
                       </Button>
-                      <Button variant="outline" size="icon" className="rounded-full transition-all hover:bg-amber-500 hover:text-slate-900 hover:border-amber-500">
-                        <Github className="h-4 w-4" />
-                      </Button>
+                      {project.github_link && (
+                        <Button variant="outline" size="icon" className="rounded-full transition-all hover:bg-amber-500 hover:text-slate-900 hover:border-amber-500" asChild>
+                          <a href={project.github_link} target="_blank" rel="noopener noreferrer">
+                            <Github className="h-4 w-4" />
+                          </a>
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -544,9 +663,9 @@ export default function Index() {
             </AnimatedSection>
             
             <div ref={blogAnimation.ref} className="grid md:grid-cols-3 gap-6 mb-10">
-              {blogPosts.map((post, index) => (
+              {displayBlogPosts.map((post: any, index: number) => (
                 <div 
-                  key={index} 
+                  key={post.id} 
                   className={`bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
                     blogAnimation.isVisible 
                       ? 'opacity-100 translate-y-0' 
@@ -556,27 +675,27 @@ export default function Index() {
                 >
                   <div className="relative h-48 overflow-hidden">
                     <img 
-                      src={post.image} 
+                      src={post.featured_image || 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop'} 
                       alt={post.title} 
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
                     />
                     <Badge className="absolute top-4 left-4 bg-slate-800 text-white hover:bg-slate-800">
-                      {post.category}
+                      {post.blog_categories?.name || 'Article'}
                     </Badge>
                   </div>
                   <div className="p-6">
                     <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
                       <span className="flex items-center gap-1">
                         <Calendar className="h-4 w-4" />
-                        {post.date}
+                        {post.published_at ? new Date(post.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Draft'}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="h-4 w-4" />
-                        {post.readTime}
+                        {post.reading_time || 5} min read
                       </span>
                     </div>
-                    <h3 className="font-bold text-lg mb-2 group-hover:text-amber-500 transition-colors">{post.title}</h3>
-                    <p className="text-muted-foreground text-sm mb-4">{post.excerpt}</p>
+                    <h3 className="font-bold text-lg mb-2 group-hover:text-amber-500 transition-colors line-clamp-2">{post.title}</h3>
+                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{post.excerpt}</p>
                     <Link to={`/blog/${post.slug}`} className="text-amber-500 font-medium flex items-center gap-1 hover:gap-2 transition-all">
                       Read More
                       <ArrowRight className="h-4 w-4" />
@@ -612,9 +731,9 @@ export default function Index() {
             </AnimatedSection>
             
             <div ref={coursesAnimation.ref} className="grid md:grid-cols-3 gap-6 mb-10">
-              {courses.map((course, index) => (
+              {displayCourses.map((course: any, index: number) => (
                 <div 
-                  key={index} 
+                  key={course.id} 
                   className={`bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
                     coursesAnimation.isVisible 
                       ? 'opacity-100 translate-y-0' 
@@ -624,11 +743,11 @@ export default function Index() {
                 >
                   <div className="relative h-48 overflow-hidden">
                     <img 
-                      src={course.image} 
+                      src={course.featured_image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=600&fit=crop'} 
                       alt={course.title} 
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
                     />
-                    {course.bestseller && (
+                    {course.is_bestseller && (
                       <Badge className="absolute top-4 left-4 bg-amber-500 text-slate-900 hover:bg-amber-500">
                         Bestseller
                       </Badge>
@@ -636,25 +755,27 @@ export default function Index() {
                   </div>
                   <div className="p-6">
                     <h3 className="font-bold text-lg mb-2 group-hover:text-amber-500 transition-colors">{course.title}</h3>
-                    <p className="text-muted-foreground text-sm mb-4">{course.description}</p>
+                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{course.description}</p>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
                       <span className="flex items-center gap-1">
                         <Users className="h-4 w-4" />
-                        {course.students.toLocaleString()} students
+                        {(course.students_count || 0).toLocaleString()} students
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="h-4 w-4" />
-                        {course.hours} hours
+                        {course.duration_hours || 0} hours
                       </span>
                       <span className="flex items-center gap-1 text-amber-500">
                         <Star className="h-4 w-4 fill-amber-500" />
-                        {course.rating}
+                        {course.rating || 0}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div>
-                        <span className="text-2xl font-bold">৳{course.price.toLocaleString()}</span>
-                        <span className="text-muted-foreground line-through ml-2">৳{course.originalPrice.toLocaleString()}</span>
+                        <span className="text-2xl font-bold">৳{Number(course.price || 0).toLocaleString()}</span>
+                        {course.original_price && (
+                          <span className="text-muted-foreground line-through ml-2">৳{Number(course.original_price).toLocaleString()}</span>
+                        )}
                       </div>
                       <Button className="bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-full transition-transform hover:scale-105">
                         Enroll
@@ -700,9 +821,9 @@ export default function Index() {
             </AnimatedSection>
             
             <div ref={resourcesAnimation.ref} className="grid md:grid-cols-3 gap-6">
-              {resources.map((resource, index) => (
+              {displayResources.map((resource: any, index: number) => (
                 <div 
-                  key={index} 
+                  key={resource.id} 
                   className={`bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
                     resourcesAnimation.isVisible 
                       ? 'opacity-100 translate-y-0' 
@@ -712,27 +833,29 @@ export default function Index() {
                 >
                   <div className="relative h-48 overflow-hidden">
                     <img 
-                      src={resource.image} 
+                      src={resource.featured_image || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=600&fit=crop'} 
                       alt={resource.title} 
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
                     />
                     <Badge className="absolute top-4 left-4 bg-slate-800 text-white hover:bg-slate-800">
-                      Digital
+                      {resource.resource_type || 'Digital'}
                     </Badge>
                   </div>
                   <div className="p-6">
                     <h3 className="font-bold text-lg mb-2 group-hover:text-amber-500 transition-colors">{resource.title}</h3>
-                    <p className="text-muted-foreground text-sm mb-4">{resource.description}</p>
+                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{resource.description}</p>
                     <div className="flex items-center gap-1 text-sm text-muted-foreground mb-4">
                       {[...Array(5)].map((_, i) => (
-                        <Star key={i} className={`h-4 w-4 ${i < Math.floor(resource.rating) ? 'fill-amber-500 text-amber-500' : 'text-muted'}`} />
+                        <Star key={i} className={`h-4 w-4 ${i < Math.floor(Number(resource.rating) || 0) ? 'fill-amber-500 text-amber-500' : 'text-muted'}`} />
                       ))}
-                      <span className="ml-1">({resource.reviews})</span>
+                      <span className="ml-1">({resource.reviews_count || 0})</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div>
-                        <span className="text-2xl font-bold">৳{resource.price.toLocaleString()}</span>
-                        <span className="text-muted-foreground line-through ml-2">৳{resource.originalPrice.toLocaleString()}</span>
+                        <span className="text-2xl font-bold">৳{Number(resource.price || 0).toLocaleString()}</span>
+                        {resource.original_price && (
+                          <span className="text-muted-foreground line-through ml-2">৳{Number(resource.original_price).toLocaleString()}</span>
+                        )}
                       </div>
                       <Button className="bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-full transition-transform hover:scale-105">
                         <ShoppingCart className="h-4 w-4 mr-2" />

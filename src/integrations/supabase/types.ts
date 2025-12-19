@@ -251,6 +251,105 @@ export type Database = {
         }
         Relationships: []
       }
+      courses: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          duration_hours: number | null
+          featured_image: string | null
+          id: string
+          is_bestseller: boolean | null
+          is_featured: boolean | null
+          original_price: number | null
+          price: number
+          rating: number | null
+          slug: string
+          students_count: number | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          duration_hours?: number | null
+          featured_image?: string | null
+          id?: string
+          is_bestseller?: boolean | null
+          is_featured?: boolean | null
+          original_price?: number | null
+          price: number
+          rating?: number | null
+          slug: string
+          students_count?: number | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          duration_hours?: number | null
+          featured_image?: string | null
+          id?: string
+          is_bestseller?: boolean | null
+          is_featured?: boolean | null
+          original_price?: number | null
+          price?: number
+          rating?: number | null
+          slug?: string
+          students_count?: number | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      digital_resources: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          featured_image: string | null
+          id: string
+          is_featured: boolean | null
+          original_price: number | null
+          price: number
+          rating: number | null
+          resource_type: string | null
+          reviews_count: number | null
+          slug: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          featured_image?: string | null
+          id?: string
+          is_featured?: boolean | null
+          original_price?: number | null
+          price: number
+          rating?: number | null
+          resource_type?: string | null
+          reviews_count?: number | null
+          slug: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          featured_image?: string | null
+          id?: string
+          is_featured?: boolean | null
+          original_price?: number | null
+          price?: number
+          rating?: number | null
+          resource_type?: string | null
+          reviews_count?: number | null
+          slug?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
