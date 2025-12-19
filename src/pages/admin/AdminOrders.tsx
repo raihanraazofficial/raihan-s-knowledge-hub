@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -49,6 +49,7 @@ interface Order {
   notes: string | null;
   created_at: string | null;
   user_id: string | null;
+  product_name?: string;
 }
 
 export default function AdminOrders() {
@@ -69,7 +70,33 @@ export default function AdminOrders() {
         .order('created_at', { ascending: false });
       
       if (error) throw error;
-      return data as Order[];
+      
+      // Fetch product names for each order
+      const enrichedOrders = await Promise.all(
+        (data || []).map(async (order: any) => {
+          let productName = order.product_type;
+          
+          if (order.product_type === 'course') {
+            const { data: course } = await supabase
+              .from('courses')
+              .select('title')
+              .eq('id', order.product_id)
+              .single();
+            productName = course?.title || 'Unknown Course';
+          } else if (order.product_type === 'digital') {
+            const { data: resource } = await supabase
+              .from('digital_resources')
+              .select('title')
+              .eq('id', order.product_id)
+              .single();
+            productName = resource?.title || 'Unknown Product';
+          }
+          
+          return { ...order, product_name: productName } as Order;
+        })
+      );
+      
+      return enrichedOrders;
     },
   });
 
@@ -98,36 +125,45 @@ export default function AdminOrders() {
               type: status === 'verified' ? 'payment_verified' : 'payment_rejected',
               to: order.customer_email,
               customerName: order.customer_name || 'Customer',
-              productName: order.product_type,
+              productName: order.product_name || order.product_type,
               orderNumber: order.order_number,
             },
           });
 
-          // If verified and it's a course, create enrollment
+          // If verified and it's a course, create enrollment with proper payment status
           if (status === 'verified' && order.product_type === 'course' && order.user_id) {
+            // Get course info for access duration
+            const { data: courseData } = await supabase
+              .from('courses')
+              .select('title, price, access_duration_months')
+              .eq('id', order.product_id)
+              .single();
+
+            const accessDurationMonths = (courseData as any)?.access_duration_months || 12;
+            const accessExpiresAt = new Date();
+            accessExpiresAt.setMonth(accessExpiresAt.getMonth() + accessDurationMonths);
+
             const { error: enrollError } = await supabase
               .from('enrollments')
               .upsert({
                 user_id: order.user_id,
                 course_id: order.product_id,
                 status: 'active',
+                payment_status: 'full',
+                amount_paid: order.amount,
+                total_amount: courseData?.price || order.amount,
+                access_expires_at: accessExpiresAt.toISOString(),
               }, { onConflict: 'user_id,course_id' });
             
             if (!enrollError) {
               // Send course access notification
-              const { data: courseData } = await supabase
-                .from('courses')
-                .select('title')
-                .eq('id', order.product_id)
-                .single();
-
               await supabase.functions.invoke('send-notification', {
                 body: {
                   type: 'course_access',
                   to: order.customer_email,
                   customerName: order.customer_name || 'Customer',
-                  productName: order.product_type,
-                  courseName: courseData?.title,
+                  productName: order.product_name || order.product_type,
+                  courseName: courseData?.title || order.product_name,
                 },
               });
             }
@@ -156,7 +192,8 @@ export default function AdminOrders() {
       order.order_number.toLowerCase().includes(search.toLowerCase()) ||
       order.customer_name?.toLowerCase().includes(search.toLowerCase()) ||
       order.customer_email?.toLowerCase().includes(search.toLowerCase()) ||
-      order.transaction_id?.toLowerCase().includes(search.toLowerCase());
+      order.transaction_id?.toLowerCase().includes(search.toLowerCase()) ||
+      order.product_name?.toLowerCase().includes(search.toLowerCase());
     
     const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
     
@@ -169,6 +206,7 @@ export default function AdminOrders() {
       'Customer Name': order.customer_name || 'N/A',
       'Customer Email': order.customer_email || 'N/A',
       'Customer Phone': order.customer_phone || 'N/A',
+      'Product': order.product_name || order.product_type,
       'Product Type': order.product_type,
       'Amount': `${order.currency || 'BDT'} ${order.amount}`,
       'Payment Method': order.payment_method || 'N/A',
@@ -273,7 +311,12 @@ export default function AdminOrders() {
                       <div className="text-sm text-muted-foreground">{order.customer_email}</div>
                     </div>
                   </TableCell>
-                  <TableCell className="capitalize">{order.product_type}</TableCell>
+                  <TableCell>
+                    <div>
+                      <div className="font-medium">{order.product_name}</div>
+                      <div className="text-xs text-muted-foreground capitalize">{order.product_type}</div>
+                    </div>
+                  </TableCell>
                   <TableCell>৳{order.amount.toLocaleString()}</TableCell>
                   <TableCell className="font-mono text-sm">{order.transaction_id || '-'}</TableCell>
                   <TableCell>{getStatusBadge(order.status)}</TableCell>
@@ -328,6 +371,11 @@ export default function AdminOrders() {
                   <span className="text-muted-foreground">Transaction ID</span>
                   <p className="font-medium font-mono">{selectedOrder.transaction_id || 'N/A'}</p>
                 </div>
+                <div className="col-span-2">
+                  <span className="text-muted-foreground">Product</span>
+                  <p className="font-medium">{selectedOrder.product_name}</p>
+                  <p className="text-xs text-muted-foreground capitalize">Type: {selectedOrder.product_type}</p>
+                </div>
                 <div>
                   <span className="text-muted-foreground">Amount</span>
                   <p className="font-medium">৳{selectedOrder.amount.toLocaleString()}</p>
@@ -379,7 +427,7 @@ export default function AdminOrders() {
               disabled={updateOrderMutation.isPending}
             >
               <CheckCircle className="h-4 w-4 mr-2" />
-              Verify
+              Verify & Unlock Course
             </Button>
           </DialogFooter>
         </DialogContent>

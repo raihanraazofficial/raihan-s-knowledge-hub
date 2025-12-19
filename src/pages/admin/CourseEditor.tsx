@@ -416,7 +416,7 @@ export default function CourseEditor() {
         courseId = newCourse.id;
       }
 
-      // Save lessons
+      // Save lessons - fix the issue by properly awaiting and handling errors
       if (courseId && lessons.length > 0) {
         for (let i = 0; i < lessons.length; i++) {
           const lesson = lessons[i];
@@ -434,25 +434,40 @@ export default function CourseEditor() {
           };
 
           if (lesson.id.startsWith('new-')) {
-            await supabase.from('course_lessons').insert([{
-              ...lessonData,
-              id: undefined,
-            }]);
+            // Insert new lesson
+            const { error: insertError } = await supabase
+              .from('course_lessons')
+              .insert([{
+                ...lessonData,
+              }]);
+            if (insertError) {
+              console.error('Failed to insert lesson:', insertError);
+              throw insertError;
+            }
           } else {
-            await supabase
+            // Update existing lesson
+            const { error: updateError } = await supabase
               .from('course_lessons')
               .update(lessonData)
               .eq('id', lesson.id);
+            if (updateError) {
+              console.error('Failed to update lesson:', updateError);
+              throw updateError;
+            }
           }
         }
       }
 
       return courseId;
     },
-    onSuccess: () => {
+    onSuccess: (courseId) => {
       queryClient.invalidateQueries({ queryKey: ['admin-courses'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-course-lessons', id] });
       toast({ title: `Course ${isEditing ? 'updated' : 'created'} successfully` });
-      navigate('/admin/courses');
+      if (!isEditing && courseId) {
+        navigate(`/admin/courses/${courseId}`);
+      }
     },
     onError: (error: Error) => {
       toast({
