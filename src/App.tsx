@@ -41,6 +41,7 @@ import CourseEditor from "./pages/admin/CourseEditor";
 import AdminProducts from "./pages/admin/AdminProducts";
 import CertificateTemplates from "./pages/admin/CertificateTemplates";
 import AdminBadges from "./pages/admin/AdminBadges";
+import AdminCoupons from "./pages/admin/AdminCoupons";
 import EmailTemplateEditor from "./pages/admin/EmailTemplateEditor";
 
 const queryClient = new QueryClient();
@@ -88,6 +89,7 @@ const App = () => (
               <Route path="products" element={<AdminProducts />} />
               <Route path="certificates" element={<CertificateTemplates />} />
               <Route path="badges" element={<AdminBadges />} />
+              <Route path="coupons" element={<AdminCoupons />} />
               <Route path="email-templates" element={<EmailTemplateEditor />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>

@@ -20,3 +20,6 @@ verify_jwt = true
 
 [functions.send-expiration-reminders]
 verify_jwt = false
+
+[functions.generate-invoice-pdf]
+verify_jwt = false

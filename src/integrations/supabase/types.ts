@@ -373,9 +373,12 @@ export type Database = {
           course_title: string | null
           download_count: number
           id: string
+          is_revoked: boolean | null
           issued_at: string | null
           last_downloaded_at: string | null
           pdf_url: string | null
+          revoke_reason: string | null
+          revoked_at: string | null
           student_name: string | null
           user_id: string
         }
@@ -386,9 +389,12 @@ export type Database = {
           course_title?: string | null
           download_count?: number
           id?: string
+          is_revoked?: boolean | null
           issued_at?: string | null
           last_downloaded_at?: string | null
           pdf_url?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
           student_name?: string | null
           user_id: string
         }
@@ -399,9 +405,12 @@ export type Database = {
           course_title?: string | null
           download_count?: number
           id?: string
+          is_revoked?: boolean | null
           issued_at?: string | null
           last_downloaded_at?: string | null
           pdf_url?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
           student_name?: string | null
           user_id?: string
         }

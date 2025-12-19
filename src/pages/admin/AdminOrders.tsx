@@ -130,6 +130,44 @@ export default function AdminOrders() {
             },
           });
 
+          // If verified, send invoice email
+          if (status === 'verified') {
+            // Generate invoice HTML
+            const { data: invoiceData } = await supabase.functions.invoke('generate-invoice-pdf', {
+              body: {
+                orderNumber: order.order_number,
+                customerName: order.customer_name || 'Customer',
+                customerEmail: order.customer_email,
+                customerPhone: order.customer_phone || '',
+                productName: order.product_name || order.product_type,
+                productType: order.product_type,
+                amount: order.amount,
+                currency: order.currency || 'BDT',
+                paymentMethod: order.payment_method || 'Mobile Banking',
+                transactionId: order.transaction_id || '',
+                verifiedAt: new Date().toISOString(),
+              },
+            });
+
+            // Send invoice email
+            if (invoiceData?.invoiceHtml) {
+              await supabase.functions.invoke('send-notification', {
+                body: {
+                  type: 'invoice',
+                  to: order.customer_email,
+                  customerName: order.customer_name || 'Customer',
+                  productName: order.product_name || order.product_type,
+                  orderNumber: order.order_number,
+                  invoiceHtml: invoiceData.invoiceHtml,
+                  amount: order.amount,
+                  currency: order.currency || 'BDT',
+                  paymentMethod: order.payment_method,
+                  transactionId: order.transaction_id,
+                },
+              });
+            }
+          }
+
           // If verified and it's a course, create enrollment with proper payment status
           if (status === 'verified' && order.product_type === 'course' && order.user_id) {
             // Get course info for access duration

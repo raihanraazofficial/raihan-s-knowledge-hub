@@ -14,17 +14,54 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [hasSession, setHasSession] = useState(false);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    // Check if we have access token in URL (from email link)
-    const hashParams = new URLSearchParams(window.location.hash.substring(1));
-    if (!hashParams.get('access_token')) {
-      toast({
-        title: 'Invalid Link',
-        description: 'This password reset link is invalid or has expired.',
-        variant: 'destructive',
-      });
-    }
+    const handleAuthCallback = async () => {
+      // Check URL hash for tokens (Supabase sends tokens in hash for recovery)
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      const type = hashParams.get('type');
+
+      if (type === 'recovery' && accessToken && refreshToken) {
+        // Set the session using the tokens from the URL
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+
+        if (error) {
+          console.error('Error setting session:', error);
+          toast({
+            title: 'Invalid Link',
+            description: 'This password reset link is invalid or has expired.',
+            variant: 'destructive',
+          });
+          setChecking(false);
+          return;
+        }
+        setHasSession(true);
+        // Clear the hash from URL for cleaner display
+        window.history.replaceState(null, '', window.location.pathname);
+      } else {
+        // Check if user already has a session
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          setHasSession(true);
+        } else {
+          toast({
+            title: 'Invalid Link',
+            description: 'This password reset link is invalid or has expired.',
+            variant: 'destructive',
+          });
+        }
+      }
+      setChecking(false);
+    };
+
+    handleAuthCallback();
   }, [toast]);
 
   const handleResetPassword = async (e: React.FormEvent) => {
@@ -63,12 +100,43 @@ export default function ResetPassword() {
           title: 'Password Updated',
           description: 'Your password has been successfully reset.',
         });
+        // Sign out and redirect to login
+        await supabase.auth.signOut();
         navigate('/auth');
       }
     } finally {
       setLoading(false);
     }
   };
+
+  if (checking) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
+        <Loader2 className="h-8 w-8 animate-spin text-amber-400" />
+      </div>
+    );
+  }
+
+  if (!hasSession) {
+    return (
+      <div className="min-h-screen flex items-center justify-center relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
+        <div className="container relative z-10 px-4">
+          <div className="max-w-md mx-auto text-center">
+            <Card className="border-slate-700 bg-slate-900/80 backdrop-blur-sm">
+              <CardContent className="py-12">
+                <KeyRound className="h-12 w-12 text-amber-400 mx-auto mb-4" />
+                <h2 className="text-xl font-semibold text-white mb-2">Invalid or Expired Link</h2>
+                <p className="text-slate-400 mb-6">This password reset link is invalid or has expired. Please request a new one.</p>
+                <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+                  <Link to="/auth">Back to Sign In</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>

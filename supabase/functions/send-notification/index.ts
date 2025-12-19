@@ -9,7 +9,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired";
+  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice";
   to: string;
   customerName: string;
   productName: string;
@@ -20,6 +20,12 @@ interface NotificationRequest {
   totalAmount?: number;
   expiresAt?: string;
   daysRemaining?: number;
+  // Invoice specific
+  invoiceHtml?: string;
+  amount?: number;
+  currency?: string;
+  paymentMethod?: string;
+  transactionId?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -39,7 +45,12 @@ const handler = async (req: Request): Promise<Response> => {
       amountPaid,
       totalAmount,
       expiresAt,
-      daysRemaining
+      daysRemaining,
+      invoiceHtml,
+      amount,
+      currency,
+      paymentMethod,
+      transactionId
     }: NotificationRequest = await req.json();
 
     console.log(`Sending ${type} notification to ${to}`);
@@ -180,6 +191,28 @@ const handler = async (req: Request): Promise<Response> => {
             </div>
             <p>Don't worry! You can renew your access to continue where you left off.</p>
             <p>Contact our support team to extend your course access.</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "invoice":
+        subject = `🧾 Invoice - Order ${orderNumber}`;
+        html = invoiceHtml || `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #2563eb;">Invoice</h1>
+            <p>Dear ${customerName},</p>
+            <p>Thank you for your purchase!</p>
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Order Number:</strong> ${orderNumber}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Product:</strong> ${productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Amount:</strong> ${currency || 'BDT'} ${amount?.toLocaleString()}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Payment Method:</strong> ${paymentMethod}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Transaction ID:</strong> ${transactionId}</p>
+            </div>
             <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
               Best regards,<br>
               The Team
