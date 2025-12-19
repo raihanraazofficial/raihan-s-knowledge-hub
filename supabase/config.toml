@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.verify-certificate]
 verify_jwt = false
+
+[functions.notify-course-completion]
+verify_jwt = true

@@ -105,7 +105,7 @@ export function Header() {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="border-slate-600 text-slate-200 hover:bg-slate-800">
+                <Button variant="outline" size="sm" className="border-amber-500/50 bg-slate-800/50 text-white hover:bg-amber-500/20 hover:text-amber-300 hover:border-amber-400">
                   <User className="h-4 w-4 mr-2" />
                   Account
                 </Button>
