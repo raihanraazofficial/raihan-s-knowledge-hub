@@ -30,6 +30,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Save, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ImageUpload } from '@/components/admin/ImageUpload';
 
 const postSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200),
@@ -398,9 +399,14 @@ export default function PostEditor() {
                     name="featured_image"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Featured Image URL</FormLabel>
+                        <FormLabel>Featured Image</FormLabel>
                         <FormControl>
-                          <Input placeholder="https://..." {...field} />
+                          <ImageUpload
+                            value={field.value}
+                            onChange={field.onChange}
+                            bucket="blog-images"
+                            folder="featured"
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
