@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState, useRef } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
   ChevronLeft,
@@ -22,8 +23,10 @@ import {
   Lock,
   Menu,
   X,
+  FileQuestion,
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import { QuizPlayer } from '@/components/quiz/QuizPlayer';
 
 interface Lesson {
   id: string;
@@ -38,12 +41,12 @@ interface Lesson {
 
 export default function LessonPlayer() {
   const { slug } = useParams();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [activeTab, setActiveTab] = useState<'content' | 'quiz'>('content');
   const videoRef = useRef<HTMLIFrameElement>(null);
 
   const { data: course, isLoading: courseLoading } = useQuery({
@@ -186,6 +189,42 @@ export default function LessonPlayer() {
   const currentLesson = lessons?.[currentLessonIndex];
   const completedLessons = Object.values(lessonProgress || {}).filter(Boolean).length;
   const progressPercent = lessons?.length ? Math.round((completedLessons / lessons.length) * 100) : 0;
+
+  // Fetch quiz questions for current lesson
+  const { data: quizQuestions } = useQuery({
+    queryKey: ['quiz-questions', currentLesson?.id],
+    queryFn: async () => {
+      if (!currentLesson) return [];
+      const { data, error } = await supabase
+        .from('quiz_questions')
+        .select('*')
+        .eq('lesson_id', currentLesson.id)
+        .order('order_index');
+      if (error) throw error;
+      return data?.map(q => ({
+        ...q,
+        options: (q.options as string[]) || [],
+      })) || [];
+    },
+    enabled: !!currentLesson?.id,
+  });
+
+  // Fetch quiz attempts for current lesson
+  const { data: quizAttempts } = useQuery({
+    queryKey: ['quiz-attempts', currentLesson?.id, user?.id],
+    queryFn: async () => {
+      if (!currentLesson || !user) return [];
+      const { data, error } = await supabase
+        .from('quiz_attempts')
+        .select('*')
+        .eq('lesson_id', currentLesson.id)
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!currentLesson?.id && !!user,
+  });
 
   const canAccessLesson = (lesson: Lesson, index: number) => {
     if (lesson.is_free) return true;
@@ -356,12 +395,80 @@ export default function LessonPlayer() {
               <p className="text-muted-foreground mb-6">{currentLesson.description}</p>
             )}
 
-            {currentLesson?.content && (
-              <Card className="mb-6">
-                <CardContent className="pt-6 prose dark:prose-invert max-w-none">
-                  <ReactMarkdown>{currentLesson.content}</ReactMarkdown>
-                </CardContent>
-              </Card>
+            {quizQuestions && quizQuestions.length > 0 ? (
+              <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'content' | 'quiz')} className="mb-6">
+                <TabsList>
+                  <TabsTrigger value="content">Lesson Content</TabsTrigger>
+                  <TabsTrigger value="quiz" className="flex items-center gap-2">
+                    <FileQuestion className="h-4 w-4" />
+                    Quiz ({quizQuestions.length} questions)
+                    {quizAttempts && quizAttempts.some(a => a.passed) && (
+                      <CheckCircle className="h-4 w-4 text-emerald-500" />
+                    )}
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="content" className="mt-4">
+                  {currentLesson?.content && (
+                    <Card>
+                      <CardContent className="pt-6 prose dark:prose-invert max-w-none">
+                        <ReactMarkdown>{currentLesson.content}</ReactMarkdown>
+                      </CardContent>
+                    </Card>
+                  )}
+                </TabsContent>
+                <TabsContent value="quiz" className="mt-4">
+                  {user && currentLesson && (
+                    <QuizPlayer
+                      lessonId={currentLesson.id}
+                      userId={user.id}
+                      questions={quizQuestions}
+                      passingScore={70}
+                      onComplete={(passed, score) => {
+                        queryClient.invalidateQueries({ queryKey: ['quiz-attempts'] });
+                        if (passed) {
+                          toast({
+                            title: '🎉 Quiz Passed!',
+                            description: `You scored ${score}%`,
+                          });
+                        }
+                      }}
+                    />
+                  )}
+                  {quizAttempts && quizAttempts.length > 0 && (
+                    <div className="mt-6">
+                      <h3 className="font-semibold mb-3">Previous Attempts</h3>
+                      <div className="space-y-2">
+                        {quizAttempts.slice(0, 5).map((attempt) => (
+                          <div key={attempt.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                            <div className="flex items-center gap-3">
+                              {attempt.passed ? (
+                                <CheckCircle className="h-5 w-5 text-emerald-500" />
+                              ) : (
+                                <Circle className="h-5 w-5 text-muted-foreground" />
+                              )}
+                              <span>{attempt.score}%</span>
+                              <Badge variant={attempt.passed ? 'default' : 'secondary'}>
+                                {attempt.passed ? 'Passed' : 'Failed'}
+                              </Badge>
+                            </div>
+                            <span className="text-sm text-muted-foreground">
+                              {new Date(attempt.completed_at || '').toLocaleDateString()}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
+            ) : (
+              currentLesson?.content && (
+                <Card className="mb-6">
+                  <CardContent className="pt-6 prose dark:prose-invert max-w-none">
+                    <ReactMarkdown>{currentLesson.content}</ReactMarkdown>
+                  </CardContent>
+                </Card>
+              )
             )}
 
             {/* Navigation */}
