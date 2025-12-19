@@ -3,7 +3,7 @@ import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight, BookOpen, Briefcase, GraduationCap, Mail, Zap, Calendar, Clock, ExternalLink } from 'lucide-react';
+import { ArrowRight, BookOpen, Briefcase, GraduationCap, Mail, Zap, Download, Sparkles, User } from 'lucide-react';
 
 export default function Index() {
   const featuredProjects = [
@@ -31,43 +31,111 @@ export default function Index() {
 
   return (
     <Layout>
-      {/* Hero Section */}
-      <section className="relative py-24 md:py-36 bg-background overflow-hidden">
-        {/* Subtle Background Pattern */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(var(--primary)/0.05)_0%,transparent_50%)]" />
+      {/* Hero Section - Dark Blue with Network Pattern */}
+      <section className="relative min-h-[90vh] flex items-center overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
+        {/* Network Pattern SVG */}
+        <div className="absolute inset-0 opacity-30">
+          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="network" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+                <circle cx="50" cy="50" r="1.5" fill="#94a3b8" />
+                <circle cx="0" cy="0" r="1" fill="#94a3b8" />
+                <circle cx="100" cy="0" r="1" fill="#94a3b8" />
+                <circle cx="0" cy="100" r="1" fill="#94a3b8" />
+                <circle cx="100" cy="100" r="1" fill="#94a3b8" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#network)" />
+          </svg>
+        </div>
         
-        <div className="container relative">
-          <div className="max-w-4xl mx-auto text-center">
-            {/* Accent Line */}
-            <div className="w-16 h-1 bg-amber-500 mx-auto mb-8" />
+        {/* Animated Dots */}
+        <div className="absolute top-1/4 right-1/4 w-2 h-2 rounded-full bg-amber-400/60 animate-pulse" />
+        <div className="absolute top-1/3 right-1/3 w-3 h-3 rounded-full bg-slate-400/40 animate-pulse" style={{ animationDelay: '0.5s' }} />
+        <div className="absolute top-1/2 right-1/5 w-2 h-2 rounded-full bg-amber-400/40 animate-pulse" style={{ animationDelay: '1s' }} />
+        <div className="absolute bottom-1/4 right-1/4 w-2 h-2 rounded-full bg-slate-400/50 animate-pulse" style={{ animationDelay: '1.5s' }} />
+        
+        <div className="container relative z-10">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left Content */}
+            <div className="text-left">
+              {/* Role Badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-8">
+                <Sparkles className="h-4 w-4" />
+                <span className="text-sm font-medium">Researcher • Educator • Innovator</span>
+              </div>
+              
+              {/* Name */}
+              <h1 className="text-5xl md:text-7xl font-bold mb-6 font-serif">
+                <span className="text-white">Hi, I'm </span>
+                <span className="text-amber-400">Raihan</span>
+                <br />
+                <span className="text-amber-400">Raaz</span>
+              </h1>
+              
+              {/* Description */}
+              <p className="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed max-w-xl">
+                A passionate researcher and educator specializing in{' '}
+                <span className="text-amber-400 font-medium">Electrical & Electronic Engineering</span>,{' '}
+                <span className="text-amber-400 font-medium">AI/Machine Learning</span>, and{' '}
+                <span className="text-amber-400 font-medium">Power Systems</span>.{' '}
+                Dedicated to advancing knowledge and empowering the next generation of engineers.
+              </p>
+              
+              {/* CTA Buttons */}
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Button asChild size="lg" className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-8">
+                  <Link to="/projects">
+                    Discover My Work
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="border-slate-500 text-slate-200 hover:bg-slate-800 px-8">
+                  <Link to="/cv">
+                    <Download className="mr-2 h-5 w-5" />
+                    Download CV
+                  </Link>
+                </Button>
+              </div>
+            </div>
             
-            {/* Name */}
-            <h1 className="text-5xl md:text-7xl font-bold mb-6 font-serif text-foreground">
-              Raihan Raaz
-            </h1>
-            
-            {/* Title */}
-            <p className="text-xl md:text-2xl text-muted-foreground mb-8 font-light">
-              EEE Researcher • AI/ML Enthusiast • Power Systems Expert
-            </p>
-            
-            {/* Description */}
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-              Exploring the intersection of Electrical Engineering, Artificial Intelligence, 
-              and Machine Learning to solve real-world problems in power systems.
-            </p>
-            
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button asChild size="lg" className="text-base">
-                <Link to="/about">
-                  Learn More
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="text-base">
-                <Link to="/publications">View Publications</Link>
-              </Button>
+            {/* Right - Profile Image Circle */}
+            <div className="relative flex justify-center lg:justify-end">
+              {/* Outer Ring */}
+              <div className="relative">
+                {/* Golden Ring */}
+                <div className="absolute inset-0 rounded-full border-2 border-amber-500/50" style={{ transform: 'scale(1.15)' }} />
+                
+                {/* Main Circle with Profile Placeholder */}
+                <div className="w-80 h-80 md:w-96 md:h-96 rounded-full bg-slate-800 border-4 border-amber-500/30 flex items-center justify-center overflow-hidden relative">
+                  {/* Profile silhouette outline */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <svg viewBox="0 0 200 200" className="w-3/4 h-3/4">
+                      <defs>
+                        <linearGradient id="profileGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.6" />
+                          <stop offset="100%" stopColor="#d97706" stopOpacity="0.3" />
+                        </linearGradient>
+                      </defs>
+                      {/* Head silhouette path */}
+                      <path 
+                        d="M100 30 C130 30 155 55 155 90 C155 110 145 125 135 135 C145 145 160 155 160 175 L40 175 C40 155 55 145 65 135 C55 125 45 110 45 90 C45 55 70 30 100 30 Z" 
+                        fill="none" 
+                        stroke="url(#profileGradient)" 
+                        strokeWidth="2"
+                      />
+                    </svg>
+                  </div>
+                  
+                  {/* User Icon Placeholder */}
+                  <User className="w-32 h-32 text-slate-600" />
+                </div>
+                
+                {/* PhD Badge */}
+                <div className="absolute -bottom-2 right-4 px-6 py-2 rounded-full bg-amber-500 text-slate-900 font-semibold text-sm shadow-lg">
+                  PhD Candidate
+                </div>
+              </div>
             </div>
           </div>
         </div>
