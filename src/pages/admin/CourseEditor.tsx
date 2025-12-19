@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock, FolderOpen } from 'lucide-react';
 import { CourseStudentAnalytics } from '@/components/admin/CourseStudentAnalytics';
 import { CourseAnalytics } from '@/components/admin/CourseAnalytics';
+import { CourseTeachersManager } from '@/components/admin/CourseTeachersManager';
 import { LessonQuizEditor } from '@/components/quiz/LessonQuizEditor';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -814,6 +815,9 @@ export default function CourseEditor() {
                   <TabsTrigger value="analytics" className="gap-2">
                     Analytics
                   </TabsTrigger>
+                  <TabsTrigger value="instructors" className="gap-2">
+                    Instructors
+                  </TabsTrigger>
                 </>
               )}
             </TabsList>
@@ -1227,6 +1231,9 @@ export default function CourseEditor() {
                 </TabsContent>
                 <TabsContent value="analytics" className="mt-6">
                   <CourseAnalytics courseId={id} />
+                </TabsContent>
+                <TabsContent value="instructors" className="mt-6">
+                  <CourseTeachersManager courseId={id} primaryTeacherId={selectedTeacherId} />
                 </TabsContent>
               </>
             )}
