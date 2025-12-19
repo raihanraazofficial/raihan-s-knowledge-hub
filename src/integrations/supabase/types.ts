@@ -251,6 +251,78 @@ export type Database = {
         }
         Relationships: []
       }
+      certificate_templates: {
+        Row: {
+          accent_color: string
+          background_style: string
+          border_style: string
+          created_at: string
+          description: string | null
+          footer_text: string | null
+          id: string
+          is_default: boolean
+          logo_url: string | null
+          name: string
+          primary_color: string
+          second_signature_name: string | null
+          second_signature_title: string | null
+          secondary_color: string
+          show_duration: boolean
+          show_qr_code: boolean
+          signature_name: string | null
+          signature_title: string | null
+          signature_url: string | null
+          text_color: string
+          updated_at: string
+        }
+        Insert: {
+          accent_color?: string
+          background_style?: string
+          border_style?: string
+          created_at?: string
+          description?: string | null
+          footer_text?: string | null
+          id?: string
+          is_default?: boolean
+          logo_url?: string | null
+          name: string
+          primary_color?: string
+          second_signature_name?: string | null
+          second_signature_title?: string | null
+          secondary_color?: string
+          show_duration?: boolean
+          show_qr_code?: boolean
+          signature_name?: string | null
+          signature_title?: string | null
+          signature_url?: string | null
+          text_color?: string
+          updated_at?: string
+        }
+        Update: {
+          accent_color?: string
+          background_style?: string
+          border_style?: string
+          created_at?: string
+          description?: string | null
+          footer_text?: string | null
+          id?: string
+          is_default?: boolean
+          logo_url?: string | null
+          name?: string
+          primary_color?: string
+          second_signature_name?: string | null
+          second_signature_title?: string | null
+          secondary_color?: string
+          show_duration?: boolean
+          show_qr_code?: boolean
+          signature_name?: string | null
+          signature_title?: string | null
+          signature_url?: string | null
+          text_color?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       certificates: {
         Row: {
           certificate_number: string
@@ -353,6 +425,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          certificate_template_id: string | null
           created_at: string | null
           description: string | null
           duration_hours: number | null
@@ -369,6 +442,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          certificate_template_id?: string | null
           created_at?: string | null
           description?: string | null
           duration_hours?: number | null
@@ -385,6 +459,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          certificate_template_id?: string | null
           created_at?: string | null
           description?: string | null
           duration_hours?: number | null
@@ -400,7 +475,15 @@ export type Database = {
           title?: string
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "courses_certificate_template_id_fkey"
+            columns: ["certificate_template_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_templates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       digital_resources: {
         Row: {

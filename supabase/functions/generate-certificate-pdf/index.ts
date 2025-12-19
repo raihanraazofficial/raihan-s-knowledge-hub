@@ -6,8 +6,15 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Generate QR code as SVG
+function generateQRCodeSVG(url: string, size: number = 100): string {
+  // Simple QR code placeholder using a data URL approach
+  // We'll use a QR code API service for reliable generation
+  const encodedUrl = encodeURIComponent(url);
+  return `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodedUrl}&format=svg" width="${size}" height="${size}" alt="QR Code" />`;
+}
+
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -29,14 +36,15 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Fetch certificate data
+    // Fetch certificate with course and template
     const { data: certificate, error: certError } = await supabase
       .from("certificates")
       .select(`
         *,
         courses (
           title,
-          duration_hours
+          duration_hours,
+          certificate_template_id
         )
       `)
       .eq("certificate_number", certificateNumber)
@@ -49,6 +57,44 @@ serve(async (req) => {
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    // Fetch template (use course's template or default)
+    let template = null;
+    if (certificate.courses?.certificate_template_id) {
+      const { data: t } = await supabase
+        .from("certificate_templates")
+        .select("*")
+        .eq("id", certificate.courses.certificate_template_id)
+        .single();
+      template = t;
+    }
+    
+    if (!template) {
+      const { data: defaultTemplate } = await supabase
+        .from("certificate_templates")
+        .select("*")
+        .eq("is_default", true)
+        .single();
+      template = defaultTemplate;
+    }
+
+    // Fallback template settings
+    const settings = {
+      primaryColor: template?.primary_color || "#d97706",
+      secondaryColor: template?.secondary_color || "#f59e0b",
+      accentColor: template?.accent_color || "#fef3c7",
+      textColor: template?.text_color || "#1c1917",
+      borderStyle: template?.border_style || "double",
+      backgroundStyle: template?.background_style || "gradient",
+      logoUrl: template?.logo_url,
+      signatureName: template?.signature_name || "Course Director",
+      signatureTitle: template?.signature_title || "Authorized Signature",
+      secondSignatureName: template?.second_signature_name,
+      secondSignatureTitle: template?.second_signature_title,
+      footerText: template?.footer_text,
+      showQrCode: template?.show_qr_code !== false,
+      showDuration: template?.show_duration !== false,
+    };
 
     // Fetch profile
     let profileName = certificate.student_name || "Student";
@@ -70,8 +116,68 @@ serve(async (req) => {
       day: "numeric",
     });
     const duration = certificate.courses?.duration_hours || 0;
+    const verifyUrl = `${supabaseUrl.replace('.supabase.co', '.lovable.app')}/verify-certificate?id=${certificateNumber}`;
 
-    // Generate HTML for PDF
+    // Generate border styles
+    const getBorderStyle = () => {
+      switch (settings.borderStyle) {
+        case "single":
+          return `border: 4px solid ${settings.primaryColor};`;
+        case "double":
+          return `border: 4px double ${settings.primaryColor};`;
+        case "ornate":
+          return `border: 6px solid ${settings.primaryColor}; border-image: repeating-linear-gradient(45deg, ${settings.primaryColor}, ${settings.primaryColor} 10px, ${settings.secondaryColor} 10px, ${settings.secondaryColor} 20px) 6;`;
+        default:
+          return `border: 4px solid ${settings.primaryColor};`;
+      }
+    };
+
+    // Generate background styles
+    const getBackgroundStyle = () => {
+      switch (settings.backgroundStyle) {
+        case "solid":
+          return `background: #fff;`;
+        case "gradient":
+          return `background: linear-gradient(135deg, ${settings.accentColor} 0%, #fff 50%, ${settings.accentColor} 100%);`;
+        case "radial":
+          return `background: radial-gradient(circle at center, #fff 0%, ${settings.accentColor} 100%);`;
+        default:
+          return `background: linear-gradient(135deg, ${settings.accentColor} 0%, #fff 50%, ${settings.accentColor} 100%);`;
+      }
+    };
+
+    const qrCodeHtml = settings.showQrCode 
+      ? `<div class="qr-section">
+           <div class="qr-code">${generateQRCodeSVG(verifyUrl, 80)}</div>
+           <p class="qr-label">Scan to verify</p>
+         </div>`
+      : '';
+
+    const secondSignatureHtml = settings.secondSignatureName
+      ? `<div class="signature">
+           <div class="signature-line">
+             <p class="signature-name">${settings.secondSignatureName}</p>
+           </div>
+           <p class="signature-title">${settings.secondSignatureTitle || 'Authorized Signature'}</p>
+         </div>`
+      : `<div class="signature">
+           <div class="signature-line">
+             <p class="signature-name">Platform Admin</p>
+           </div>
+           <p class="signature-title">Authorized Signature</p>
+         </div>`;
+
+    const durationHtml = settings.showDuration && duration > 0
+      ? `<div class="detail-item">
+           <p class="detail-label">Duration</p>
+           <p class="detail-value">${duration} Hours</p>
+         </div>`
+      : '';
+
+    const logoHtml = settings.logoUrl
+      ? `<img src="${settings.logoUrl}" alt="Logo" class="logo-img" />`
+      : `<div class="logo-emoji">🎓</div>`;
+
     const html = `
 <!DOCTYPE html>
 <html>
@@ -80,35 +186,28 @@ serve(async (req) => {
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@400;500;600&display=swap');
     
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     
-    body {
-      font-family: 'Inter', sans-serif;
-      background: #fff;
-    }
+    body { font-family: 'Inter', sans-serif; background: #fff; }
     
     .certificate {
       width: 1056px;
       height: 816px;
       padding: 40px;
-      background: linear-gradient(135deg, #fef3c7 0%, #fff 50%, #fef3c7 100%);
+      ${getBackgroundStyle()}
       position: relative;
       overflow: hidden;
     }
     
     .border-frame {
-      border: 4px solid #d97706;
+      ${getBorderStyle()}
       height: 100%;
       padding: 30px;
       position: relative;
     }
     
     .inner-border {
-      border: 2px solid #f59e0b;
+      border: 2px solid ${settings.secondaryColor};
       height: 100%;
       padding: 40px;
       display: flex;
@@ -121,7 +220,7 @@ serve(async (req) => {
       position: absolute;
       width: 60px;
       height: 60px;
-      border: 3px solid #d97706;
+      border: 3px solid ${settings.primaryColor};
     }
     
     .corner-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
@@ -129,14 +228,12 @@ serve(async (req) => {
     .corner-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
     .corner-br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
     
-    .header {
-      text-align: center;
-    }
+    .header { text-align: center; }
     
     .logo {
       width: 80px;
       height: 80px;
-      background: linear-gradient(135deg, #d97706, #f59e0b);
+      background: linear-gradient(135deg, ${settings.primaryColor}, ${settings.secondaryColor});
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -144,12 +241,16 @@ serve(async (req) => {
       margin: 0 auto 20px;
       color: white;
       font-size: 36px;
+      overflow: hidden;
     }
+    
+    .logo-img { width: 100%; height: 100%; object-fit: cover; }
+    .logo-emoji { font-size: 36px; }
     
     .title {
       font-family: 'Playfair Display', serif;
       font-size: 42px;
-      color: #92400e;
+      color: ${settings.primaryColor};
       letter-spacing: 4px;
       text-transform: uppercase;
       margin-bottom: 5px;
@@ -172,15 +273,12 @@ serve(async (req) => {
       gap: 20px;
     }
     
-    .presents {
-      font-size: 16px;
-      color: #78716c;
-    }
+    .presents { font-size: 16px; color: #78716c; }
     
     .recipient {
       font-family: 'Playfair Display', serif;
       font-size: 48px;
-      color: #1c1917;
+      color: ${settings.textColor};
       font-weight: 700;
     }
     
@@ -194,7 +292,7 @@ serve(async (req) => {
     .course-name {
       font-family: 'Playfair Display', serif;
       font-size: 28px;
-      color: #d97706;
+      color: ${settings.primaryColor};
       font-weight: 600;
     }
     
@@ -205,9 +303,7 @@ serve(async (req) => {
       color: #57534e;
     }
     
-    .detail-item {
-      text-align: center;
-    }
+    .detail-item { text-align: center; }
     
     .detail-label {
       font-size: 11px;
@@ -217,10 +313,7 @@ serve(async (req) => {
       margin-bottom: 4px;
     }
     
-    .detail-value {
-      font-weight: 600;
-      color: #1c1917;
-    }
+    .detail-value { font-weight: 600; color: ${settings.textColor}; }
     
     .footer {
       display: flex;
@@ -230,31 +323,23 @@ serve(async (req) => {
       padding-top: 20px;
     }
     
-    .signature {
-      text-align: center;
-      width: 200px;
-    }
+    .signature { text-align: center; width: 180px; }
     
     .signature-line {
-      border-top: 2px solid #d97706;
+      border-top: 2px solid ${settings.primaryColor};
       margin-bottom: 8px;
       padding-top: 8px;
     }
     
     .signature-name {
       font-family: 'Playfair Display', serif;
-      font-size: 18px;
+      font-size: 16px;
       font-style: italic;
     }
     
-    .signature-title {
-      font-size: 12px;
-      color: #78716c;
-    }
+    .signature-title { font-size: 11px; color: #78716c; }
     
-    .certificate-id {
-      text-align: center;
-    }
+    .certificate-id { text-align: center; }
     
     .id-label {
       font-size: 10px;
@@ -266,17 +351,36 @@ serve(async (req) => {
     
     .id-value {
       font-family: monospace;
-      font-size: 12px;
+      font-size: 11px;
       color: #57534e;
       background: rgba(245, 158, 11, 0.1);
       padding: 4px 12px;
       border-radius: 4px;
     }
     
-    .verify-text {
+    .qr-section {
+      text-align: center;
+      margin-top: 8px;
+    }
+    
+    .qr-code {
+      background: white;
+      padding: 4px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    
+    .qr-label {
+      font-size: 9px;
+      color: #a8a29e;
+      margin-top: 4px;
+    }
+    
+    .footer-text {
+      text-align: center;
       font-size: 10px;
       color: #a8a29e;
-      margin-top: 8px;
+      margin-top: 10px;
     }
   </style>
 </head>
@@ -290,7 +394,7 @@ serve(async (req) => {
       
       <div class="inner-border">
         <div class="header">
-          <div class="logo">🎓</div>
+          <div class="logo">${logoHtml}</div>
           <h1 class="title">Certificate</h1>
           <p class="subtitle">of Completion</p>
         </div>
@@ -306,36 +410,28 @@ serve(async (req) => {
               <p class="detail-label">Date Issued</p>
               <p class="detail-value">${issueDate}</p>
             </div>
-            ${duration > 0 ? `
-            <div class="detail-item">
-              <p class="detail-label">Duration</p>
-              <p class="detail-value">${duration} Hours</p>
-            </div>
-            ` : ''}
+            ${durationHtml}
           </div>
         </div>
         
         <div class="footer">
           <div class="signature">
             <div class="signature-line">
-              <p class="signature-name">Course Director</p>
+              <p class="signature-name">${settings.signatureName}</p>
             </div>
-            <p class="signature-title">Authorized Signature</p>
+            <p class="signature-title">${settings.signatureTitle}</p>
           </div>
           
           <div class="certificate-id">
             <p class="id-label">Certificate ID</p>
             <p class="id-value">${certificateNumber}</p>
-            <p class="verify-text">Verify at /verify-certificate</p>
+            ${qrCodeHtml}
           </div>
           
-          <div class="signature">
-            <div class="signature-line">
-              <p class="signature-name">Platform Admin</p>
-            </div>
-            <p class="signature-title">Authorized Signature</p>
-          </div>
+          ${secondSignatureHtml}
         </div>
+        
+        ${settings.footerText ? `<p class="footer-text">${settings.footerText}</p>` : ''}
       </div>
     </div>
   </div>
@@ -343,13 +439,8 @@ serve(async (req) => {
 </html>
     `;
 
-    // Return HTML that can be printed to PDF
-    // The frontend will use window.print() or a PDF library
     return new Response(html, {
-      headers: {
-        ...corsHeaders,
-        "Content-Type": "text/html; charset=utf-8",
-      },
+      headers: { ...corsHeaders, "Content-Type": "text/html; charset=utf-8" },
     });
   } catch (error) {
     console.error("Error generating certificate PDF:", error);

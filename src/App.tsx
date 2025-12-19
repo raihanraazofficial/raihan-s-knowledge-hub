@@ -38,6 +38,7 @@ import PostEditor from "./pages/admin/PostEditor";
 import AdminCourses from "./pages/admin/AdminCourses";
 import CourseEditor from "./pages/admin/CourseEditor";
 import AdminProducts from "./pages/admin/AdminProducts";
+import CertificateTemplates from "./pages/admin/CertificateTemplates";
 
 const queryClient = new QueryClient();
 
@@ -81,6 +82,7 @@ const App = () => (
               <Route path="courses" element={<AdminCourses />} />
               <Route path="courses/:id" element={<CourseEditor />} />
               <Route path="products" element={<AdminProducts />} />
+              <Route path="certificates" element={<CertificateTemplates />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
             
