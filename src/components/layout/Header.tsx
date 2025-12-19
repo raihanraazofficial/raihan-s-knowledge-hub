@@ -1,7 +1,7 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Menu, X, User, LogOut } from 'lucide-react';
+import { Menu, X, User, LogOut, GraduationCap } from 'lucide-react';
 import { useState } from 'react';
 import {
   DropdownMenu,
@@ -13,15 +13,16 @@ import {
 const navLinks = [
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About' },
-  { href: '/cv', label: 'CV' },
   { href: '/projects', label: 'Projects' },
   { href: '/publications', label: 'Publications' },
   { href: '/blog', label: 'Blog' },
+  { href: '/cv', label: 'CV' },
 ];
 
 export function Header() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleSignOut = async () => {
@@ -29,20 +30,36 @@ export function Header() {
     navigate('/');
   };
 
+  const isActive = (href: string) => {
+    if (href === '/') return location.pathname === '/';
+    return location.pathname.startsWith(href);
+  };
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)' }}>
       <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center space-x-2">
-          <span className="text-xl font-bold text-primary">Raihan Raaz</span>
+        {/* Logo */}
+        <Link to="/" className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+            <GraduationCap className="h-5 w-5 text-amber-400" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-lg font-bold text-white font-serif">Raihan Raaz</span>
+            <span className="text-xs text-slate-400">Researcher & Educator</span>
+          </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center space-x-6">
+        <nav className="hidden md:flex items-center gap-1">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               to={link.href}
-              className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                isActive(link.href)
+                  ? 'bg-amber-500 text-slate-900'
+                  : 'text-slate-300 hover:text-white'
+              }`}
             >
               {link.label}
             </Link>
@@ -50,11 +67,11 @@ export function Header() {
         </nav>
 
         {/* Auth Buttons */}
-        <div className="hidden md:flex items-center space-x-4">
+        <div className="hidden md:flex items-center gap-3">
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="border-slate-600 text-slate-200 hover:bg-slate-800">
                   <User className="h-4 w-4 mr-2" />
                   Account
                 </Button>
@@ -67,7 +84,7 @@ export function Header() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-medium rounded-full px-6">
               <Link to="/auth">Sign In</Link>
             </Button>
           )}
@@ -75,7 +92,7 @@ export function Header() {
 
         {/* Mobile Menu Toggle */}
         <button
-          className="md:hidden p-2"
+          className="md:hidden p-2 text-slate-300"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         >
           {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -84,25 +101,29 @@ export function Header() {
 
       {/* Mobile Nav */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-border bg-background">
-          <nav className="container py-4 flex flex-col space-y-4">
+        <div className="md:hidden border-t border-slate-700" style={{ background: '#0f172a' }}>
+          <nav className="container py-4 flex flex-col gap-2">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
-                className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  isActive(link.href)
+                    ? 'bg-amber-500 text-slate-900'
+                    : 'text-slate-300 hover:bg-slate-800'
+                }`}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {link.label}
               </Link>
             ))}
             {user ? (
-              <Button variant="outline" onClick={handleSignOut}>
+              <Button variant="outline" onClick={handleSignOut} className="border-slate-600 text-slate-200 mt-2">
                 <LogOut className="h-4 w-4 mr-2" />
                 Sign Out
               </Button>
             ) : (
-              <Button asChild>
+              <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900 mt-2">
                 <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
                   Sign In
                 </Link>
