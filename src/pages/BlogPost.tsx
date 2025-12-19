@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,10 +8,27 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, Calendar, Clock, Eye, MessageCircle, User, Send } from 'lucide-react';
+import { 
+  ArrowLeft, Calendar, Clock, Eye, MessageCircle, User, Send, 
+  Copy, Check, Share2, Download, Facebook, Twitter, Linkedin, 
+  Link as LinkIcon, Play, FileText
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import ReactMarkdown from 'react-markdown';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import remarkGfm from 'remark-gfm';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import 'katex/dist/katex.min.css';
 
 interface BlogPost {
   id: string;
@@ -38,6 +55,158 @@ interface Comment {
   replies?: Comment[];
 }
 
+interface Attachment {
+  name: string;
+  url: string;
+  type: 'pdf' | 'zip' | 'file';
+  size?: string;
+}
+
+// Code block component with copy functionality
+const CodeBlock = ({ language, children }: { language: string; children: string }) => {
+  const [copied, setCopied] = useState(false);
+  
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(children);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="relative group my-4">
+      <div className="absolute right-2 top-2 z-10">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0 bg-background/80 hover:bg-background"
+          onClick={handleCopy}
+        >
+          {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+        </Button>
+      </div>
+      <SyntaxHighlighter
+        language={language || 'text'}
+        style={oneDark}
+        customStyle={{
+          margin: 0,
+          borderRadius: '0.5rem',
+          padding: '1rem',
+        }}
+      >
+        {children}
+      </SyntaxHighlighter>
+    </div>
+  );
+};
+
+// Video embed component
+const VideoEmbed = ({ url }: { url: string }) => {
+  const getVideoId = (url: string) => {
+    // YouTube
+    const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\s]+)/);
+    if (ytMatch) return { type: 'youtube', id: ytMatch[1] };
+    
+    // Vimeo
+    const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+    if (vimeoMatch) return { type: 'vimeo', id: vimeoMatch[1] };
+    
+    return null;
+  };
+
+  const video = getVideoId(url);
+  
+  if (!video) {
+    return (
+      <div className="my-4 p-4 bg-muted rounded-lg text-center">
+        <Play className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+        <a href={url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+          Watch Video
+        </a>
+      </div>
+    );
+  }
+
+  const embedUrl = video.type === 'youtube' 
+    ? `https://www.youtube.com/embed/${video.id}`
+    : `https://player.vimeo.com/video/${video.id}`;
+
+  return (
+    <div className="my-6 aspect-video rounded-lg overflow-hidden shadow-lg">
+      <iframe
+        src={embedUrl}
+        className="w-full h-full"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+      />
+    </div>
+  );
+};
+
+// Image component with lightbox potential
+const ImageBlock = ({ src, alt }: { src: string; alt?: string }) => {
+  return (
+    <figure className="my-6">
+      <img 
+        src={src} 
+        alt={alt || ''} 
+        className="w-full rounded-lg shadow-card"
+        loading="lazy"
+      />
+      {alt && (
+        <figcaption className="text-center text-sm text-muted-foreground mt-2 italic">
+          {alt}
+        </figcaption>
+      )}
+    </figure>
+  );
+};
+
+// Download attachment component
+const AttachmentDownload = ({ attachments }: { attachments: Attachment[] }) => {
+  if (!attachments || attachments.length === 0) return null;
+
+  const getIcon = (type: string) => {
+    switch (type) {
+      case 'pdf': return <FileText className="h-5 w-5 text-red-500" />;
+      default: return <Download className="h-5 w-5 text-primary" />;
+    }
+  };
+
+  return (
+    <Card className="shadow-card my-6">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base flex items-center gap-2">
+          <Download className="h-5 w-5 text-primary" />
+          Downloads
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2">
+          {attachments.map((file, index) => (
+            <a
+              key={index}
+              href={file.url}
+              download
+              className="flex items-center justify-between p-3 bg-muted rounded-lg hover:bg-muted/80 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                {getIcon(file.type)}
+                <div>
+                  <p className="font-medium text-sm">{file.name}</p>
+                  {file.size && <p className="text-xs text-muted-foreground">{file.size}</p>}
+                </div>
+              </div>
+              <Button variant="ghost" size="sm">
+                <Download className="h-4 w-4" />
+              </Button>
+            </a>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
   const { toast } = useToast();
@@ -48,10 +217,15 @@ export default function BlogPost() {
   const [submitting, setSubmitting] = useState(false);
   const [relatedPosts, setRelatedPosts] = useState<BlogPost[]>([]);
   
-  // Comment form state
   const [authorName, setAuthorName] = useState('');
   const [authorEmail, setAuthorEmail] = useState('');
   const [commentContent, setCommentContent] = useState('');
+
+  // Sample attachments (in real app, these would come from the database)
+  const [attachments] = useState<Attachment[]>([
+    // { name: 'Project Code.zip', url: '#', type: 'zip', size: '2.5 MB' },
+    // { name: 'Research Paper.pdf', url: '#', type: 'pdf', size: '1.2 MB' },
+  ]);
 
   useEffect(() => {
     if (slug) {
@@ -89,7 +263,6 @@ export default function BlogPost() {
       .order('created_at', { ascending: true });
 
     if (data) {
-      // Organize comments into threads
       const topLevel = data.filter(c => !c.parent_id);
       const replies = data.filter(c => c.parent_id);
       
@@ -108,7 +281,7 @@ export default function BlogPost() {
     const { data } = await supabase
       .from('blog_posts')
       .select(`
-        id, title, slug, excerpt, published_at, reading_time,
+        id, title, slug, excerpt, published_at, reading_time, featured_image,
         category:blog_categories(id, name, slug)
       `)
       .eq('category_id', categoryId)
@@ -159,61 +332,27 @@ export default function BlogPost() {
     setSubmitting(false);
   };
 
+  const handleShare = useCallback((platform: string) => {
+    const url = window.location.href;
+    const title = post?.title || '';
+    
+    const shareUrls: Record<string, string> = {
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+      twitter: `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
+      linkedin: `https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
+    };
+
+    if (platform === 'copy') {
+      navigator.clipboard.writeText(url);
+      toast({ title: 'Link Copied', description: 'Blog post link copied to clipboard!' });
+    } else {
+      window.open(shareUrls[platform], '_blank', 'width=600,height=400');
+    }
+  }, [post, toast]);
+
   const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString('en-US', { 
       month: 'long', day: 'numeric', year: 'numeric' 
-    });
-  };
-
-  // Simple markdown-like rendering for code blocks
-  const renderContent = (content: string) => {
-    const parts = content.split(/(```[\s\S]*?```)/g);
-    
-    return parts.map((part, index) => {
-      if (part.startsWith('```') && part.endsWith('```')) {
-        const codeContent = part.slice(3, -3);
-        const firstNewline = codeContent.indexOf('\n');
-        const language = firstNewline > 0 ? codeContent.slice(0, firstNewline) : '';
-        const code = firstNewline > 0 ? codeContent.slice(firstNewline + 1) : codeContent;
-        
-        return (
-          <pre key={index} className="bg-muted p-4 rounded-md overflow-x-auto my-4 text-sm">
-            <code>{code}</code>
-          </pre>
-        );
-      }
-      
-      // Process headings and paragraphs
-      return part.split('\n\n').map((paragraph, pIndex) => {
-        if (paragraph.startsWith('## ')) {
-          return <h2 key={`${index}-${pIndex}`} className="text-2xl font-bold mt-8 mb-4">{paragraph.slice(3)}</h2>;
-        }
-        if (paragraph.startsWith('### ')) {
-          return <h3 key={`${index}-${pIndex}`} className="text-xl font-semibold mt-6 mb-3">{paragraph.slice(4)}</h3>;
-        }
-        if (paragraph.startsWith('1. ') || paragraph.startsWith('- ')) {
-          const items = paragraph.split('\n').filter(Boolean);
-          const isOrdered = paragraph.startsWith('1.');
-          const ListTag = isOrdered ? 'ol' : 'ul';
-          return (
-            <ListTag key={`${index}-${pIndex}`} className={`my-4 ml-6 ${isOrdered ? 'list-decimal' : 'list-disc'}`}>
-              {items.map((item, iIndex) => (
-                <li key={iIndex} className="mb-1">
-                  {item.replace(/^\d+\.\s*|-\s*/, '').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}
-                </li>
-              ))}
-            </ListTag>
-          );
-        }
-        if (paragraph.trim()) {
-          return (
-            <p key={`${index}-${pIndex}`} className="text-muted-foreground mb-4 leading-relaxed">
-              {paragraph}
-            </p>
-          );
-        }
-        return null;
-      });
     });
   };
 
@@ -266,37 +405,164 @@ export default function BlogPost() {
         </div>
       </section>
 
-      {/* Meta */}
+      {/* Meta & Actions */}
       <section className="py-4 border-b border-border bg-muted/30">
         <div className="container">
-          <div className="max-w-4xl mx-auto flex flex-wrap gap-6 items-center text-sm">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-primary" />
-              <span>{formatDate(post.published_at)}</span>
+          <div className="max-w-4xl mx-auto flex flex-wrap gap-4 items-center justify-between">
+            <div className="flex flex-wrap gap-4 items-center text-sm">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-primary" />
+                <span>{formatDate(post.published_at)}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-primary" />
+                <span>{post.reading_time} min read</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Eye className="h-4 w-4 text-primary" />
+                <span>{post.view_count} views</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <MessageCircle className="h-4 w-4 text-primary" />
+                <span>{comments.length} comments</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-primary" />
-              <span>{post.reading_time} min read</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-primary" />
-              <span>{post.view_count} views</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <MessageCircle className="h-4 w-4 text-primary" />
-              <span>{comments.length} comments</span>
-            </div>
+
+            {/* Share Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Share2 className="mr-2 h-4 w-4" />
+                  Share
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleShare('facebook')}>
+                  <Facebook className="mr-2 h-4 w-4 text-blue-600" />
+                  Facebook
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleShare('twitter')}>
+                  <Twitter className="mr-2 h-4 w-4 text-sky-500" />
+                  Twitter
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleShare('linkedin')}>
+                  <Linkedin className="mr-2 h-4 w-4 text-blue-700" />
+                  LinkedIn
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleShare('copy')}>
+                  <LinkIcon className="mr-2 h-4 w-4" />
+                  Copy Link
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </section>
 
+      {/* Featured Image */}
+      {post.featured_image && (
+        <section className="py-8">
+          <div className="container">
+            <div className="max-w-4xl mx-auto">
+              <img 
+                src={post.featured_image} 
+                alt={post.title}
+                className="w-full rounded-lg shadow-card"
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Content */}
-      <section className="py-12">
+      <section className="py-8">
         <div className="container">
           <div className="max-w-4xl mx-auto">
-            <article className="prose prose-lg max-w-none">
-              {renderContent(post.content)}
+            <article className="prose prose-lg max-w-none dark:prose-invert">
+              <ReactMarkdown
+                remarkPlugins={[remarkMath, remarkGfm]}
+                rehypePlugins={[rehypeKatex]}
+                components={{
+                  code({ node, className, children, ...props }) {
+                    const match = /language-(\w+)/.exec(className || '');
+                    const isInline = !match;
+                    
+                    if (isInline) {
+                      return (
+                        <code className="px-1.5 py-0.5 bg-muted rounded text-sm font-mono" {...props}>
+                          {children}
+                        </code>
+                      );
+                    }
+                    
+                    return (
+                      <CodeBlock language={match[1]}>
+                        {String(children).replace(/\n$/, '')}
+                      </CodeBlock>
+                    );
+                  },
+                  img({ src, alt }) {
+                    // Check if it's a video embed
+                    if (src && (src.includes('youtube') || src.includes('youtu.be') || src.includes('vimeo'))) {
+                      return <VideoEmbed url={src} />;
+                    }
+                    return <ImageBlock src={src || ''} alt={alt} />;
+                  },
+                  a({ href, children }) {
+                    // Check for video links
+                    if (href && (href.includes('youtube') || href.includes('youtu.be') || href.includes('vimeo'))) {
+                      return <VideoEmbed url={href} />;
+                    }
+                    // Check for download links
+                    if (href && (href.endsWith('.pdf') || href.endsWith('.zip') || href.endsWith('.rar'))) {
+                      return (
+                        <a 
+                          href={href} 
+                          download 
+                          className="inline-flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 no-underline"
+                        >
+                          <Download className="h-4 w-4" />
+                          {children}
+                        </a>
+                      );
+                    }
+                    return (
+                      <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                        {children}
+                      </a>
+                    );
+                  },
+                  h1: ({ children }) => <h1 className="text-3xl font-bold mt-10 mb-4">{children}</h1>,
+                  h2: ({ children }) => <h2 className="text-2xl font-bold mt-8 mb-4">{children}</h2>,
+                  h3: ({ children }) => <h3 className="text-xl font-semibold mt-6 mb-3">{children}</h3>,
+                  p: ({ children }) => <p className="text-muted-foreground mb-4 leading-relaxed">{children}</p>,
+                  ul: ({ children }) => <ul className="list-disc ml-6 mb-4 space-y-1">{children}</ul>,
+                  ol: ({ children }) => <ol className="list-decimal ml-6 mb-4 space-y-1">{children}</ol>,
+                  li: ({ children }) => <li className="text-muted-foreground">{children}</li>,
+                  blockquote: ({ children }) => (
+                    <blockquote className="border-l-4 border-primary pl-4 italic text-muted-foreground my-4">
+                      {children}
+                    </blockquote>
+                  ),
+                  table: ({ children }) => (
+                    <div className="overflow-x-auto my-4">
+                      <table className="min-w-full border border-border">{children}</table>
+                    </div>
+                  ),
+                  th: ({ children }) => (
+                    <th className="border border-border bg-muted px-4 py-2 text-left font-semibold">{children}</th>
+                  ),
+                  td: ({ children }) => (
+                    <td className="border border-border px-4 py-2">{children}</td>
+                  ),
+                }}
+              >
+                {post.content}
+              </ReactMarkdown>
             </article>
+
+            {/* Attachments/Downloads */}
+            <AttachmentDownload attachments={attachments} />
           </div>
         </div>
       </section>
@@ -380,7 +646,6 @@ export default function BlogPost() {
                           </div>
                           <p className="text-muted-foreground">{comment.content}</p>
                           
-                          {/* Replies */}
                           {comment.replies && comment.replies.length > 0 && (
                             <div className="mt-4 pl-4 border-l-2 border-border space-y-4">
                               {comment.replies.map(reply => (
@@ -425,7 +690,16 @@ export default function BlogPost() {
               <div className="grid md:grid-cols-3 gap-6">
                 {relatedPosts.map(related => (
                   <Card key={related.id} className="shadow-card hover:shadow-lg transition-shadow">
-                    <CardContent className="pt-6">
+                    {related.featured_image && (
+                      <div className="h-32 overflow-hidden rounded-t-lg">
+                        <img 
+                          src={related.featured_image} 
+                          alt={related.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <CardContent className="pt-4">
                       <h3 className="font-semibold mb-2 line-clamp-2">
                         <Link to={`/blog/${related.slug}`} className="hover:text-primary transition-colors">
                           {related.title}
