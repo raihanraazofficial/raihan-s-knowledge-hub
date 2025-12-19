@@ -10,10 +10,10 @@ import { useEffect, useState, useCallback } from 'react';
 import profilePhoto from '@/assets/profile-photo.jpg';
 
 const rotatingTexts = [
-  { text: 'Raihan Raaz', color: '#f59e0b' },    // amber
-  { text: 'Researcher', color: '#3b82f6' },      // blue
-  { text: 'Innovator', color: '#10b981' },       // emerald
-  { text: 'Programmer', color: '#8b5cf6' },      // violet
+  { text: 'Raihan Raaz', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },    // amber
+  { text: 'Researcher', color: '#3b82f6', glow: 'rgba(59, 130, 246, 0.6)' },      // blue
+  { text: 'Innovator', color: '#10b981', glow: 'rgba(16, 185, 129, 0.6)' },       // emerald
+  { text: 'Programmer', color: '#8b5cf6', glow: 'rgba(139, 92, 246, 0.6)' },      // violet
 ];
 
 function RotatingTypingText() {
@@ -50,11 +50,14 @@ function RotatingTypingText() {
     return () => clearTimeout(timeout);
   }, [displayText, isTyping, current.text]);
 
+  const glowStyle = {
+    color: current.color,
+    textShadow: `0 0 10px ${current.glow}, 0 0 20px ${current.glow}, 0 0 40px ${current.glow}`,
+    transition: 'color 0.5s ease, text-shadow 0.5s ease',
+  };
+
   return (
-    <span 
-      className="italic transition-colors duration-500"
-      style={{ color: current.color }}
-    >
+    <span className="italic" style={glowStyle}>
       {displayText}
       <span className="animate-pulse" style={{ color: current.color }}>|</span>
     </span>
