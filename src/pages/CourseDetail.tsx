@@ -511,7 +511,11 @@ export default function CourseDetail() {
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
-                                    Topic {index}. {lesson.title} - {lesson.duration_minutes || 0} min
+                                    Topic {index}. {lesson.title}
+                                  </p>
+                                  <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                                    <Clock className="h-3 w-3" />
+                                    {lesson.duration_minutes || 0} min
                                   </p>
                                 </div>
                               </div>
@@ -537,15 +541,25 @@ export default function CourseDetail() {
                             {sections.map((section) => {
                               const subLessons = getSubLessons(section.id);
                               const sectionHasFreeLessons = subLessons.some(l => l.is_free);
+                              const sectionTotalDuration = subLessons.reduce((acc, l) => acc + (l.duration_minutes || 0), 0);
                               
                               return (
                                 <AccordionItem key={section.id} value={section.id} className="border-slate-700">
                                   <AccordionTrigger className="px-6 py-4 hover:bg-slate-700/30 text-slate-200 font-semibold hover:no-underline">
-                                    <div className="flex items-center gap-3 flex-1">
-                                      <span className="text-left">{section.title}</span>
-                                      {!isEnrolled && !sectionHasFreeLessons && (
-                                        <Lock className="h-4 w-4 text-slate-500" />
-                                      )}
+                                    <div className="flex items-center justify-between flex-1 pr-4">
+                                      <div className="flex items-center gap-3">
+                                        <span className="text-left">{section.title}</span>
+                                        {!isEnrolled && !sectionHasFreeLessons && (
+                                          <Lock className="h-4 w-4 text-slate-500" />
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-4 text-sm text-slate-400 font-normal">
+                                        <span>{subLessons.length} lessons</span>
+                                        <span className="flex items-center gap-1">
+                                          <Clock className="h-3.5 w-3.5" />
+                                          {sectionTotalDuration} min
+                                        </span>
+                                      </div>
                                     </div>
                                   </AccordionTrigger>
                                   <AccordionContent className="p-0 bg-slate-800/30">
@@ -577,9 +591,15 @@ export default function CourseDetail() {
                                           : 'opacity-70'
                                     }`}
                                   >
-                                    <p className={`font-medium ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
-                                      Topic {globalIndex}. {lesson.title} - {lesson.duration_minutes || 0} min
-                                    </p>
+                                    <div>
+                                      <p className={`font-medium ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
+                                        Topic {globalIndex}. {lesson.title}
+                                      </p>
+                                      <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                                        <Clock className="h-3 w-3" />
+                                        {lesson.duration_minutes || 0} min
+                                      </p>
+                                    </div>
                                     <div className="flex items-center gap-3">
                                       {lesson.is_free && !isEnrolled && (
                                         <Badge variant="secondary" className="text-xs">Free</Badge>
