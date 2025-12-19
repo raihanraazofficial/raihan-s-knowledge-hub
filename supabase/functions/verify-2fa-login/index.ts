@@ -144,21 +144,8 @@ serve(async (req: Request) => {
         .eq("ip_address", clientIP)
         .eq("action_type", "admin_2fa");
 
-      // Mark pending token as used
-      if (pendingToken) {
-        const tokenHash = await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(pendingToken)
-        );
-        const tokenHashHex = Array.from(new Uint8Array(tokenHash))
-          .map(b => b.toString(16).padStart(2, "0"))
-          .join("");
-        
-        await supabaseAdmin
-          .from("pending_2fa_auth")
-          .update({ used: true })
-          .eq("token_hash", tokenHashHex);
-      }
+      // NOTE: Do NOT mark pending token as used here for backup codes either!
+      // The complete-2fa-auth function will mark it as used after successful re-authentication
       
       console.log(`Backup code used for user: ${userId}`);
       return new Response(
@@ -217,21 +204,8 @@ serve(async (req: Request) => {
         .eq("ip_address", clientIP)
         .eq("action_type", "admin_2fa");
 
-      // Mark pending token as used
-      if (pendingToken) {
-        const tokenHash = await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(pendingToken)
-        );
-        const tokenHashHex = Array.from(new Uint8Array(tokenHash))
-          .map(b => b.toString(16).padStart(2, "0"))
-          .join("");
-        
-        await supabaseAdmin
-          .from("pending_2fa_auth")
-          .update({ used: true })
-          .eq("token_hash", tokenHashHex);
-      }
+      // NOTE: Do NOT mark pending token as used here!
+      // The complete-2fa-auth function will mark it as used after successful re-authentication
     }
 
     console.log(`2FA verification result for ${userId}: ${isValid}`);
