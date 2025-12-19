@@ -3,9 +3,26 @@ import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowRight, Download, Sparkles, Zap, Cpu, Lightbulb, Users, ExternalLink, Github, Calendar, Clock, Star, ShoppingCart, FileText, Send } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import profilePhoto from '@/assets/profile-photo.jpg';
 
 export default function Index() {
+  // Fetch latest 5 publications
+  const { data: publications = [] } = useQuery({
+    queryKey: ['latest-publications'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('publications')
+        .select('*')
+        .order('year', { ascending: false })
+        .order('month', { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const researchAreas = [
     { icon: Zap, title: 'Power Systems', desc: 'Research in smart grids, renewable energy integration, and power system optimization.' },
     { icon: Cpu, title: 'AI & Machine Learning', desc: 'Applying deep learning and ML techniques to solve complex engineering problems.' },
@@ -37,27 +54,6 @@ export default function Index() {
       tags: ['Deep Learning', 'Signal Processing', 'IoT'],
       slug: 'fault-detection',
       featured: false,
-    },
-  ];
-
-  const publications = [
-    {
-      number: '01',
-      title: 'Deep Learning Approaches for Smart Grid Fault Detection: A Comprehensive Review',
-      journal: 'IEEE Transactions on Smart Grid',
-      year: '2024',
-      citations: 45,
-      doi: 'TSG.2024.XXXXX',
-      slug: 'deep-learning-smart-grid',
-    },
-    {
-      number: '02',
-      title: 'Optimizing Renewable Energy Integration Using Machine Learning Techniques',
-      journal: 'Applied Energy',
-      year: '2023',
-      citations: 78,
-      doi: 'j.apenergy.2023.XXXXX',
-      slug: 'renewable-ml',
     },
   ];
 
@@ -161,30 +157,109 @@ export default function Index() {
     <Layout>
       {/* Hero Section */}
       <section className="relative min-h-[90vh] flex items-center overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
-        {/* Network Pattern */}
+        {/* Neural Network / Circuit Pattern */}
         <div className="absolute inset-0">
-          <svg className="w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
+          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <pattern id="network" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-                <circle cx="30" cy="30" r="1.5" fill="#94a3b8" />
-                <circle cx="0" cy="0" r="1" fill="#94a3b8" />
-                <circle cx="60" cy="0" r="1" fill="#94a3b8" />
-                <circle cx="0" cy="60" r="1" fill="#94a3b8" />
-                <circle cx="60" cy="60" r="1" fill="#94a3b8" />
-                <line x1="0" y1="0" x2="30" y2="30" stroke="#475569" strokeWidth="0.5" />
-                <line x1="60" y1="0" x2="30" y2="30" stroke="#475569" strokeWidth="0.5" />
-                <line x1="0" y1="60" x2="30" y2="30" stroke="#475569" strokeWidth="0.5" />
-                <line x1="60" y1="60" x2="30" y2="30" stroke="#475569" strokeWidth="0.5" />
-              </pattern>
+              <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+              </radialGradient>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                <feMerge>
+                  <feMergeNode in="coloredBlur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
             </defs>
-            <rect width="100%" height="100%" fill="url(#network)" />
+            
+            {/* Circuit/Neural lines */}
+            <g stroke="#334155" strokeWidth="1" fill="none" opacity="0.4">
+              {/* Horizontal circuit lines */}
+              <path d="M0,100 Q200,120 400,100 T800,110 T1200,95 T1600,105 T2000,100" />
+              <path d="M0,200 Q150,180 300,200 T600,190 T900,210 T1200,195 T1500,205 T1800,200" />
+              <path d="M0,350 Q250,370 500,350 T1000,360 T1500,345 T2000,355" />
+              <path d="M0,500 Q300,480 600,500 T1200,490 T1800,505" />
+              <path d="M0,650 Q200,670 400,650 T800,660 T1200,645 T1600,655" />
+              
+              {/* Vertical circuit lines */}
+              <path d="M200,0 Q180,150 200,300 T190,600 T205,900" />
+              <path d="M500,0 Q520,200 500,400 T510,800" />
+              <path d="M800,0 Q780,250 800,500 T790,1000" />
+              <path d="M1100,0 Q1120,180 1100,360 T1110,720" />
+              <path d="M1400,0 Q1380,220 1400,440 T1390,880" />
+            </g>
+            
+            {/* Diagonal neural connections */}
+            <g stroke="#475569" strokeWidth="0.5" fill="none" opacity="0.3">
+              <line x1="100" y1="50" x2="300" y2="200" />
+              <line x1="300" y1="200" x2="500" y2="150" />
+              <line x1="500" y1="150" x2="700" y2="300" />
+              <line x1="700" y1="300" x2="900" y2="250" />
+              <line x1="900" y1="250" x2="1100" y2="400" />
+              <line x1="1100" y1="400" x2="1300" y2="350" />
+              <line x1="1300" y1="350" x2="1500" y2="500" />
+              
+              <line x1="150" y1="400" x2="350" y2="300" />
+              <line x1="350" y1="300" x2="550" y2="450" />
+              <line x1="550" y1="450" x2="750" y2="350" />
+              <line x1="750" y1="350" x2="950" y2="500" />
+              <line x1="950" y1="500" x2="1150" y2="400" />
+              <line x1="1150" y1="400" x2="1350" y2="550" />
+              
+              <line x1="200" y1="600" x2="400" y2="500" />
+              <line x1="400" y1="500" x2="600" y2="650" />
+              <line x1="600" y1="650" x2="800" y2="550" />
+              <line x1="800" y1="550" x2="1000" y2="700" />
+              <line x1="1000" y1="700" x2="1200" y2="600" />
+            </g>
+            
+            {/* Neural nodes / Circuit points */}
+            <g filter="url(#glow)">
+              {/* Layer 1 nodes */}
+              <circle cx="100" cy="100" r="3" fill="#64748b" />
+              <circle cx="300" cy="200" r="4" fill="#f59e0b" opacity="0.8" />
+              <circle cx="500" cy="150" r="3" fill="#64748b" />
+              <circle cx="700" cy="300" r="4" fill="#f59e0b" opacity="0.6" />
+              <circle cx="900" cy="250" r="3" fill="#64748b" />
+              <circle cx="1100" cy="400" r="4" fill="#f59e0b" opacity="0.7" />
+              <circle cx="1300" cy="350" r="3" fill="#64748b" />
+              <circle cx="1500" cy="500" r="4" fill="#f59e0b" opacity="0.5" />
+              
+              {/* Layer 2 nodes */}
+              <circle cx="150" cy="400" r="3" fill="#64748b" />
+              <circle cx="350" cy="300" r="4" fill="#f59e0b" opacity="0.6" />
+              <circle cx="550" cy="450" r="3" fill="#64748b" />
+              <circle cx="750" cy="350" r="4" fill="#f59e0b" opacity="0.8" />
+              <circle cx="950" cy="500" r="3" fill="#64748b" />
+              <circle cx="1150" cy="400" r="4" fill="#f59e0b" opacity="0.5" />
+              <circle cx="1350" cy="550" r="3" fill="#64748b" />
+              
+              {/* Layer 3 nodes */}
+              <circle cx="200" cy="600" r="4" fill="#f59e0b" opacity="0.7" />
+              <circle cx="400" cy="500" r="3" fill="#64748b" />
+              <circle cx="600" cy="650" r="4" fill="#f59e0b" opacity="0.6" />
+              <circle cx="800" cy="550" r="3" fill="#64748b" />
+              <circle cx="1000" cy="700" r="4" fill="#f59e0b" opacity="0.8" />
+              <circle cx="1200" cy="600" r="3" fill="#64748b" />
+            </g>
+            
+            {/* Animated pulse circles */}
+            <circle cx="300" cy="200" r="8" fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.3">
+              <animate attributeName="r" values="4;12;4" dur="3s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0.5;0;0.5" dur="3s" repeatCount="indefinite" />
+            </circle>
+            <circle cx="750" cy="350" r="8" fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.3">
+              <animate attributeName="r" values="4;12;4" dur="3s" repeatCount="indefinite" begin="1s" />
+              <animate attributeName="opacity" values="0.5;0;0.5" dur="3s" repeatCount="indefinite" begin="1s" />
+            </circle>
+            <circle cx="1000" cy="700" r="8" fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.3">
+              <animate attributeName="r" values="4;12;4" dur="3s" repeatCount="indefinite" begin="2s" />
+              <animate attributeName="opacity" values="0.5;0;0.5" dur="3s" repeatCount="indefinite" begin="2s" />
+            </circle>
           </svg>
         </div>
-        
-        {/* Animated Dots */}
-        <div className="absolute top-20 right-1/4 w-2 h-2 rounded-full bg-amber-400/60 animate-pulse" />
-        <div className="absolute top-1/3 right-20 w-3 h-3 rounded-full bg-slate-400/40 animate-pulse" style={{ animationDelay: '0.5s' }} />
-        <div className="absolute bottom-1/3 right-1/3 w-2 h-2 rounded-full bg-amber-400/40 animate-pulse" style={{ animationDelay: '1s' }} />
         
         <div className="container relative z-10">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
@@ -217,7 +292,7 @@ export default function Index() {
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="border-slate-600 text-slate-200 hover:bg-slate-800 px-8 rounded-full">
+                <Button asChild size="lg" className="bg-transparent border-2 border-slate-500 text-slate-300 hover:bg-slate-800 hover:border-slate-400 px-8 rounded-full">
                   <Link to="/cv">
                     <Download className="mr-2 h-5 w-5" />
                     Download CV
@@ -370,31 +445,39 @@ export default function Index() {
             </div>
             
             <div className="space-y-6">
-              {publications.map((pub, index) => (
-                <div key={index} className="bg-background rounded-2xl p-6 border border-border hover:shadow-lg transition-shadow">
+              {publications.length > 0 ? publications.map((pub, index) => (
+                <div key={pub.id} className="bg-background rounded-2xl p-6 border border-border hover:shadow-lg transition-shadow">
                   <div className="flex gap-6">
-                    <div className="text-4xl font-bold text-amber-500 font-serif">{pub.number}</div>
+                    <div className="text-4xl font-bold text-amber-500 font-serif">{String(index + 1).padStart(2, '0')}</div>
                     <div className="flex-1">
                       <Link to={`/publications/${pub.slug}`} className="block">
                         <h3 className="font-bold text-xl mb-2 hover:text-amber-500 transition-colors">{pub.title}</h3>
                       </Link>
                       <p className="text-muted-foreground mb-4">
-                        {pub.journal} • {pub.year} • <span className="text-amber-500">📖 {pub.citations} citations</span>
+                        {pub.journal_name || pub.conference_name} • {pub.year} • <span className="text-amber-500">📖 {pub.citation_count || 0} citations</span>
                       </p>
                       <div className="flex flex-wrap gap-3">
-                        <Button variant="outline" size="sm" className="rounded-full">
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          DOI: {pub.doi}
-                        </Button>
-                        <Button variant="ghost" size="sm" className="rounded-full">
-                          <FileText className="h-4 w-4 mr-2" />
-                          PDF
-                        </Button>
+                        {pub.doi && (
+                          <Button variant="outline" size="sm" className="rounded-full">
+                            <ExternalLink className="h-4 w-4 mr-2" />
+                            DOI: {pub.doi}
+                          </Button>
+                        )}
+                        {pub.pdf_url && (
+                          <Button variant="ghost" size="sm" className="rounded-full" asChild>
+                            <a href={pub.pdf_url} target="_blank" rel="noopener noreferrer">
+                              <FileText className="h-4 w-4 mr-2" />
+                              PDF
+                            </a>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>
                 </div>
-              ))}
+              )) : (
+                <p className="text-center text-muted-foreground py-8">No publications found.</p>
+              )}
             </div>
           </div>
         </div>
