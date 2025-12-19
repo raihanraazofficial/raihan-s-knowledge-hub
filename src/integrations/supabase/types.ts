@@ -598,6 +598,13 @@ export type Database = {
             foreignKeyName: "course_lessons_parent_id_fkey"
             columns: ["parent_id"]
             isOneToOne: false
+            referencedRelation: "course_curriculum"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_lessons_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
             referencedRelation: "course_lessons"
             referencedColumns: ["id"]
           },
@@ -947,6 +954,13 @@ export type Database = {
             foreignKeyName: "lesson_discussions_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "course_curriculum"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_discussions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "course_lessons"
             referencedColumns: ["id"]
           },
@@ -991,6 +1005,13 @@ export type Database = {
           watched_seconds?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_curriculum"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "lesson_progress_lesson_id_fkey"
             columns: ["lesson_id"]
@@ -1448,6 +1469,13 @@ export type Database = {
             foreignKeyName: "quiz_attempts_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "course_curriculum"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_attempts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "course_lessons"
             referencedColumns: ["id"]
           },
@@ -1500,6 +1528,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "quiz_questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_curriculum"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "quiz_questions_lesson_id_fkey"
             columns: ["lesson_id"]
@@ -1666,6 +1701,74 @@ export type Database = {
         }
         Relationships: []
       }
+      course_curriculum: {
+        Row: {
+          course_id: string | null
+          description: string | null
+          duration_minutes: number | null
+          id: string | null
+          is_free: boolean | null
+          lesson_type: string | null
+          order_index: number | null
+          parent_id: string | null
+          quiz_passing_score: number | null
+          title: string | null
+        }
+        Insert: {
+          course_id?: string | null
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string | null
+          is_free?: boolean | null
+          lesson_type?: string | null
+          order_index?: number | null
+          parent_id?: string | null
+          quiz_passing_score?: number | null
+          title?: string | null
+        }
+        Update: {
+          course_id?: string | null
+          description?: string | null
+          duration_minutes?: number | null
+          id?: string | null
+          is_free?: boolean | null
+          lesson_type?: string | null
+          order_index?: number | null
+          parent_id?: string | null
+          quiz_passing_score?: number | null
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_analytics"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "course_lessons_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_lessons_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "course_curriculum"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "course_lessons_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leaderboard: {
         Row: {
           avatar_url: string | null
@@ -1721,6 +1824,13 @@ export type Database = {
             foreignKeyName: "quiz_questions_lesson_id_fkey"
             columns: ["lesson_id"]
             isOneToOne: false
+            referencedRelation: "course_curriculum"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
             referencedRelation: "course_lessons"
             referencedColumns: ["id"]
           },
@@ -1751,6 +1861,13 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quiz_attempts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_curriculum"
             referencedColumns: ["id"]
           },
           {
