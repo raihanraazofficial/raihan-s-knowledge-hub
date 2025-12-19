@@ -29,6 +29,8 @@ import AdminUsers from "./pages/admin/AdminUsers";
 import AdminOrders from "./pages/admin/AdminOrders";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminPosts from "./pages/admin/AdminPosts";
+import PostEditor from "./pages/admin/PostEditor";
 
 const queryClient = new QueryClient();
 
@@ -63,6 +65,8 @@ const App = () => (
               <Route path="users" element={<AdminUsers />} />
               <Route path="orders" element={<AdminOrders />} />
               <Route path="analytics" element={<AdminAnalytics />} />
+              <Route path="posts" element={<AdminPosts />} />
+              <Route path="posts/:id" element={<PostEditor />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
             
