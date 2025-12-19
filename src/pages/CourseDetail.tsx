@@ -1,0 +1,455 @@
+import { useState } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Layout } from '@/components/layout/Layout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  ArrowLeft, Loader2, Star, Users, Clock, Award, PlayCircle, 
+  CheckCircle, Lock, BookOpen, Download
+} from 'lucide-react';
+
+export default function CourseDetail() {
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [activeLesson, setActiveLesson] = useState<string | null>(null);
+  const [enrolling, setEnrolling] = useState(false);
+
+  // Fetch course details
+  const { data: course, isLoading: courseLoading } = useQuery({
+    queryKey: ['course', slug],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('courses')
+        .select('*')
+        .eq('slug', slug)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!slug,
+  });
+
+  // Fetch course lessons
+  const { data: lessons = [] } = useQuery({
+    queryKey: ['course-lessons', course?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('course_lessons')
+        .select('*')
+        .eq('course_id', course?.id)
+        .order('order_index', { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!course?.id,
+  });
+
+  // Check enrollment status
+  const { data: enrollment, refetch: refetchEnrollment } = useQuery({
+    queryKey: ['enrollment', course?.id, user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('enrollments')
+        .select('*')
+        .eq('course_id', course?.id)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!course?.id && !!user,
+  });
+
+  // Fetch lesson progress
+  const { data: progressData = [] } = useQuery({
+    queryKey: ['lesson-progress', user?.id, lessons.map(l => l.id)],
+    queryFn: async () => {
+      if (!user || lessons.length === 0) return [];
+      const { data, error } = await supabase
+        .from('lesson_progress')
+        .select('*')
+        .eq('user_id', user.id)
+        .in('lesson_id', lessons.map(l => l.id));
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user && lessons.length > 0,
+  });
+
+  const isEnrolled = enrollment?.status === 'active';
+  const completedLessons = progressData.filter(p => p.completed).length;
+  const progressPercent = lessons.length > 0 ? (completedLessons / lessons.length) * 100 : 0;
+
+  const handleEnroll = async () => {
+    if (!user) {
+      toast({
+        title: 'Sign in required',
+        description: 'Please sign in to enroll in this course.',
+        variant: 'destructive',
+      });
+      navigate('/auth');
+      return;
+    }
+
+    // If course is free or user has already paid, enroll directly
+    if (course?.price === 0) {
+      setEnrolling(true);
+      try {
+        const { error } = await supabase.from('enrollments').insert({
+          user_id: user.id,
+          course_id: course.id,
+          status: 'active',
+        });
+        if (error) throw error;
+        toast({
+          title: 'Enrolled!',
+          description: 'You have successfully enrolled in this course.',
+        });
+        refetchEnrollment();
+      } catch (error: any) {
+        toast({
+          title: 'Error',
+          description: error.message || 'Failed to enroll.',
+          variant: 'destructive',
+        });
+      } finally {
+        setEnrolling(false);
+      }
+    } else {
+      // Redirect to checkout
+      navigate(`/checkout/course/${course?.id}`);
+    }
+  };
+
+  const handleLessonClick = (lesson: any) => {
+    if (lesson.is_free || isEnrolled) {
+      setActiveLesson(lesson.id);
+    } else {
+      toast({
+        title: 'Enroll to access',
+        description: 'Please enroll in this course to access this lesson.',
+      });
+    }
+  };
+
+  const markLessonComplete = async (lessonId: string) => {
+    if (!user) return;
+
+    try {
+      const existing = progressData.find(p => p.lesson_id === lessonId);
+      if (existing) {
+        await supabase
+          .from('lesson_progress')
+          .update({ completed: true, completed_at: new Date().toISOString() })
+          .eq('id', existing.id);
+      } else {
+        await supabase.from('lesson_progress').insert({
+          user_id: user.id,
+          lesson_id: lessonId,
+          completed: true,
+          completed_at: new Date().toISOString(),
+        });
+      }
+      toast({
+        title: 'Lesson completed!',
+        description: 'Your progress has been saved.',
+      });
+    } catch (error) {
+      console.error('Failed to mark lesson complete:', error);
+    }
+  };
+
+  const activeLessonData = lessons.find(l => l.id === activeLesson);
+
+  if (courseLoading) {
+    return (
+      <Layout>
+        <div className="flex justify-center items-center min-h-[60vh]">
+          <Loader2 className="h-8 w-8 animate-spin text-amber-400" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!course) {
+    return (
+      <Layout>
+        <div className="container py-20 text-center">
+          <h1 className="text-2xl text-white mb-4">Course not found</h1>
+          <Button asChild>
+            <Link to="/courses">Back to Courses</Link>
+          </Button>
+        </div>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout>
+      {/* Hero Section */}
+      <section className="py-12 bg-gradient-to-b from-slate-900 to-slate-800">
+        <div className="container">
+          <Button asChild variant="ghost" size="sm" className="text-slate-300 hover:text-white mb-6">
+            <Link to="/courses">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Courses
+            </Link>
+          </Button>
+
+          <div className="grid lg:grid-cols-3 gap-8">
+            {/* Course Info */}
+            <div className="lg:col-span-2">
+              <div className="flex flex-wrap gap-2 mb-4">
+                {course.is_bestseller && (
+                  <Badge className="bg-amber-500 text-slate-900">
+                    <Award className="h-3 w-3 mr-1" />
+                    Bestseller
+                  </Badge>
+                )}
+                <Badge variant="outline" className="border-slate-600 text-slate-300">
+                  <BookOpen className="h-3 w-3 mr-1" />
+                  {lessons.length} Lessons
+                </Badge>
+              </div>
+
+              <h1 className="text-3xl md:text-4xl font-bold text-white mb-4 font-serif">
+                {course.title}
+              </h1>
+
+              <p className="text-lg text-slate-300 mb-6">{course.description}</p>
+
+              <div className="flex flex-wrap items-center gap-6 text-sm text-slate-400">
+                <span className="flex items-center gap-1">
+                  <Users className="h-4 w-4" />
+                  {course.students_count || 0} students
+                </span>
+                <span className="flex items-center gap-1">
+                  <Clock className="h-4 w-4" />
+                  {course.duration_hours || 0} hours
+                </span>
+                <span className="flex items-center gap-1 text-amber-400">
+                  <Star className="h-4 w-4 fill-current" />
+                  {course.rating || 0} rating
+                </span>
+              </div>
+
+              {isEnrolled && (
+                <div className="mt-6 p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-white font-medium">Your Progress</span>
+                    <span className="text-amber-400">{Math.round(progressPercent)}%</span>
+                  </div>
+                  <Progress value={progressPercent} className="h-2" />
+                  <p className="text-sm text-slate-400 mt-2">
+                    {completedLessons} of {lessons.length} lessons completed
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Enrollment Card */}
+            <div className="lg:col-span-1">
+              <Card className="bg-slate-800/50 border-slate-700 sticky top-24">
+                <CardContent className="p-6">
+                  <img
+                    src={course.featured_image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=300&fit=crop'}
+                    alt={course.title}
+                    className="w-full h-40 object-cover rounded-lg mb-6"
+                  />
+
+                  <div className="flex items-center gap-3 mb-6">
+                    <span className="text-3xl font-bold text-amber-400">
+                      {course.price === 0 ? 'Free' : `৳${course.price}`}
+                    </span>
+                    {course.original_price && course.original_price > course.price && (
+                      <span className="text-lg text-slate-500 line-through">৳{course.original_price}</span>
+                    )}
+                  </div>
+
+                  {isEnrolled ? (
+                    <div className="space-y-3">
+                      <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" disabled>
+                        <CheckCircle className="mr-2 h-4 w-4" />
+                        Enrolled
+                      </Button>
+                      {lessons.length > 0 && (
+                        <Button 
+                          variant="outline" 
+                          className="w-full border-amber-500 text-amber-400 hover:bg-amber-500/10"
+                          onClick={() => setActiveLesson(lessons[0].id)}
+                        >
+                          <PlayCircle className="mr-2 h-4 w-4" />
+                          Continue Learning
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <Button 
+                      className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
+                      onClick={handleEnroll}
+                      disabled={enrolling}
+                    >
+                      {enrolling && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                      {course.price === 0 ? 'Enroll for Free' : 'Enroll Now'}
+                    </Button>
+                  )}
+
+                  <div className="mt-6 space-y-3 text-sm text-slate-400">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-emerald-500" />
+                      Full lifetime access
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-emerald-500" />
+                      Certificate of completion
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-emerald-500" />
+                      Access on mobile and desktop
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Video Player & Lessons */}
+      <section className="py-12 bg-slate-900">
+        <div className="container">
+          <div className="grid lg:grid-cols-3 gap-8">
+            {/* Video Player */}
+            <div className="lg:col-span-2">
+              {activeLessonData ? (
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardContent className="p-0">
+                    {activeLessonData.video_url ? (
+                      <div className="aspect-video bg-black rounded-t-lg overflow-hidden">
+                        <iframe
+                          src={activeLessonData.video_url.replace('watch?v=', 'embed/')}
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+                    ) : (
+                      <div className="aspect-video bg-slate-900 rounded-t-lg flex items-center justify-center">
+                        <p className="text-slate-500">No video available for this lesson</p>
+                      </div>
+                    )}
+                    <div className="p-6">
+                      <h2 className="text-xl font-semibold text-white mb-2">{activeLessonData.title}</h2>
+                      <p className="text-slate-400 mb-4">{activeLessonData.description}</p>
+                      {activeLessonData.content && (
+                        <div className="prose prose-invert max-w-none text-slate-300">
+                          {activeLessonData.content}
+                        </div>
+                      )}
+                      {isEnrolled && (
+                        <Button 
+                          className="mt-6 bg-emerald-600 hover:bg-emerald-700"
+                          onClick={() => markLessonComplete(activeLessonData.id)}
+                        >
+                          <CheckCircle className="mr-2 h-4 w-4" />
+                          Mark as Complete
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardContent className="p-12 text-center">
+                    <PlayCircle className="h-16 w-16 text-slate-600 mx-auto mb-4" />
+                    <h3 className="text-xl text-white mb-2">Select a lesson to start</h3>
+                    <p className="text-slate-400">Choose a lesson from the curriculum to begin learning</p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+
+            {/* Lesson List */}
+            <div className="lg:col-span-1">
+              <Card className="bg-slate-800/50 border-slate-700">
+                <CardHeader>
+                  <CardTitle className="text-white flex items-center gap-2">
+                    <BookOpen className="h-5 w-5 text-amber-400" />
+                    Course Curriculum
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  {lessons.length === 0 ? (
+                    <div className="p-6 text-center text-slate-400">
+                      No lessons available yet
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-700">
+                      {lessons.map((lesson, index) => {
+                        const isCompleted = progressData.some(p => p.lesson_id === lesson.id && p.completed);
+                        const canAccess = lesson.is_free || isEnrolled;
+                        const isActive = activeLesson === lesson.id;
+
+                        return (
+                          <button
+                            key={lesson.id}
+                            onClick={() => handleLessonClick(lesson)}
+                            className={`w-full p-4 text-left flex items-center gap-3 transition-colors ${
+                              isActive 
+                                ? 'bg-amber-500/10 border-l-2 border-amber-500' 
+                                : 'hover:bg-slate-700/50'
+                            } ${!canAccess ? 'opacity-60' : ''}`}
+                          >
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                              isCompleted 
+                                ? 'bg-emerald-500/20 text-emerald-400' 
+                                : canAccess 
+                                  ? 'bg-slate-700 text-slate-400' 
+                                  : 'bg-slate-700 text-slate-500'
+                            }`}>
+                              {isCompleted ? (
+                                <CheckCircle className="h-4 w-4" />
+                              ) : canAccess ? (
+                                <PlayCircle className="h-4 w-4" />
+                              ) : (
+                                <Lock className="h-4 w-4" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-white'}`}>
+                                {index + 1}. {lesson.title}
+                              </p>
+                              <p className="text-xs text-slate-500 flex items-center gap-2">
+                                <Clock className="h-3 w-3" />
+                                {lesson.duration_minutes || 0} min
+                                {lesson.is_free && !isEnrolled && (
+                                  <Badge variant="outline" className="text-xs border-emerald-500 text-emerald-400">
+                                    Free
+                                  </Badge>
+                                )}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </section>
+    </Layout>
+  );
+}
