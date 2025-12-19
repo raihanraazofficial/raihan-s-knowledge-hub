@@ -184,7 +184,7 @@ export default function BloggerDashboard() {
               <p className="text-muted-foreground">Manage your blog posts and content</p>
             </div>
             <Button asChild>
-              <Link to="/admin/posts/new">
+              <Link to="/blogger/posts/new">
                 <Plus className="h-4 w-4 mr-2" />
                 New Post
               </Link>
@@ -300,7 +300,7 @@ function PostsTable({ posts, onDelete }: { posts: any[]; onDelete: (id: string) 
           <h3 className="text-lg font-semibold mb-2">No posts yet</h3>
           <p className="text-muted-foreground mb-4">Start writing your first blog post</p>
           <Button asChild>
-            <Link to="/admin/posts/new">Create Post</Link>
+            <Link to="/blogger/posts/new">Create Post</Link>
           </Button>
         </CardContent>
       </Card>
@@ -340,7 +340,7 @@ function PostsTable({ posts, onDelete }: { posts: any[]; onDelete: (id: string) 
                 </TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="icon" asChild>
-                    <Link to={`/admin/posts/${post.id}`}>
+                    <Link to={`/blogger/posts/${post.id}`}>
                       <Edit className="h-4 w-4" />
                     </Link>
                   </Button>

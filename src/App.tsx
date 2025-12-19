@@ -25,6 +25,7 @@ import Certificate from "./pages/Certificate";
 import VerifyCertificate from "./pages/VerifyCertificate";
 import ProfileSettings from "./pages/ProfileSettings";
 import BloggerDashboard from "./pages/BloggerDashboard";
+import BloggerPostEditor from "./pages/BloggerPostEditor";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import NotFound from "./pages/NotFound";
@@ -82,6 +83,8 @@ const App = () => (
             <Route path="/verify-certificate" element={<VerifyCertificate />} />
             <Route path="/profile" element={<ProfileSettings />} />
             <Route path="/blogger" element={<BloggerDashboard />} />
+            <Route path="/blogger/posts/new" element={<BloggerPostEditor />} />
+            <Route path="/blogger/posts/:id" element={<BloggerPostEditor />} />
             <Route path="/teacher" element={<TeacherDashboard />} />
             <Route path="/customer" element={<CustomerDashboard />} />
             

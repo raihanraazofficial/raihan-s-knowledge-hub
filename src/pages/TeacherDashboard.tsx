@@ -47,54 +47,88 @@ export default function TeacherDashboard() {
     enabled: !!user,
   });
 
-  // Fetch courses
+  // Fetch teacher's assigned courses
   const { data: courses, isLoading: coursesLoading } = useQuery({
-    queryKey: ['teacher-courses'],
+    queryKey: ['teacher-courses', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('courses')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data;
+      if (!user) return [];
+      // Get courses assigned to this teacher, or all if admin
+      const { data: roleData } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .eq('role', 'admin')
+        .single();
+      
+      const isAdmin = !!roleData;
+      
+      if (isAdmin) {
+        const { data, error } = await supabase
+          .from('courses')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        return data;
+      } else {
+        const { data, error } = await supabase
+          .from('courses')
+          .select('*')
+          .eq('teacher_id', user.id)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        return data;
+      }
     },
     enabled: !!user && hasRole,
   });
 
-  // Fetch enrollment stats
+  // Fetch enrollment stats for teacher's courses
   const { data: enrollmentStats } = useQuery({
-    queryKey: ['teacher-enrollment-stats'],
+    queryKey: ['teacher-enrollment-stats', user?.id, courses],
     queryFn: async () => {
+      if (!courses || courses.length === 0) return [];
+      const courseIds = courses.map(c => c.id);
       const { data, error } = await supabase
         .from('student_course_analytics')
-        .select('*');
+        .select('*')
+        .in('course_id', courseIds);
       if (error) throw error;
       return data;
     },
-    enabled: !!user && hasRole,
+    enabled: !!user && hasRole && !!courses && courses.length > 0,
   });
 
-  // Fetch overall stats
+  // Fetch overall stats for teacher's courses
   const { data: stats } = useQuery({
-    queryKey: ['teacher-stats'],
+    queryKey: ['teacher-stats', user?.id, courses],
     queryFn: async () => {
+      if (!courses || courses.length === 0) {
+        return { totalStudents: 0, activeStudents: 0, completedCourses: 0, totalCertificates: 0 };
+      }
+      
+      const courseIds = courses.map(c => c.id);
+      
       const { count: totalStudents } = await supabase
         .from('enrollments')
-        .select('*', { count: 'exact', head: true });
+        .select('*', { count: 'exact', head: true })
+        .in('course_id', courseIds);
 
       const { count: activeStudents } = await supabase
         .from('enrollments')
         .select('*', { count: 'exact', head: true })
+        .in('course_id', courseIds)
         .eq('status', 'active');
 
       const { count: completedCourses } = await supabase
         .from('enrollments')
         .select('*', { count: 'exact', head: true })
+        .in('course_id', courseIds)
         .eq('status', 'completed');
 
       const { count: totalCertificates } = await supabase
         .from('certificates')
-        .select('*', { count: 'exact', head: true });
+        .select('*', { count: 'exact', head: true })
+        .in('course_id', courseIds);
 
       return {
         totalStudents: totalStudents || 0,
@@ -103,7 +137,7 @@ export default function TeacherDashboard() {
         totalCertificates: totalCertificates || 0,
       };
     },
-    enabled: !!user && hasRole,
+    enabled: !!user && hasRole && !!courses,
   });
 
   // Fetch recent quiz activity
