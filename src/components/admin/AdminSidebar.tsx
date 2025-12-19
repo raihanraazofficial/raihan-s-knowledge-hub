@@ -6,7 +6,8 @@ import {
   BookOpen,
   FileText,
   Package,
-  Settings
+  Settings,
+  Award
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -32,6 +33,7 @@ const managementItems = [
   { title: 'Courses', url: '/admin/courses', icon: BookOpen },
   { title: 'Blog Posts', url: '/admin/posts', icon: FileText },
   { title: 'Products', url: '/admin/products', icon: Package },
+  { title: 'Certificates', url: '/admin/certificates', icon: Award },
 ];
 
 const settingsItems = [
