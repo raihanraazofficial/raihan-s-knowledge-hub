@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Select,
   SelectContent,
@@ -33,6 +34,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Edit, Trash2, Copy, Ticket, Percent, DollarSign } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface Coupon {
   id: string;
@@ -47,7 +49,19 @@ interface Coupon {
   valid_until: string | null;
   is_active: boolean;
   applicable_courses: string[];
+  applicable_products: string[];
+  product_type: string;
   created_at: string;
+}
+
+interface Course {
+  id: string;
+  title: string;
+}
+
+interface DigitalProduct {
+  id: string;
+  title: string;
 }
 
 export default function AdminCoupons() {
@@ -65,6 +79,9 @@ export default function AdminCoupons() {
   const [validFrom, setValidFrom] = useState('');
   const [validUntil, setValidUntil] = useState('');
   const [isActive, setIsActive] = useState(true);
+  const [productType, setProductType] = useState<'all' | 'course' | 'digital'>('all');
+  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
+  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
 
   const { data: coupons, isLoading } = useQuery({
     queryKey: ['admin-coupons'],
@@ -75,6 +92,30 @@ export default function AdminCoupons() {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as Coupon[];
+    },
+  });
+
+  const { data: courses } = useQuery({
+    queryKey: ['all-courses'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('courses')
+        .select('id, title')
+        .order('title');
+      if (error) throw error;
+      return data as Course[];
+    },
+  });
+
+  const { data: digitalProducts } = useQuery({
+    queryKey: ['all-digital-products'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('digital_resources')
+        .select('id, title')
+        .order('title');
+      if (error) throw error;
+      return data as DigitalProduct[];
     },
   });
 
@@ -89,6 +130,9 @@ export default function AdminCoupons() {
       valid_from: string | null;
       valid_until: string | null;
       is_active: boolean;
+      product_type: string;
+      applicable_courses: string[];
+      applicable_products: string[];
     }) => {
       if (editingCoupon) {
         const { error } = await supabase
@@ -137,6 +181,9 @@ export default function AdminCoupons() {
     setValidFrom('');
     setValidUntil('');
     setIsActive(true);
+    setProductType('all');
+    setSelectedCourses([]);
+    setSelectedProducts([]);
   };
 
   const handleEdit = (coupon: Coupon) => {
@@ -149,6 +196,9 @@ export default function AdminCoupons() {
     setMaxUses(coupon.max_uses?.toString() || '');
     setValidFrom(coupon.valid_from?.split('T')[0] || '');
     setValidUntil(coupon.valid_until?.split('T')[0] || '');
+    setProductType((coupon.product_type as 'all' | 'course' | 'digital') || 'all');
+    setSelectedCourses(coupon.applicable_courses || []);
+    setSelectedProducts(coupon.applicable_products || []);
     setIsActive(coupon.is_active);
     setDialogOpen(true);
   };
@@ -169,6 +219,9 @@ export default function AdminCoupons() {
       valid_from: validFrom || null,
       valid_until: validUntil || null,
       is_active: isActive,
+      product_type: productType,
+      applicable_courses: productType === 'course' || productType === 'all' ? selectedCourses : [],
+      applicable_products: productType === 'digital' || productType === 'all' ? selectedProducts : [],
     });
   };
 
@@ -441,6 +494,75 @@ export default function AdminCoupons() {
                 />
               </div>
             </div>
+
+            {/* Product Type Selection */}
+            <div className="space-y-2">
+              <Label>Applicable To</Label>
+              <Select value={productType} onValueChange={(v) => setProductType(v as 'all' | 'course' | 'digital')}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Products</SelectItem>
+                  <SelectItem value="course">Courses Only</SelectItem>
+                  <SelectItem value="digital">Digital Products Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Course Selection */}
+            {(productType === 'all' || productType === 'course') && courses && courses.length > 0 && (
+              <div className="space-y-2">
+                <Label>Specific Courses (leave empty for all)</Label>
+                <ScrollArea className="h-32 border rounded-md p-2">
+                  {courses.map((course) => (
+                    <div key={course.id} className="flex items-center gap-2 py-1">
+                      <Checkbox
+                        id={`course-${course.id}`}
+                        checked={selectedCourses.includes(course.id)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedCourses([...selectedCourses, course.id]);
+                          } else {
+                            setSelectedCourses(selectedCourses.filter(id => id !== course.id));
+                          }
+                        }}
+                      />
+                      <label htmlFor={`course-${course.id}`} className="text-sm cursor-pointer">
+                        {course.title}
+                      </label>
+                    </div>
+                  ))}
+                </ScrollArea>
+              </div>
+            )}
+
+            {/* Digital Product Selection */}
+            {(productType === 'all' || productType === 'digital') && digitalProducts && digitalProducts.length > 0 && (
+              <div className="space-y-2">
+                <Label>Specific Digital Products (leave empty for all)</Label>
+                <ScrollArea className="h-32 border rounded-md p-2">
+                  {digitalProducts.map((product) => (
+                    <div key={product.id} className="flex items-center gap-2 py-1">
+                      <Checkbox
+                        id={`product-${product.id}`}
+                        checked={selectedProducts.includes(product.id)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedProducts([...selectedProducts, product.id]);
+                          } else {
+                            setSelectedProducts(selectedProducts.filter(id => id !== product.id));
+                          }
+                        }}
+                      />
+                      <label htmlFor={`product-${product.id}`} className="text-sm cursor-pointer">
+                        {product.title}
+                      </label>
+                    </div>
+                  ))}
+                </ScrollArea>
+              </div>
+            )}
 
             <div className="flex items-center gap-2">
               <Switch checked={isActive} onCheckedChange={setIsActive} />

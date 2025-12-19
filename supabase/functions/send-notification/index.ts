@@ -9,7 +9,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice";
+  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply";
   to: string;
   customerName: string;
   productName: string;
@@ -26,6 +26,12 @@ interface NotificationRequest {
   currency?: string;
   paymentMethod?: string;
   transactionId?: string;
+  // Blog/Discussion specific
+  postTitle?: string;
+  commentAuthor?: string;
+  commentContent?: string;
+  postUrl?: string;
+  lessonTitle?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -50,7 +56,12 @@ const handler = async (req: Request): Promise<Response> => {
       amount,
       currency,
       paymentMethod,
-      transactionId
+      transactionId,
+      postTitle,
+      commentAuthor,
+      commentContent,
+      postUrl,
+      lessonTitle
     }: NotificationRequest = await req.json();
 
     console.log(`Sending ${type} notification to ${to}`);
@@ -213,6 +224,48 @@ const handler = async (req: Request): Promise<Response> => {
               <p style="margin: 10px 0 0 0;"><strong>Payment Method:</strong> ${paymentMethod}</p>
               <p style="margin: 10px 0 0 0;"><strong>Transaction ID:</strong> ${transactionId}</p>
             </div>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "blog_comment":
+        subject = `💬 New Comment on "${postTitle}"`;
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #2563eb;">New Comment on Your Blog Post</h1>
+            <p>Dear ${customerName},</p>
+            <p>Someone has commented on your blog post <strong>"${postTitle}"</strong>.</p>
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Commented by:</strong> ${commentAuthor}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Comment:</strong></p>
+              <p style="margin: 10px 0 0 0; padding: 10px; background: white; border-radius: 4px; font-style: italic;">${commentContent}</p>
+            </div>
+            ${postUrl ? `<p><a href="${postUrl}" style="color: #2563eb;">View Comment →</a></p>` : ''}
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "discussion_reply":
+        subject = `💬 New Reply in "${lessonTitle || courseName}"`;
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #2563eb;">New Reply to Your Discussion</h1>
+            <p>Dear ${customerName},</p>
+            <p>Someone has replied to your discussion in <strong>"${lessonTitle || courseName}"</strong>.</p>
+            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Replied by:</strong> ${commentAuthor}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Reply:</strong></p>
+              <p style="margin: 10px 0 0 0; padding: 10px; background: white; border-radius: 4px; font-style: italic;">${commentContent}</p>
+            </div>
+            <p>Log in to your account to continue the discussion!</p>
             <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
               Best regards,<br>
               The Team

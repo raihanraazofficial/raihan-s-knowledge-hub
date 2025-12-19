@@ -26,6 +26,7 @@ import VerifyCertificate from "./pages/VerifyCertificate";
 import ProfileSettings from "./pages/ProfileSettings";
 import BloggerDashboard from "./pages/BloggerDashboard";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import CustomerDashboard from "./pages/CustomerDashboard";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -82,6 +83,7 @@ const App = () => (
             <Route path="/profile" element={<ProfileSettings />} />
             <Route path="/blogger" element={<BloggerDashboard />} />
             <Route path="/teacher" element={<TeacherDashboard />} />
+            <Route path="/customer" element={<CustomerDashboard />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
