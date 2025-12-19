@@ -117,7 +117,7 @@ export default function TeacherDashboard() {
     enabled: !!user,
   });
 
-  // Fetch teacher's assigned courses
+  // Fetch teacher's assigned courses (including courses where user is co-instructor)
   const { data: courses, isLoading: coursesLoading } = useQuery({
     queryKey: ['teacher-courses', user?.id],
     queryFn: async () => {
@@ -139,37 +139,64 @@ export default function TeacherDashboard() {
         if (error) throw error;
         return data;
       } else {
-        const { data, error } = await supabase
-          .from('courses')
-          .select('*')
-          .eq('teacher_id', user.id)
-          .order('created_at', { ascending: false });
-        if (error) throw error;
-        return data;
+        // Get courses where user is primary teacher OR co-instructor
+        const [ownedResult, coTeachingResult] = await Promise.all([
+          supabase
+            .from('courses')
+            .select('*')
+            .eq('teacher_id', user.id),
+          supabase
+            .from('course_teachers')
+            .select('course_id')
+            .eq('user_id', user.id)
+        ]);
+        
+        if (ownedResult.error) throw ownedResult.error;
+        
+        const ownedCourses = ownedResult.data || [];
+        const coTeachingCourseIds = coTeachingResult.data?.map(ct => ct.course_id) || [];
+        
+        // Fetch co-teaching courses if any
+        let coTeachingCourses: typeof ownedCourses = [];
+        if (coTeachingCourseIds.length > 0) {
+          const { data, error } = await supabase
+            .from('courses')
+            .select('*')
+            .in('id', coTeachingCourseIds);
+          if (error) throw error;
+          coTeachingCourses = data || [];
+        }
+        
+        // Merge and deduplicate
+        const allCourses = [...ownedCourses, ...coTeachingCourses];
+        const uniqueCourses = Array.from(new Map(allCourses.map(c => [c.id, c])).values());
+        return uniqueCourses.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
       }
     },
     enabled: !!user && hasRole,
   });
 
   // Fetch enrollment stats for teacher's courses
-  const { data: enrollmentStats } = useQuery({
-    queryKey: ['teacher-enrollment-stats', user?.id, courses],
+  const { data: enrollmentStats, isLoading: enrollmentLoading } = useQuery({
+    queryKey: ['teacher-enrollment-stats', user?.id, courses?.map(c => c.id)],
     queryFn: async () => {
       if (!courses || courses.length === 0) return [];
       const courseIds = courses.map(c => c.id);
       const { data, error } = await supabase
         .from('student_course_analytics')
         .select('*')
-        .in('course_id', courseIds);
+        .in('course_id', courseIds)
+        .limit(500); // Limit for performance
       if (error) throw error;
       return data;
     },
     enabled: !!user && hasRole && !!courses && courses.length > 0,
+    staleTime: 30000, // Cache for 30 seconds
   });
 
-  // Fetch overall stats for teacher's courses
-  const { data: stats } = useQuery({
-    queryKey: ['teacher-stats', user?.id, courses],
+  // Fetch overall stats for teacher's courses - parallelized
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ['teacher-stats', user?.id, courses?.map(c => c.id)],
     queryFn: async () => {
       if (!courses || courses.length === 0) {
         return { totalStudents: 0, activeStudents: 0, completedCourses: 0, totalCertificates: 0 };
@@ -177,41 +204,28 @@ export default function TeacherDashboard() {
       
       const courseIds = courses.map(c => c.id);
       
-      const { count: totalStudents } = await supabase
-        .from('enrollments')
-        .select('*', { count: 'exact', head: true })
-        .in('course_id', courseIds);
-
-      const { count: activeStudents } = await supabase
-        .from('enrollments')
-        .select('*', { count: 'exact', head: true })
-        .in('course_id', courseIds)
-        .eq('status', 'active');
-
-      const { count: completedCourses } = await supabase
-        .from('enrollments')
-        .select('*', { count: 'exact', head: true })
-        .in('course_id', courseIds)
-        .eq('status', 'completed');
-
-      const { count: totalCertificates } = await supabase
-        .from('certificates')
-        .select('*', { count: 'exact', head: true })
-        .in('course_id', courseIds);
+      // Run all count queries in parallel
+      const [totalResult, activeResult, completedResult, certResult] = await Promise.all([
+        supabase.from('enrollments').select('*', { count: 'exact', head: true }).in('course_id', courseIds),
+        supabase.from('enrollments').select('*', { count: 'exact', head: true }).in('course_id', courseIds).eq('status', 'active'),
+        supabase.from('enrollments').select('*', { count: 'exact', head: true }).in('course_id', courseIds).eq('status', 'completed'),
+        supabase.from('certificates').select('*', { count: 'exact', head: true }).in('course_id', courseIds),
+      ]);
 
       return {
-        totalStudents: totalStudents || 0,
-        activeStudents: activeStudents || 0,
-        completedCourses: completedCourses || 0,
-        totalCertificates: totalCertificates || 0,
+        totalStudents: totalResult.count || 0,
+        activeStudents: activeResult.count || 0,
+        completedCourses: completedResult.count || 0,
+        totalCertificates: certResult.count || 0,
       };
     },
     enabled: !!user && hasRole && !!courses,
+    staleTime: 30000,
   });
 
-  // Fetch recent quiz activity with student profiles
+  // Fetch recent quiz activity with student profiles - optimized
   const { data: recentQuizzes } = useQuery({
-    queryKey: ['teacher-recent-quizzes', courses],
+    queryKey: ['teacher-recent-quizzes', courses?.map(c => c.id)],
     queryFn: async () => {
       if (!courses || courses.length === 0) return [];
       const courseIds = courses.map(c => c.id);
@@ -233,9 +247,10 @@ export default function TeacherDashboard() {
         .limit(20);
       
       if (error) throw error;
+      if (!data || data.length === 0) return [];
       
       // Get profiles for the quiz attempts
-      const userIds = [...new Set(data?.map(a => a.user_id) || [])];
+      const userIds = [...new Set(data.map(a => a.user_id))];
       const { data: profiles } = await supabase
         .from('profiles')
         .select('id, full_name, email')
@@ -244,18 +259,19 @@ export default function TeacherDashboard() {
       const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
       const lessonMap = new Map(lessons.map(l => [l.id, l]));
       
-      return data?.map(attempt => ({
+      return data.map(attempt => ({
         ...attempt,
         profile: profileMap.get(attempt.user_id),
         lesson: lessonMap.get(attempt.lesson_id),
-      })) || [];
+      }));
     },
     enabled: !!user && hasRole && !!courses && courses.length > 0,
+    staleTime: 30000,
   });
 
   // Fetch certificates for teacher's courses
   const { data: certificates } = useQuery({
-    queryKey: ['teacher-certificates', courses],
+    queryKey: ['teacher-certificates', courses?.map(c => c.id)],
     queryFn: async () => {
       if (!courses || courses.length === 0) return [];
       const courseIds = courses.map(c => c.id);
@@ -263,16 +279,18 @@ export default function TeacherDashboard() {
         .from('certificates')
         .select('*')
         .in('course_id', courseIds)
-        .order('issued_at', { ascending: false });
+        .order('issued_at', { ascending: false })
+        .limit(100);
       if (error) throw error;
       return data;
     },
     enabled: !!user && hasRole && !!courses && courses.length > 0,
+    staleTime: 30000,
   });
 
   // Fetch quiz questions analytics
   const { data: questionAnalytics } = useQuery({
-    queryKey: ['teacher-question-analytics', courses],
+    queryKey: ['teacher-question-analytics', courses?.map(c => c.id)],
     queryFn: async () => {
       if (!courses || courses.length === 0) return [];
       const courseIds = courses.map(c => c.id);
@@ -297,11 +315,12 @@ export default function TeacherDashboard() {
       return data;
     },
     enabled: !!user && hasRole && !!courses && courses.length > 0,
+    staleTime: 60000, // Cache longer - analytics don't change frequently
   });
 
-  // Fetch lesson discussions
+  // Fetch lesson discussions - optimized
   const { data: discussions } = useQuery({
-    queryKey: ['teacher-discussions', courses],
+    queryKey: ['teacher-discussions', courses?.map(c => c.id)],
     queryFn: async () => {
       if (!courses || courses.length === 0) return [];
       const courseIds = courses.map(c => c.id);
@@ -324,39 +343,36 @@ export default function TeacherDashboard() {
         .limit(20);
       
       if (error) throw error;
+      if (!data || data.length === 0) return [];
       
-      // Get profiles
-      const userIds = [...new Set(data?.map(d => d.user_id) || [])];
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, full_name')
-        .in('id', userIds);
+      // Get profiles and reply counts in parallel
+      const userIds = [...new Set(data.map(d => d.user_id))];
+      const discussionIds = data.map(d => d.id);
       
-      const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+      const [profilesResult, repliesResult] = await Promise.all([
+        supabase.from('profiles').select('id, full_name').in('id', userIds),
+        supabase.from('lesson_discussions').select('parent_id').in('parent_id', discussionIds)
+      ]);
+      
+      const profileMap = new Map(profilesResult.data?.map(p => [p.id, p]) || []);
       const lessonMap = new Map(lessons.map(l => [l.id, l]));
       
-      // Get reply counts
-      const discussionIds = data?.map(d => d.id) || [];
-      const { data: replies } = await supabase
-        .from('lesson_discussions')
-        .select('parent_id')
-        .in('parent_id', discussionIds);
-      
       const replyCountMap = new Map<string, number>();
-      replies?.forEach(r => {
+      repliesResult.data?.forEach(r => {
         if (r.parent_id) {
           replyCountMap.set(r.parent_id, (replyCountMap.get(r.parent_id) || 0) + 1);
         }
       });
       
-      return data?.map(discussion => ({
+      return data.map(discussion => ({
         ...discussion,
         profile: profileMap.get(discussion.user_id),
         lesson: lessonMap.get(discussion.lesson_id),
         replyCount: replyCountMap.get(discussion.id) || 0,
-      })) || [];
+      }));
     },
     enabled: !!user && hasRole && !!courses && courses.length > 0,
+    staleTime: 30000,
   });
 
   // Create course mutation
