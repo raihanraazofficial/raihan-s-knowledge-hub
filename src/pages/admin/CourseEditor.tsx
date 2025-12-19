@@ -20,7 +20,9 @@ import {
 } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { LessonQuizEditor } from '@/components/quiz/LessonQuizEditor';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -67,6 +69,19 @@ export default function CourseEditor() {
   const isEditing = !!id && id !== 'new';
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [deleteLessonId, setDeleteLessonId] = useState<string | null>(null);
+  const [openQuizEditors, setOpenQuizEditors] = useState<Set<string>>(new Set());
+
+  const toggleQuizEditor = (lessonId: string) => {
+    setOpenQuizEditors(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(lessonId)) {
+        newSet.delete(lessonId);
+      } else {
+        newSet.add(lessonId);
+      }
+      return newSet;
+    });
+  };
 
   const form = useForm<CourseFormData>({
     resolver: zodResolver(courseSchema),
@@ -613,6 +628,40 @@ export default function CourseEditor() {
                             className="font-mono text-sm"
                           />
                         </div>
+
+                        {/* Quiz Editor - only for saved lessons */}
+                        {!lesson.id.startsWith('new-') && (
+                          <Collapsible 
+                            open={openQuizEditors.has(lesson.id)}
+                            onOpenChange={() => toggleQuizEditor(lesson.id)}
+                          >
+                            <CollapsibleTrigger asChild>
+                              <Button 
+                                type="button" 
+                                variant="outline" 
+                                className="w-full justify-between"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <HelpCircle className="h-4 w-4" />
+                                  Quiz Questions
+                                </span>
+                                {openQuizEditors.has(lesson.id) ? (
+                                  <ChevronUp className="h-4 w-4" />
+                                ) : (
+                                  <ChevronDown className="h-4 w-4" />
+                                )}
+                              </Button>
+                            </CollapsibleTrigger>
+                            <CollapsibleContent className="pt-4">
+                              <LessonQuizEditor lessonId={lesson.id} />
+                            </CollapsibleContent>
+                          </Collapsible>
+                        )}
+                        {lesson.id.startsWith('new-') && (
+                          <p className="text-sm text-muted-foreground italic">
+                            Save the course first to add quiz questions to this lesson.
+                          </p>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
