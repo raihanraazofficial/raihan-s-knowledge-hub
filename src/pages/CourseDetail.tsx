@@ -19,6 +19,7 @@ import {
 import { CourseInstructors } from '@/components/course/CourseInstructors';
 import { CourseShare } from '@/components/course/CourseShare';
 import { CourseReviews } from '@/components/course/CourseReviews';
+import { WishlistButton } from '@/components/course/WishlistButton';
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -364,14 +365,17 @@ export default function CourseDetail() {
                         )}
                       </div>
                     ) : (
-                      <Button 
-                        className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
-                        onClick={handleEnroll}
-                        disabled={enrolling}
-                      >
-                        {enrolling && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                        {course.price === 0 ? 'Enroll for Free' : 'Enroll Now'}
-                      </Button>
+                      <div className="space-y-3">
+                        <Button 
+                          className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
+                          onClick={handleEnroll}
+                          disabled={enrolling}
+                        >
+                          {enrolling && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                          {course.price === 0 ? 'Enroll for Free' : 'Enroll Now'}
+                        </Button>
+                        <WishlistButton courseId={course.id} variant="full" className="w-full" />
+                      </div>
                     )}
 
                     <div className="mt-6 space-y-3 text-sm text-slate-400">

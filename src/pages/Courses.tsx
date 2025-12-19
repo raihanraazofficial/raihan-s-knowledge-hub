@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { Star, Users, Clock, Award, Loader2 } from 'lucide-react';
 import { AnimatedSection } from '@/hooks/useScrollAnimation';
 import { CourseShare } from '@/components/course/CourseShare';
+import { WishlistButton } from '@/components/course/WishlistButton';
 
 export default function Courses() {
   const { data: courses = [], isLoading } = useQuery({
@@ -92,6 +93,7 @@ export default function Courses() {
                           )}
                         </div>
                         <div className="flex items-center gap-2">
+                          <WishlistButton courseId={course.id} />
                           <CourseShare courseTitle={course.title} courseSlug={course.slug} />
                           <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
                             <Link to={`/courses/${course.slug}`}>Enroll Now</Link>
