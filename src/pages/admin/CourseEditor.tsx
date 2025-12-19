@@ -609,11 +609,50 @@ export default function CourseEditor() {
     }
   }, [courseLessons]);
 
+  // Generate unique slug from title
+  const generateUniqueSlug = async (title: string, existingSlug?: string): Promise<string> => {
+    const baseSlug = title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .trim();
+    
+    // Check if slug exists
+    const { data: existing } = await supabase
+      .from('courses')
+      .select('slug')
+      .ilike('slug', `${baseSlug}%`);
+    
+    if (!existing || existing.length === 0) return baseSlug;
+    
+    // If editing and slug is same, keep it
+    if (existingSlug && existing.some(e => e.slug === existingSlug)) {
+      return existingSlug;
+    }
+    
+    // Find unique suffix
+    const existingSlugs = new Set(existing.map(e => e.slug));
+    if (!existingSlugs.has(baseSlug)) return baseSlug;
+    
+    let counter = 2;
+    while (existingSlugs.has(`${baseSlug}-${counter}`)) {
+      counter++;
+    }
+    return `${baseSlug}-${counter}`;
+  };
+
   const saveMutation = useMutation({
     mutationFn: async (data: CourseFormData) => {
+      // Generate unique slug if empty or for new courses
+      let finalSlug = data.slug;
+      if (!finalSlug || (!isEditing && finalSlug === '')) {
+        finalSlug = await generateUniqueSlug(data.title, isEditing ? course?.slug : undefined);
+      }
+
       const courseData = {
         title: data.title,
-        slug: data.slug,
+        slug: finalSlug,
         description: data.description || null,
         featured_image: data.featured_image || null,
         price: data.price,

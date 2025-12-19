@@ -1119,6 +1119,77 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_history: {
+        Row: {
+          amount: number
+          course_id: string | null
+          created_at: string
+          enrollment_id: string | null
+          id: string
+          notes: string | null
+          payment_method: string | null
+          processed_by: string | null
+          transaction_id: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          course_id?: string | null
+          created_at?: string
+          enrollment_id?: string | null
+          id?: string
+          notes?: string | null
+          payment_method?: string | null
+          processed_by?: string | null
+          transaction_id?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          course_id?: string | null
+          created_at?: string
+          enrollment_id?: string | null
+          id?: string
+          notes?: string | null
+          payment_method?: string | null
+          processed_by?: string | null
+          transaction_id?: string | null
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_history_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_analytics"
+            referencedColumns: ["course_id"]
+          },
+          {
+            foreignKeyName: "payment_history_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_history_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_history_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "student_course_analytics"
+            referencedColumns: ["enrollment_id"]
+          },
+        ]
+      }
       pending_2fa_auth: {
         Row: {
           created_at: string
