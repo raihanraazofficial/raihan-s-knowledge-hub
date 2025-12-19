@@ -7,6 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Plus, Trash2, Save, Loader2, GripVertical, Download, Upload, Eye } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -39,13 +41,27 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { QuizPlayer } from './QuizPlayer';
+import { Badge } from '@/components/ui/badge';
 
-interface QuizQuestion {
+export type QuestionType = 'multiple_choice' | 'multiple_select' | 'true_false' | 'fill_blank';
+
+export interface QuizQuestion {
   id: string;
   question: string;
+  question_type: QuestionType;
   options: string[];
   correct_answer: number;
+  correct_answers: number[] | null;
+  fill_blank_answer: string | null;
+  case_sensitive: boolean;
   explanation: string | null;
   order_index: number;
 }
@@ -54,15 +70,30 @@ interface LessonQuizEditorProps {
   lessonId: string;
 }
 
+const questionTypeLabels: Record<QuestionType, string> = {
+  multiple_choice: 'Multiple Choice',
+  multiple_select: 'Multiple Select',
+  true_false: 'True/False',
+  fill_blank: 'Fill in the Blank',
+};
+
 interface SortableQuestionCardProps {
   question: QuizQuestion;
   index: number;
   onUpdate: (index: number, field: keyof QuizQuestion, value: any) => void;
   onUpdateOption: (questionIndex: number, optionIndex: number, value: string) => void;
+  onToggleCorrectAnswer: (questionIndex: number, optionIndex: number) => void;
   onDelete: (index: number) => void;
 }
 
-function SortableQuestionCard({ question, index, onUpdate, onUpdateOption, onDelete }: SortableQuestionCardProps) {
+function SortableQuestionCard({ 
+  question, 
+  index, 
+  onUpdate, 
+  onUpdateOption, 
+  onToggleCorrectAnswer,
+  onDelete 
+}: SortableQuestionCardProps) {
   const {
     attributes,
     listeners,
@@ -76,6 +107,34 @@ function SortableQuestionCard({ question, index, onUpdate, onUpdateOption, onDel
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
+  };
+
+  const handleTypeChange = (newType: QuestionType) => {
+    onUpdate(index, 'question_type', newType);
+    
+    // Reset options based on type
+    if (newType === 'true_false') {
+      onUpdate(index, 'options', ['True', 'False']);
+      onUpdate(index, 'correct_answer', 0);
+      onUpdate(index, 'correct_answers', null);
+      onUpdate(index, 'fill_blank_answer', null);
+    } else if (newType === 'fill_blank') {
+      onUpdate(index, 'options', []);
+      onUpdate(index, 'correct_answer', 0);
+      onUpdate(index, 'correct_answers', null);
+    } else if (newType === 'multiple_select') {
+      if (question.options.length < 2) {
+        onUpdate(index, 'options', ['', '', '', '']);
+      }
+      onUpdate(index, 'correct_answers', []);
+      onUpdate(index, 'fill_blank_answer', null);
+    } else {
+      if (question.options.length < 2) {
+        onUpdate(index, 'options', ['', '', '', '']);
+      }
+      onUpdate(index, 'correct_answers', null);
+      onUpdate(index, 'fill_blank_answer', null);
+    }
   };
 
   return (
@@ -93,7 +152,12 @@ function SortableQuestionCard({ question, index, onUpdate, onUpdateOption, onDel
           <div className="flex-1 space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-2">
-                <Label>Question {index + 1}</Label>
+                <div className="flex items-center gap-2">
+                  <Label>Question {index + 1}</Label>
+                  <Badge variant="secondary" className="text-xs">
+                    {questionTypeLabels[question.question_type]}
+                  </Badge>
+                </div>
                 <Textarea
                   value={question.question}
                   onChange={(e) => onUpdate(index, 'question', e.target.value)}
@@ -101,36 +165,122 @@ function SortableQuestionCard({ question, index, onUpdate, onUpdateOption, onDel
                   rows={2}
                 />
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => onDelete(index)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Select 
+                  value={question.question_type} 
+                  onValueChange={(val) => handleTypeChange(val as QuestionType)}
+                >
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
+                    <SelectItem value="multiple_select">Multiple Select</SelectItem>
+                    <SelectItem value="true_false">True/False</SelectItem>
+                    <SelectItem value="fill_blank">Fill in Blank</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onDelete(index)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>Options (select correct answer)</Label>
-              <RadioGroup
-                value={String(question.correct_answer)}
-                onValueChange={(val) => onUpdate(index, 'correct_answer', parseInt(val))}
-                className="space-y-2"
-              >
-                {question.options.map((option, oIndex) => (
-                  <div key={oIndex} className="flex items-center gap-3">
-                    <RadioGroupItem value={String(oIndex)} id={`q${index}-o${oIndex}`} />
-                    <Input
-                      value={option}
-                      onChange={(e) => onUpdateOption(index, oIndex, e.target.value)}
-                      placeholder={`Option ${oIndex + 1}`}
-                      className="flex-1"
-                    />
+            {/* Multiple Choice Options */}
+            {question.question_type === 'multiple_choice' && (
+              <div className="space-y-2">
+                <Label>Options (select correct answer)</Label>
+                <RadioGroup
+                  value={String(question.correct_answer)}
+                  onValueChange={(val) => onUpdate(index, 'correct_answer', parseInt(val))}
+                  className="space-y-2"
+                >
+                  {question.options.map((option, oIndex) => (
+                    <div key={oIndex} className="flex items-center gap-3">
+                      <RadioGroupItem value={String(oIndex)} id={`q${index}-o${oIndex}`} />
+                      <Input
+                        value={option}
+                        onChange={(e) => onUpdateOption(index, oIndex, e.target.value)}
+                        placeholder={`Option ${oIndex + 1}`}
+                        className="flex-1"
+                      />
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+            )}
+
+            {/* Multiple Select Options */}
+            {question.question_type === 'multiple_select' && (
+              <div className="space-y-2">
+                <Label>Options (check all correct answers)</Label>
+                <div className="space-y-2">
+                  {question.options.map((option, oIndex) => (
+                    <div key={oIndex} className="flex items-center gap-3">
+                      <Checkbox
+                        checked={question.correct_answers?.includes(oIndex) || false}
+                        onCheckedChange={() => onToggleCorrectAnswer(index, oIndex)}
+                        id={`q${index}-ms${oIndex}`}
+                      />
+                      <Input
+                        value={option}
+                        onChange={(e) => onUpdateOption(index, oIndex, e.target.value)}
+                        placeholder={`Option ${oIndex + 1}`}
+                        className="flex-1"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* True/False Options */}
+            {question.question_type === 'true_false' && (
+              <div className="space-y-2">
+                <Label>Correct Answer</Label>
+                <RadioGroup
+                  value={String(question.correct_answer)}
+                  onValueChange={(val) => onUpdate(index, 'correct_answer', parseInt(val))}
+                  className="flex gap-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="0" id={`q${index}-true`} />
+                    <Label htmlFor={`q${index}-true`}>True</Label>
                   </div>
-                ))}
-              </RadioGroup>
-            </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="1" id={`q${index}-false`} />
+                    <Label htmlFor={`q${index}-false`}>False</Label>
+                  </div>
+                </RadioGroup>
+              </div>
+            )}
+
+            {/* Fill in the Blank */}
+            {question.question_type === 'fill_blank' && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Correct Answer</Label>
+                  <Input
+                    value={question.fill_blank_answer || ''}
+                    onChange={(e) => onUpdate(index, 'fill_blank_answer', e.target.value)}
+                    placeholder="Enter the correct answer..."
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={question.case_sensitive}
+                    onCheckedChange={(checked) => onUpdate(index, 'case_sensitive', checked)}
+                    id={`q${index}-case`}
+                  />
+                  <Label htmlFor={`q${index}-case`}>Case sensitive</Label>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label>Explanation (shown after answering)</Label>
@@ -174,8 +324,12 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
       return data.map(q => ({
         id: q.id,
         question: q.question,
+        question_type: (q.question_type || 'multiple_choice') as QuestionType,
         options: Array.isArray(q.options) ? q.options as string[] : [],
         correct_answer: q.correct_answer,
+        correct_answers: (q as any).correct_answers || null,
+        fill_blank_answer: (q as any).fill_blank_answer || null,
+        case_sensitive: (q as any).case_sensitive || false,
         explanation: q.explanation,
         order_index: q.order_index || 0,
       }));
@@ -204,8 +358,12 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
         const questionData = {
           lesson_id: lessonId,
           question: q.question,
+          question_type: q.question_type,
           options: q.options,
           correct_answer: q.correct_answer,
+          correct_answers: q.correct_answers,
+          fill_blank_answer: q.fill_blank_answer,
+          case_sensitive: q.case_sensitive,
           explanation: q.explanation,
           order_index: i,
         };
@@ -241,15 +399,31 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
     }
   };
 
-  const addQuestion = () => {
-    const newQuestion: QuizQuestion = {
+  const addQuestion = (type: QuestionType = 'multiple_choice') => {
+    const baseQuestion = {
       id: `new-${Date.now()}`,
       question: '',
-      options: ['', '', '', ''],
+      question_type: type,
       correct_answer: 0,
+      correct_answers: null,
+      fill_blank_answer: null,
+      case_sensitive: false,
       explanation: null,
       order_index: questions.length,
     };
+
+    let newQuestion: QuizQuestion;
+    
+    if (type === 'true_false') {
+      newQuestion = { ...baseQuestion, options: ['True', 'False'] };
+    } else if (type === 'fill_blank') {
+      newQuestion = { ...baseQuestion, options: [] };
+    } else if (type === 'multiple_select') {
+      newQuestion = { ...baseQuestion, options: ['', '', '', ''], correct_answers: [] };
+    } else {
+      newQuestion = { ...baseQuestion, options: ['', '', '', ''] };
+    }
+
     setQuestions([...questions, newQuestion]);
     setHasChanges(true);
   };
@@ -270,6 +444,17 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
     setHasChanges(true);
   };
 
+  const toggleCorrectAnswer = (questionIndex: number, optionIndex: number) => {
+    const updated = [...questions];
+    const currentAnswers = updated[questionIndex].correct_answers || [];
+    const newAnswers = currentAnswers.includes(optionIndex)
+      ? currentAnswers.filter(i => i !== optionIndex)
+      : [...currentAnswers, optionIndex];
+    updated[questionIndex] = { ...updated[questionIndex], correct_answers: newAnswers };
+    setQuestions(updated);
+    setHasChanges(true);
+  };
+
   const deleteQuestion = (index: number) => {
     setQuestions(questions.filter((_, i) => i !== index));
     setHasChanges(true);
@@ -279,8 +464,12 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
   const exportAsJSON = () => {
     const exportData = questions.map(q => ({
       question: q.question,
+      question_type: q.question_type,
       options: q.options,
       correct_answer: q.correct_answer,
+      correct_answers: q.correct_answers,
+      fill_blank_answer: q.fill_blank_answer,
+      case_sensitive: q.case_sensitive,
       explanation: q.explanation,
     }));
     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
@@ -294,11 +483,15 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
   };
 
   const exportAsCSV = () => {
-    const headers = ['Question', 'Option 1', 'Option 2', 'Option 3', 'Option 4', 'Correct Answer (1-4)', 'Explanation'];
+    const headers = ['Question', 'Type', 'Option 1', 'Option 2', 'Option 3', 'Option 4', 'Correct Answer', 'Fill Blank Answer', 'Case Sensitive', 'Explanation'];
     const rows = questions.map(q => [
       `"${q.question.replace(/"/g, '""')}"`,
-      ...q.options.map(o => `"${o.replace(/"/g, '""')}"`),
-      q.correct_answer + 1,
+      q.question_type,
+      ...q.options.slice(0, 4).map(o => `"${(o || '').replace(/"/g, '""')}"`),
+      ...(q.options.length < 4 ? Array(4 - q.options.length).fill('""') : []),
+      q.question_type === 'multiple_select' ? (q.correct_answers || []).map(i => i + 1).join(';') : q.correct_answer + 1,
+      `"${(q.fill_blank_answer || '').replace(/"/g, '""')}"`,
+      q.case_sensitive ? 'yes' : 'no',
       `"${(q.explanation || '').replace(/"/g, '""')}"`,
     ]);
     const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -312,7 +505,6 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
     toast({ title: 'Exported as CSV' });
   };
 
-  // Import functions
   const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -327,31 +519,18 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
           const newQuestions: QuizQuestion[] = imported.map((q: any, i: number) => ({
             id: `new-${Date.now()}-${i}`,
             question: q.question || '',
+            question_type: q.question_type || 'multiple_choice',
             options: Array.isArray(q.options) ? q.options : ['', '', '', ''],
             correct_answer: typeof q.correct_answer === 'number' ? q.correct_answer : 0,
+            correct_answers: q.correct_answers || null,
+            fill_blank_answer: q.fill_blank_answer || null,
+            case_sensitive: q.case_sensitive || false,
             explanation: q.explanation || null,
             order_index: questions.length + i,
           }));
           setQuestions([...questions, ...newQuestions]);
           setHasChanges(true);
           toast({ title: `Imported ${newQuestions.length} questions from JSON` });
-        } else if (file.name.endsWith('.csv')) {
-          const lines = content.split('\n').filter(l => l.trim());
-          const dataLines = lines.slice(1); // Skip header
-          const newQuestions: QuizQuestion[] = dataLines.map((line, i) => {
-            const cols = parseCSVLine(line);
-            return {
-              id: `new-${Date.now()}-${i}`,
-              question: cols[0] || '',
-              options: [cols[1] || '', cols[2] || '', cols[3] || '', cols[4] || ''],
-              correct_answer: Math.max(0, (parseInt(cols[5]) || 1) - 1),
-              explanation: cols[6] || null,
-              order_index: questions.length + i,
-            };
-          });
-          setQuestions([...questions, ...newQuestions]);
-          setHasChanges(true);
-          toast({ title: `Imported ${newQuestions.length} questions from CSV` });
         }
       } catch (err) {
         toast({ title: 'Failed to parse file', variant: 'destructive' });
@@ -359,31 +538,6 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
     };
     reader.readAsText(file);
     event.target.value = '';
-  };
-
-  const parseCSVLine = (line: string): string[] => {
-    const result: string[] = [];
-    let current = '';
-    let inQuotes = false;
-    
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      if (char === '"') {
-        if (inQuotes && line[i + 1] === '"') {
-          current += '"';
-          i++;
-        } else {
-          inQuotes = !inQuotes;
-        }
-      } else if (char === ',' && !inQuotes) {
-        result.push(current);
-        current = '';
-      } else {
-        current += char;
-      }
-    }
-    result.push(current);
-    return result;
   };
 
   if (isLoading) {
@@ -399,10 +553,28 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={addQuestion}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Question
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Question
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onClick={() => addQuestion('multiple_choice')}>
+              Multiple Choice
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => addQuestion('multiple_select')}>
+              Multiple Select
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => addQuestion('true_false')}>
+              True/False
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => addQuestion('fill_blank')}>
+              Fill in the Blank
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {questions.length > 0 && (
           <>
@@ -482,6 +654,7 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
                   index={qIndex}
                   onUpdate={updateQuestion}
                   onUpdateOption={updateOption}
+                  onToggleCorrectAnswer={toggleCorrectAnswer}
                   onDelete={deleteQuestion}
                 />
               ))}
@@ -501,8 +674,12 @@ export function LessonQuizEditor({ lessonId }: LessonQuizEditorProps) {
             questions={questions.map(q => ({
               id: q.id,
               question: q.question,
+              question_type: q.question_type,
               options: q.options,
               correct_answer: q.correct_answer,
+              correct_answers: q.correct_answers,
+              fill_blank_answer: q.fill_blank_answer,
+              case_sensitive: q.case_sensitive,
               explanation: q.explanation,
             }))}
             isPreview

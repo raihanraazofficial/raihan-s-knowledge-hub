@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { QuizAnalytics } from '@/components/quiz/QuizAnalytics';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   ChartContainer,
@@ -280,6 +282,12 @@ export default function AdminAnalytics() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      {/* Quiz Analytics Section */}
+      <div className="mt-8">
+        <h2 className="text-2xl font-bold mb-4">Quiz Analytics</h2>
+        <QuizAnalytics />
       </div>
     </div>
   );
