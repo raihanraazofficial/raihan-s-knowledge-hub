@@ -1,0 +1,661 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Switch } from '@/components/ui/switch';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+const courseSchema = z.object({
+  title: z.string().min(1, 'Title is required').max(200),
+  slug: z.string().min(1, 'Slug is required').max(200).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase with hyphens only'),
+  description: z.string().optional(),
+  featured_image: z.string().url().optional().or(z.literal('')),
+  price: z.number().min(0, 'Price must be positive'),
+  original_price: z.number().min(0).optional(),
+  duration_hours: z.number().min(0).optional(),
+  is_featured: z.boolean(),
+  is_bestseller: z.boolean(),
+});
+
+type CourseFormData = z.infer<typeof courseSchema>;
+
+interface Lesson {
+  id: string;
+  title: string;
+  description: string | null;
+  video_url: string | null;
+  content: string | null;
+  duration_minutes: number | null;
+  order_index: number | null;
+  is_free: boolean | null;
+}
+
+export default function CourseEditor() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const isEditing = !!id && id !== 'new';
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [deleteLessonId, setDeleteLessonId] = useState<string | null>(null);
+
+  const form = useForm<CourseFormData>({
+    resolver: zodResolver(courseSchema),
+    defaultValues: {
+      title: '',
+      slug: '',
+      description: '',
+      featured_image: '',
+      price: 0,
+      original_price: 0,
+      duration_hours: 0,
+      is_featured: false,
+      is_bestseller: false,
+    },
+  });
+
+  const { data: course, isLoading: courseLoading } = useQuery({
+    queryKey: ['admin-course', id],
+    queryFn: async () => {
+      if (!isEditing) return null;
+      const { data, error } = await supabase
+        .from('courses')
+        .select('*')
+        .eq('id', id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: isEditing,
+  });
+
+  const { data: courseLessons } = useQuery({
+    queryKey: ['admin-course-lessons', id],
+    queryFn: async () => {
+      if (!isEditing) return [];
+      const { data, error } = await supabase
+        .from('course_lessons')
+        .select('*')
+        .eq('course_id', id)
+        .order('order_index');
+      if (error) throw error;
+      return data;
+    },
+    enabled: isEditing,
+  });
+
+  useEffect(() => {
+    if (course) {
+      form.reset({
+        title: course.title,
+        slug: course.slug,
+        description: course.description || '',
+        featured_image: course.featured_image || '',
+        price: Number(course.price) || 0,
+        original_price: Number(course.original_price) || 0,
+        duration_hours: course.duration_hours || 0,
+        is_featured: course.is_featured || false,
+        is_bestseller: course.is_bestseller || false,
+      });
+    }
+  }, [course, form]);
+
+  useEffect(() => {
+    if (courseLessons) {
+      setLessons(courseLessons);
+    }
+  }, [courseLessons]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (data: CourseFormData) => {
+      const courseData = {
+        title: data.title,
+        slug: data.slug,
+        description: data.description || null,
+        featured_image: data.featured_image || null,
+        price: data.price,
+        original_price: data.original_price || null,
+        duration_hours: data.duration_hours || 0,
+        is_featured: data.is_featured,
+        is_bestseller: data.is_bestseller,
+      };
+
+      let courseId = id;
+
+      if (isEditing) {
+        const { error } = await supabase
+          .from('courses')
+          .update(courseData)
+          .eq('id', id);
+        if (error) throw error;
+      } else {
+        const { data: newCourse, error } = await supabase
+          .from('courses')
+          .insert([courseData])
+          .select('id')
+          .single();
+        if (error) throw error;
+        courseId = newCourse.id;
+      }
+
+      // Save lessons
+      if (courseId && lessons.length > 0) {
+        for (let i = 0; i < lessons.length; i++) {
+          const lesson = lessons[i];
+          const lessonData = {
+            course_id: courseId,
+            title: lesson.title,
+            description: lesson.description,
+            video_url: lesson.video_url,
+            content: lesson.content,
+            duration_minutes: lesson.duration_minutes || 0,
+            order_index: i,
+            is_free: lesson.is_free || false,
+          };
+
+          if (lesson.id.startsWith('new-')) {
+            await supabase.from('course_lessons').insert([{
+              ...lessonData,
+              id: undefined,
+            }]);
+          } else {
+            await supabase
+              .from('course_lessons')
+              .update(lessonData)
+              .eq('id', lesson.id);
+          }
+        }
+      }
+
+      return courseId;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-courses'] });
+      toast({ title: `Course ${isEditing ? 'updated' : 'created'} successfully` });
+      navigate('/admin/courses');
+    },
+    onError: (error: Error) => {
+      toast({
+        title: `Failed to ${isEditing ? 'update' : 'create'} course`,
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const deleteLessonMutation = useMutation({
+    mutationFn: async (lessonId: string) => {
+      if (!lessonId.startsWith('new-')) {
+        const { error } = await supabase
+          .from('course_lessons')
+          .delete()
+          .eq('id', lessonId);
+        if (error) throw error;
+      }
+      setLessons(lessons.filter((l) => l.id !== lessonId));
+    },
+    onSuccess: () => {
+      toast({ title: 'Lesson deleted' });
+      setDeleteLessonId(null);
+    },
+  });
+
+  const generateSlug = (title: string) => {
+    return title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .trim();
+  };
+
+  const handleTitleChange = (title: string) => {
+    form.setValue('title', title);
+    if (!isEditing || !form.getValues('slug')) {
+      form.setValue('slug', generateSlug(title));
+    }
+  };
+
+  const addLesson = () => {
+    const newLesson: Lesson = {
+      id: `new-${Date.now()}`,
+      title: `Lesson ${lessons.length + 1}`,
+      description: null,
+      video_url: null,
+      content: null,
+      duration_minutes: 0,
+      order_index: lessons.length,
+      is_free: false,
+    };
+    setLessons([...lessons, newLesson]);
+  };
+
+  const updateLesson = (index: number, field: keyof Lesson, value: any) => {
+    const updated = [...lessons];
+    updated[index] = { ...updated[index], [field]: value };
+    setLessons(updated);
+  };
+
+  if (courseLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-[600px] w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" onClick={() => navigate('/admin/courses')}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <div>
+          <h2 className="text-2xl font-bold">{isEditing ? 'Edit Course' : 'New Course'}</h2>
+          <p className="text-muted-foreground">
+            {isEditing ? 'Update course details and lessons' : 'Create a new course'}
+          </p>
+        </div>
+      </div>
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit((data) => saveMutation.mutate(data))} className="space-y-6">
+          <Tabs defaultValue="details">
+            <TabsList>
+              <TabsTrigger value="details">Course Details</TabsTrigger>
+              <TabsTrigger value="lessons">Lessons ({lessons.length})</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="details" className="space-y-6 mt-6">
+              <div className="grid gap-6 lg:grid-cols-3">
+                <div className="lg:col-span-2 space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Basic Information</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Title</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="Course title"
+                                {...field}
+                                onChange={(e) => handleTitleChange(e.target.value)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="slug"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Slug</FormLabel>
+                            <FormControl>
+                              <Input placeholder="course-url-slug" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Description</FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder="Course description"
+                                rows={6}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="featured_image"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Featured Image URL</FormLabel>
+                            <FormControl>
+                              <div className="space-y-3">
+                                <div className="relative">
+                                  <Input
+                                    placeholder="https://example.com/image.jpg"
+                                    {...field}
+                                    className="pl-9"
+                                  />
+                                  <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                </div>
+                                {field.value && (
+                                  <img
+                                    src={field.value}
+                                    alt="Preview"
+                                    className="w-full h-40 object-cover rounded-lg border"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = 'none';
+                                    }}
+                                  />
+                                )}
+                              </div>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Pricing</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="price"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Price (৳)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min={0}
+                                {...field}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="original_price"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Original Price (৳)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min={0}
+                                {...field}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormDescription>For showing discount</FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="duration_hours"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Duration (hours)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min={0}
+                                {...field}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Settings</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="is_featured"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                            <div className="space-y-0.5">
+                              <FormLabel>Featured</FormLabel>
+                              <FormDescription>Show on homepage</FormDescription>
+                            </div>
+                            <FormControl>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="is_bestseller"
+                        render={({ field }) => (
+                          <FormItem className="flex items-center justify-between rounded-lg border p-3">
+                            <div className="space-y-0.5">
+                              <FormLabel>Bestseller</FormLabel>
+                              <FormDescription>Mark as bestseller</FormDescription>
+                            </div>
+                            <FormControl>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
+                        {saveMutation.isPending ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="mr-2 h-4 w-4" />
+                            {isEditing ? 'Update Course' : 'Create Course'}
+                          </>
+                        )}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="lessons" className="space-y-6 mt-6">
+              <div className="flex justify-between items-center">
+                <p className="text-muted-foreground">
+                  Add and organize lessons for this course
+                </p>
+                <Button type="button" onClick={addLesson}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Lesson
+                </Button>
+              </div>
+
+              {lessons.length === 0 ? (
+                <Card>
+                  <CardContent className="py-12 text-center">
+                    <p className="text-muted-foreground">No lessons yet. Add your first lesson.</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  {lessons.map((lesson, index) => (
+                    <Card key={lesson.id}>
+                      <CardHeader className="py-4">
+                        <div className="flex items-center gap-4">
+                          <GripVertical className="h-4 w-4 text-muted-foreground cursor-move" />
+                          <span className="text-sm font-medium text-muted-foreground">
+                            {index + 1}
+                          </span>
+                          <Input
+                            value={lesson.title}
+                            onChange={(e) => updateLesson(index, 'title', e.target.value)}
+                            className="flex-1"
+                            placeholder="Lesson title"
+                          />
+                          <div className="flex items-center gap-2">
+                            <label className="flex items-center gap-2 text-sm">
+                              <Switch
+                                checked={lesson.is_free || false}
+                                onCheckedChange={(checked) => updateLesson(index, 'is_free', checked)}
+                              />
+                              Free
+                            </label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setDeleteLessonId(lesson.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Video URL</label>
+                            <div className="relative">
+                              <Input
+                                value={lesson.video_url || ''}
+                                onChange={(e) => updateLesson(index, 'video_url', e.target.value)}
+                                placeholder="YouTube or Vimeo URL"
+                                className="pl-9"
+                              />
+                              <Play className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Duration (minutes)</label>
+                            <Input
+                              type="number"
+                              value={lesson.duration_minutes || 0}
+                              onChange={(e) => updateLesson(index, 'duration_minutes', parseInt(e.target.value) || 0)}
+                              min={0}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Description</label>
+                          <Textarea
+                            value={lesson.description || ''}
+                            onChange={(e) => updateLesson(index, 'description', e.target.value)}
+                            placeholder="Lesson description"
+                            rows={2}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Content (Markdown)</label>
+                          <Textarea
+                            value={lesson.content || ''}
+                            onChange={(e) => updateLesson(index, 'content', e.target.value)}
+                            placeholder="Lesson content..."
+                            rows={4}
+                            className="font-mono text-sm"
+                          />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+
+              <Button type="submit" disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Course & Lessons
+                  </>
+                )}
+              </Button>
+            </TabsContent>
+          </Tabs>
+        </form>
+      </Form>
+
+      <AlertDialog open={!!deleteLessonId} onOpenChange={() => setDeleteLessonId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Lesson</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this lesson? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteLessonId && deleteLessonMutation.mutate(deleteLessonId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

@@ -31,6 +31,9 @@ import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminPosts from "./pages/admin/AdminPosts";
 import PostEditor from "./pages/admin/PostEditor";
+import AdminCourses from "./pages/admin/AdminCourses";
+import CourseEditor from "./pages/admin/CourseEditor";
+import AdminProducts from "./pages/admin/AdminProducts";
 
 const queryClient = new QueryClient();
 
@@ -67,6 +70,9 @@ const App = () => (
               <Route path="analytics" element={<AdminAnalytics />} />
               <Route path="posts" element={<AdminPosts />} />
               <Route path="posts/:id" element={<PostEditor />} />
+              <Route path="courses" element={<AdminCourses />} />
+              <Route path="courses/:id" element={<CourseEditor />} />
+              <Route path="products" element={<AdminProducts />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
             
