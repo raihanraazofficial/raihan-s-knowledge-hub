@@ -23,6 +23,7 @@ import StudentDashboard from "./pages/StudentDashboard";
 import LessonPlayer from "./pages/LessonPlayer";
 import Certificate from "./pages/Certificate";
 import VerifyCertificate from "./pages/VerifyCertificate";
+import ProfileSettings from "./pages/ProfileSettings";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -39,6 +40,8 @@ import AdminCourses from "./pages/admin/AdminCourses";
 import CourseEditor from "./pages/admin/CourseEditor";
 import AdminProducts from "./pages/admin/AdminProducts";
 import CertificateTemplates from "./pages/admin/CertificateTemplates";
+import AdminBadges from "./pages/admin/AdminBadges";
+import EmailTemplateEditor from "./pages/admin/EmailTemplateEditor";
 
 const queryClient = new QueryClient();
 
@@ -69,6 +72,7 @@ const App = () => (
             <Route path="/learn/:slug" element={<LessonPlayer />} />
             <Route path="/certificate/:certificateNumber" element={<Certificate />} />
             <Route path="/verify-certificate" element={<VerifyCertificate />} />
+            <Route path="/profile" element={<ProfileSettings />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
@@ -83,6 +87,8 @@ const App = () => (
               <Route path="courses/:id" element={<CourseEditor />} />
               <Route path="products" element={<AdminProducts />} />
               <Route path="certificates" element={<CertificateTemplates />} />
+              <Route path="badges" element={<AdminBadges />} />
+              <Route path="email-templates" element={<EmailTemplateEditor />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
             

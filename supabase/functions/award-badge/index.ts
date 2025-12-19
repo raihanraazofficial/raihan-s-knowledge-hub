@@ -74,6 +74,7 @@ serve(async (req) => {
       course_completed: 100,
       login_bonus: 5,
       streak_bonus: 15,
+      profile_updated: 0, // No points for profile update, only badge check
     };
 
     const pointsToAward = points_override || POINTS_MAP[action_type] || 0;
