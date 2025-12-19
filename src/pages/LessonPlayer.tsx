@@ -12,6 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { useAchievements } from '@/hooks/useAchievements';
 import {
   ChevronLeft,
   ChevronRight,
@@ -44,6 +45,7 @@ export default function LessonPlayer() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { trackLessonComplete, trackQuizPassed, trackCourseComplete } = useAchievements();
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<'content' | 'quiz'>('content');
@@ -137,14 +139,20 @@ export default function LessonPlayer() {
         });
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_, lessonId) => {
       queryClient.invalidateQueries({ queryKey: ['lesson-progress'] });
+      
+      // Track achievement for lesson completion
+      trackLessonComplete(lessonId);
       
       // Check if course is completed
       const completedCount = Object.values(lessonProgress || {}).filter(Boolean).length + 1;
       if (lessons && completedCount >= lessons.length) {
-        // Generate certificate
+        // Generate certificate and track course completion
         await generateCertificate();
+        if (course) {
+          trackCourseComplete(course.id);
+        }
       }
     },
   });
@@ -434,6 +442,7 @@ export default function LessonPlayer() {
                       onComplete={(passed, score) => {
                         queryClient.invalidateQueries({ queryKey: ['quiz-attempts'] });
                         if (passed) {
+                          trackQuizPassed(currentLesson.id);
                           toast({
                             title: '🎉 Quiz Passed!',
                             description: `You scored ${score}%`,
