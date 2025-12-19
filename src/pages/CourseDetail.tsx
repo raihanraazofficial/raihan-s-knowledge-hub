@@ -100,8 +100,10 @@ export default function CourseDetail() {
     !!enrollment &&
     (enrollment.status === 'active' || enrollment.status === 'completed') &&
     (!accessExpiry || accessExpiry >= new Date());
+  // Filter out sections to count only actual lessons
+  const actualLessons = lessons.filter(l => l.lesson_type !== 'section');
   const completedLessons = progressData.filter(p => p.completed).length;
-  const progressPercent = lessons.length > 0 ? (completedLessons / lessons.length) * 100 : 0;
+  const progressPercent = actualLessons.length > 0 ? (completedLessons / actualLessons.length) * 100 : 0;
 
   // Find preview/intro lesson (first free lesson with video)
   const previewLesson = lessons.find(l => l.is_free && l.video_url && l.lesson_type !== 'section');
@@ -234,7 +236,7 @@ export default function CourseDetail() {
                 )}
                 <Badge variant="outline" className="border-slate-600 text-slate-300">
                   <BookOpen className="h-3 w-3 mr-1" />
-                  {lessons.length} Lessons
+                  {actualLessons.length} Lessons
                 </Badge>
               </div>
 
@@ -290,7 +292,7 @@ export default function CourseDetail() {
                   </div>
                   <Progress value={progressPercent} className="h-2" />
                   <p className="text-sm text-slate-400 mt-2">
-                    {completedLessons} of {lessons.length} lessons completed
+                    {completedLessons} of {actualLessons.length} lessons completed
                   </p>
                 </div>
               )}
