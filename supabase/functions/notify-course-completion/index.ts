@@ -9,11 +9,13 @@ const corsHeaders = {
 interface NotificationRequest {
   userId: string;
   courseId: string;
-  notificationType: 'course_completion' | 'milestone' | 'certificate_issued';
+  notificationType: 'course_completion' | 'milestone' | 'certificate_issued' | 'badge_earned' | 'progress_milestone';
   milestoneData?: {
     lessonTitle?: string;
     progressPercent?: number;
     quizScore?: number;
+    badgeName?: string;
+    badgeDescription?: string;
   };
 }
 
@@ -99,7 +101,10 @@ Deno.serve(async (req) => {
     // Build email content based on notification type
     let subject = ''
     let htmlContent = ''
+    let studentSubject = ''
+    let studentHtmlContent = ''
     const studentName = studentProfile.full_name || 'A student'
+    const studentEmail = studentProfile.email
 
     switch (notificationType) {
       case 'course_completion':
@@ -110,6 +115,14 @@ Deno.serve(async (req) => {
           <p>This is an automated notification to keep you informed about student progress.</p>
           <hr />
           <p><small>You're receiving this because you're the instructor or admin for this course.</small></p>
+        `
+        // Also notify the student
+        studentSubject = `🎉 Congratulations! You've completed "${course.title}"`
+        studentHtmlContent = `
+          <h1>Congratulations, ${studentName}!</h1>
+          <p>You have successfully completed the course <strong>"${course.title}"</strong>!</p>
+          <p>Your certificate is now available in your dashboard.</p>
+          <p>Keep up the great work and continue your learning journey!</p>
         `
         break
 
@@ -126,6 +139,26 @@ Deno.serve(async (req) => {
         `
         break
 
+      case 'progress_milestone':
+        const progressPercent = milestoneData?.progressPercent || 0
+        subject = `📈 ${studentName} is ${progressPercent}% through "${course.title}"`
+        htmlContent = `
+          <h1>Progress Milestone Reached</h1>
+          <p><strong>${studentName}</strong> has completed <strong>${progressPercent}%</strong> of <strong>"${course.title}"</strong>!</p>
+          <p>Keep an eye on this student's progress.</p>
+          <hr />
+          <p><small>You're receiving this because you're the instructor or admin for this course.</small></p>
+        `
+        // Notify student about their progress
+        studentSubject = `🎯 Great progress! You're ${progressPercent}% through "${course.title}"`
+        studentHtmlContent = `
+          <h1>Amazing Progress, ${studentName}!</h1>
+          <p>You've completed <strong>${progressPercent}%</strong> of <strong>"${course.title}"</strong>!</p>
+          <p>${progressPercent === 50 ? "You're halfway there! Keep up the momentum!" : progressPercent === 75 ? "Almost there! Just a bit more to go!" : "Great job on your progress!"}</p>
+          <p>Log in to continue your learning journey.</p>
+        `
+        break
+
       case 'certificate_issued':
         subject = `🏆 Certificate issued to ${studentName} for "${course.title}"`
         htmlContent = `
@@ -134,6 +167,26 @@ Deno.serve(async (req) => {
           <p>The student can now download and share their certificate.</p>
           <hr />
           <p><small>You're receiving this because you're the instructor or admin for this course.</small></p>
+        `
+        break
+
+      case 'badge_earned':
+        const badgeName = milestoneData?.badgeName || 'Achievement'
+        subject = `🏅 ${studentName} earned the "${badgeName}" badge in "${course.title}"`
+        htmlContent = `
+          <h1>Badge Earned!</h1>
+          <p><strong>${studentName}</strong> has earned the <strong>"${badgeName}"</strong> badge!</p>
+          ${milestoneData?.badgeDescription ? `<p>${milestoneData.badgeDescription}</p>` : ''}
+          <hr />
+          <p><small>You're receiving this because you're the instructor or admin for this course.</small></p>
+        `
+        // Notify student
+        studentSubject = `🏅 You earned a new badge: "${badgeName}"!`
+        studentHtmlContent = `
+          <h1>Congratulations, ${studentName}!</h1>
+          <p>You've earned the <strong>"${badgeName}"</strong> badge!</p>
+          ${milestoneData?.badgeDescription ? `<p>${milestoneData.badgeDescription}</p>` : ''}
+          <p>Check your profile to see all your achievements.</p>
         `
         break
     }
@@ -149,8 +202,9 @@ Deno.serve(async (req) => {
       // Remove duplicates
       const uniqueRecipients = [...new Set(recipients)].filter(Boolean)
 
+      // Send to teacher/admins
       if (uniqueRecipients.length > 0) {
-        console.log(`Sending notification to: ${uniqueRecipients.join(', ')}`)
+        console.log(`Sending notification to teachers/admins: ${uniqueRecipients.join(', ')}`)
 
         const emailResponse = await resend.emails.send({
           from: 'Course Notifications <notifications@resend.dev>',
@@ -159,9 +213,21 @@ Deno.serve(async (req) => {
           html: htmlContent,
         })
 
-        console.log('Email sent:', emailResponse)
-      } else {
-        console.log('No recipients found for notification')
+        console.log('Teacher/admin email sent:', emailResponse)
+      }
+
+      // Send to student if applicable
+      if (studentEmail && studentHtmlContent) {
+        console.log(`Sending notification to student: ${studentEmail}`)
+
+        const studentEmailResponse = await resend.emails.send({
+          from: 'Course Notifications <notifications@resend.dev>',
+          to: [studentEmail],
+          subject: studentSubject,
+          html: studentHtmlContent,
+        })
+
+        console.log('Student email sent:', studentEmailResponse)
       }
     } else {
       console.log('RESEND_API_KEY not configured, skipping email notification')
