@@ -1,13 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, Calendar, Clock, Eye, ArrowRight, BookOpen } from 'lucide-react';
+import { Search, Calendar, Clock, BookOpen, ArrowRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface BlogPost {
@@ -29,6 +27,120 @@ interface Category {
   name: string;
   slug: string;
 }
+
+// Blog Card with Image Overlay
+const BlogCard = ({ post, featured = false }: { post: BlogPost; featured?: boolean }) => {
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString('en-US', { 
+      month: 'short', day: 'numeric', year: 'numeric' 
+    });
+  };
+
+  const defaultImage = `https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop`;
+
+  return (
+    <Link 
+      to={`/blog/${post.slug}`}
+      className="group relative block overflow-hidden rounded-2xl bg-slate-800 h-full"
+    >
+      {/* Background Image */}
+      <div className="absolute inset-0">
+        <img 
+          src={post.featured_image || defaultImage}
+          alt={post.title}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+        {/* Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/70 to-transparent" />
+      </div>
+      
+      {/* Content */}
+      <div className={`relative flex flex-col justify-end p-6 ${featured ? 'min-h-[380px]' : 'min-h-[320px]'}`}>
+        {/* Featured Badge */}
+        {post.is_featured && (
+          <Badge className="absolute top-4 left-4 bg-amber-500 hover:bg-amber-600 text-white border-0 font-medium">
+            Featured
+          </Badge>
+        )}
+
+        {/* Category Badge */}
+        {post.category && !post.is_featured && (
+          <Badge className="absolute top-4 left-4 bg-primary/90 hover:bg-primary text-primary-foreground border-0">
+            {post.category.name}
+          </Badge>
+        )}
+        
+        {/* Title */}
+        <h3 className={`font-bold text-white mb-3 leading-tight group-hover:text-amber-300 transition-colors ${featured ? 'text-2xl md:text-3xl' : 'text-xl'}`}>
+          {post.title}
+        </h3>
+        
+        {/* Excerpt */}
+        <p className="text-slate-300 line-clamp-2 mb-4 text-sm leading-relaxed">
+          {post.excerpt}
+        </p>
+        
+        {/* Meta Info */}
+        <div className="flex items-center gap-4 text-slate-400 text-sm">
+          <span className="flex items-center gap-1.5">
+            <Calendar className="h-4 w-4" />
+            {formatDate(post.published_at)}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Clock className="h-4 w-4" />
+            {post.reading_time} min read
+          </span>
+        </div>
+
+        {/* Hover Arrow */}
+        <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity">
+          <ArrowRight className="h-6 w-6 text-amber-400" />
+        </div>
+      </div>
+    </Link>
+  );
+};
+
+// Simple Card without Image (fallback)
+const SimpleCard = ({ post }: { post: BlogPost }) => {
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString('en-US', { 
+      month: 'short', day: 'numeric', year: 'numeric' 
+    });
+  };
+
+  return (
+    <Link 
+      to={`/blog/${post.slug}`}
+      className="group block p-6 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-lg transition-all duration-300"
+    >
+      {post.category && (
+        <Badge variant="secondary" className="mb-3">
+          {post.category.name}
+        </Badge>
+      )}
+      
+      <h3 className="text-lg font-semibold mb-2 group-hover:text-primary transition-colors">
+        {post.title}
+      </h3>
+      
+      <p className="text-muted-foreground text-sm line-clamp-2 mb-4">
+        {post.excerpt}
+      </p>
+      
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <Calendar className="h-3 w-3" />
+          {formatDate(post.published_at)}
+        </span>
+        <span className="flex items-center gap-1">
+          <Clock className="h-3 w-3" />
+          {post.reading_time} min
+        </span>
+      </div>
+    </Link>
+  );
+};
 
 export default function Blog() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
@@ -77,132 +189,81 @@ export default function Blog() {
   const featuredPosts = filteredPosts.filter(p => p.is_featured);
   const regularPosts = filteredPosts.filter(p => !p.is_featured);
 
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('en-US', { 
-      month: 'long', day: 'numeric', year: 'numeric' 
-    });
-  };
-
   return (
     <Layout>
-      {/* Hero */}
-      <section className="hero-gradient text-primary-foreground py-16 md:py-24">
+      {/* Hero Section */}
+      <section className="py-20 md:py-28 bg-background">
         <div className="container">
           <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">Blog</h1>
-            <p className="text-xl opacity-90">
-              Insights on EEE, AI/ML, power systems, and tutorials
+            {/* Accent Line */}
+            <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
+            
+            {/* Title with Serif Font */}
+            <h1 className="text-5xl md:text-6xl font-bold mb-6 font-serif text-foreground">
+              Blog
+            </h1>
+            
+            {/* Subtitle */}
+            <p className="text-xl text-muted-foreground max-w-xl mx-auto">
+              Insights, tutorials, and thoughts on engineering, AI, and education.
             </p>
           </div>
         </div>
       </section>
 
       {/* Filters */}
-      <section className="py-8 border-b border-border bg-muted/30">
+      <section className="pb-12">
         <div className="container">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search articles..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
+          <div className="max-w-4xl mx-auto">
+            <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-2xl bg-muted/50 border border-border">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search articles..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 bg-background"
+                />
+              </div>
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger className="w-full sm:w-48 bg-background">
+                  <SelectValue placeholder="Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {categories.map(cat => (
+                    <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className="w-full md:w-56">
-                <SelectValue placeholder="Category" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {categories.map(cat => (
-                  <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
         </div>
       </section>
 
-      {/* Posts */}
-      <section className="py-12">
+      {/* Posts Grid */}
+      <section className="pb-20">
         <div className="container">
           {loading ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3, 4, 5, 6].map(i => (
-                <Card key={i} className="shadow-card">
-                  <CardHeader>
-                    <Skeleton className="h-6 w-3/4 mb-2" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
-                  </CardHeader>
-                </Card>
+            <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+              {[1, 2, 3, 4].map(i => (
+                <Skeleton key={i} className="h-[320px] rounded-2xl" />
               ))}
             </div>
           ) : filteredPosts.length === 0 ? (
-            <div className="text-center py-16">
-              <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No articles found</h3>
-              <p className="text-muted-foreground">Try adjusting your search</p>
+            <div className="text-center py-20">
+              <BookOpen className="h-16 w-16 text-muted-foreground/50 mx-auto mb-6" />
+              <h3 className="text-xl font-semibold mb-2">No articles found</h3>
+              <p className="text-muted-foreground">Try adjusting your search or filter</p>
             </div>
           ) : (
-            <>
-              {/* Featured Posts */}
+            <div className="max-w-6xl mx-auto space-y-12">
+              {/* Featured Posts - Large Cards */}
               {featuredPosts.length > 0 && (
-                <div className="mb-12">
-                  <h2 className="text-2xl font-bold mb-6">Featured Articles</h2>
+                <div>
                   <div className="grid md:grid-cols-2 gap-6">
                     {featuredPosts.map(post => (
-                      <Card key={post.id} className="shadow-card hover:shadow-lg transition-shadow overflow-hidden">
-                        {post.featured_image && (
-                          <div className="h-48 bg-muted overflow-hidden">
-                            <img 
-                              src={post.featured_image} 
-                              alt={post.title}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        )}
-                        <CardHeader>
-                          <div className="flex items-center gap-2 mb-2">
-                            {post.category && (
-                              <Badge variant="default">{post.category.name}</Badge>
-                            )}
-                            <Badge variant="secondary">Featured</Badge>
-                          </div>
-                          <CardTitle className="text-xl">
-                            <Link 
-                              to={`/blog/${post.slug}`}
-                              className="hover:text-primary transition-colors"
-                            >
-                              {post.title}
-                            </Link>
-                          </CardTitle>
-                          <CardDescription className="line-clamp-2">
-                            {post.excerpt}
-                          </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="flex items-center justify-between text-sm text-muted-foreground">
-                            <div className="flex items-center gap-4">
-                              <span className="flex items-center gap-1">
-                                <Calendar className="h-4 w-4" />
-                                {formatDate(post.published_at)}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <Clock className="h-4 w-4" />
-                                {post.reading_time} min read
-                              </span>
-                            </div>
-                            <Button asChild variant="ghost" size="sm">
-                              <Link to={`/blog/${post.slug}`}>
-                                Read <ArrowRight className="ml-1 h-4 w-4" />
-                              </Link>
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
+                      <BlogCard key={post.id} post={post} featured />
                     ))}
                   </div>
                 </div>
@@ -211,50 +272,20 @@ export default function Blog() {
               {/* Regular Posts */}
               {regularPosts.length > 0 && (
                 <div>
-                  <h2 className="text-2xl font-bold mb-6">
-                    {featuredPosts.length > 0 ? 'Latest Articles' : 'All Articles'}
-                  </h2>
+                  {featuredPosts.length > 0 && (
+                    <h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
+                      <span className="w-8 h-0.5 bg-primary" />
+                      Latest Articles
+                    </h2>
+                  )}
                   <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {regularPosts.map(post => (
-                      <Card key={post.id} className="shadow-card hover:shadow-lg transition-shadow flex flex-col">
-                        <CardHeader className="flex-1">
-                          {post.category && (
-                            <Badge variant="outline" className="w-fit mb-2">
-                              {post.category.name}
-                            </Badge>
-                          )}
-                          <CardTitle className="text-lg">
-                            <Link 
-                              to={`/blog/${post.slug}`}
-                              className="hover:text-primary transition-colors"
-                            >
-                              {post.title}
-                            </Link>
-                          </CardTitle>
-                          <CardDescription className="line-clamp-3">
-                            {post.excerpt}
-                          </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="flex items-center justify-between text-sm text-muted-foreground">
-                            <div className="flex items-center gap-3">
-                              <span className="flex items-center gap-1">
-                                <Calendar className="h-3 w-3" />
-                                {formatDate(post.published_at)}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <Clock className="h-3 w-3" />
-                                {post.reading_time}m
-                              </span>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
+                      <BlogCard key={post.id} post={post} />
                     ))}
                   </div>
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </section>
