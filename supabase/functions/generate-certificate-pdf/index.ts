@@ -58,6 +58,17 @@ serve(async (req) => {
       );
     }
 
+    // Track download
+    await supabase
+      .from("certificates")
+      .update({ 
+        download_count: (certificate.download_count || 0) + 1,
+        last_downloaded_at: new Date().toISOString()
+      })
+      .eq("id", certificate.id);
+
+    console.log(`Download tracked for certificate: ${certificateNumber}`);
+
     // Fetch template (use course's template or default)
     let template = null;
     if (certificate.courses?.certificate_template_id) {
