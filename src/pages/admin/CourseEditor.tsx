@@ -26,6 +26,23 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -61,6 +78,160 @@ interface Lesson {
   is_free: boolean | null;
 }
 
+interface SortableLessonCardProps {
+  lesson: Lesson;
+  index: number;
+  onUpdate: (index: number, field: keyof Lesson, value: any) => void;
+  onDelete: (id: string) => void;
+  openQuizEditors: Set<string>;
+  onToggleQuiz: (id: string) => void;
+}
+
+function SortableLessonCard({ 
+  lesson, 
+  index, 
+  onUpdate, 
+  onDelete, 
+  openQuizEditors,
+  onToggleQuiz 
+}: SortableLessonCardProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: lesson.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <Card ref={setNodeRef} style={style}>
+      <CardHeader className="py-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
+          <span className="text-sm font-medium text-muted-foreground">
+            {index + 1}
+          </span>
+          <Input
+            value={lesson.title}
+            onChange={(e) => onUpdate(index, 'title', e.target.value)}
+            className="flex-1"
+            placeholder="Lesson title"
+          />
+          <div className="flex items-center gap-2">
+            <label className="flex items-center gap-2 text-sm">
+              <Switch
+                checked={lesson.is_free || false}
+                onCheckedChange={(checked) => onUpdate(index, 'is_free', checked)}
+              />
+              Free
+            </label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onDelete(lesson.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Video URL</label>
+            <div className="relative">
+              <Input
+                value={lesson.video_url || ''}
+                onChange={(e) => onUpdate(index, 'video_url', e.target.value)}
+                placeholder="YouTube or Vimeo URL"
+                className="pl-9"
+              />
+              <Play className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Duration (minutes)</label>
+            <Input
+              type="number"
+              value={lesson.duration_minutes || 0}
+              onChange={(e) => onUpdate(index, 'duration_minutes', parseInt(e.target.value) || 0)}
+              min={0}
+            />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Description</label>
+          <Textarea
+            value={lesson.description || ''}
+            onChange={(e) => onUpdate(index, 'description', e.target.value)}
+            placeholder="Lesson description"
+            rows={2}
+          />
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Content (Markdown)</label>
+          <Textarea
+            value={lesson.content || ''}
+            onChange={(e) => onUpdate(index, 'content', e.target.value)}
+            placeholder="Lesson content..."
+            rows={4}
+            className="font-mono text-sm"
+          />
+        </div>
+
+        {/* Quiz Editor - only for saved lessons */}
+        {!lesson.id.startsWith('new-') && (
+          <Collapsible 
+            open={openQuizEditors.has(lesson.id)}
+            onOpenChange={() => onToggleQuiz(lesson.id)}
+          >
+            <CollapsibleTrigger asChild>
+              <Button 
+                type="button" 
+                variant="outline" 
+                className="w-full justify-between"
+              >
+                <span className="flex items-center gap-2">
+                  <HelpCircle className="h-4 w-4" />
+                  Quiz Questions
+                </span>
+                {openQuizEditors.has(lesson.id) ? (
+                  <ChevronUp className="h-4 w-4" />
+                ) : (
+                  <ChevronDown className="h-4 w-4" />
+                )}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="pt-4">
+              <LessonQuizEditor lessonId={lesson.id} />
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+        {lesson.id.startsWith('new-') && (
+          <p className="text-sm text-muted-foreground italic">
+            Save the course first to add quiz questions to this lesson.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function CourseEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -70,6 +241,13 @@ export default function CourseEditor() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [deleteLessonId, setDeleteLessonId] = useState<string | null>(null);
   const [openQuizEditors, setOpenQuizEditors] = useState<Set<string>>(new Set());
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   const toggleQuizEditor = (lessonId: string) => {
     setOpenQuizEditors(prev => {
@@ -81,6 +259,15 @@ export default function CourseEditor() {
       }
       return newSet;
     });
+  };
+
+  const handleLessonDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const oldIndex = lessons.findIndex(l => l.id === active.id);
+      const newIndex = lessons.findIndex(l => l.id === over.id);
+      setLessons(arrayMove(lessons, oldIndex, newIndex));
+    }
   };
 
   const form = useForm<CourseFormData>({
@@ -551,121 +738,27 @@ export default function CourseEditor() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="space-y-4">
-                  {lessons.map((lesson, index) => (
-                    <Card key={lesson.id}>
-                      <CardHeader className="py-4">
-                        <div className="flex items-center gap-4">
-                          <GripVertical className="h-4 w-4 text-muted-foreground cursor-move" />
-                          <span className="text-sm font-medium text-muted-foreground">
-                            {index + 1}
-                          </span>
-                          <Input
-                            value={lesson.title}
-                            onChange={(e) => updateLesson(index, 'title', e.target.value)}
-                            className="flex-1"
-                            placeholder="Lesson title"
-                          />
-                          <div className="flex items-center gap-2">
-                            <label className="flex items-center gap-2 text-sm">
-                              <Switch
-                                checked={lesson.is_free || false}
-                                onCheckedChange={(checked) => updateLesson(index, 'is_free', checked)}
-                              />
-                              Free
-                            </label>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setDeleteLessonId(lesson.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid gap-4 md:grid-cols-2">
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium">Video URL</label>
-                            <div className="relative">
-                              <Input
-                                value={lesson.video_url || ''}
-                                onChange={(e) => updateLesson(index, 'video_url', e.target.value)}
-                                placeholder="YouTube or Vimeo URL"
-                                className="pl-9"
-                              />
-                              <Play className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium">Duration (minutes)</label>
-                            <Input
-                              type="number"
-                              value={lesson.duration_minutes || 0}
-                              onChange={(e) => updateLesson(index, 'duration_minutes', parseInt(e.target.value) || 0)}
-                              min={0}
-                            />
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium">Description</label>
-                          <Textarea
-                            value={lesson.description || ''}
-                            onChange={(e) => updateLesson(index, 'description', e.target.value)}
-                            placeholder="Lesson description"
-                            rows={2}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium">Content (Markdown)</label>
-                          <Textarea
-                            value={lesson.content || ''}
-                            onChange={(e) => updateLesson(index, 'content', e.target.value)}
-                            placeholder="Lesson content..."
-                            rows={4}
-                            className="font-mono text-sm"
-                          />
-                        </div>
-
-                        {/* Quiz Editor - only for saved lessons */}
-                        {!lesson.id.startsWith('new-') && (
-                          <Collapsible 
-                            open={openQuizEditors.has(lesson.id)}
-                            onOpenChange={() => toggleQuizEditor(lesson.id)}
-                          >
-                            <CollapsibleTrigger asChild>
-                              <Button 
-                                type="button" 
-                                variant="outline" 
-                                className="w-full justify-between"
-                              >
-                                <span className="flex items-center gap-2">
-                                  <HelpCircle className="h-4 w-4" />
-                                  Quiz Questions
-                                </span>
-                                {openQuizEditors.has(lesson.id) ? (
-                                  <ChevronUp className="h-4 w-4" />
-                                ) : (
-                                  <ChevronDown className="h-4 w-4" />
-                                )}
-                              </Button>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent className="pt-4">
-                              <LessonQuizEditor lessonId={lesson.id} />
-                            </CollapsibleContent>
-                          </Collapsible>
-                        )}
-                        {lesson.id.startsWith('new-') && (
-                          <p className="text-sm text-muted-foreground italic">
-                            Save the course first to add quiz questions to this lesson.
-                          </p>
-                        )}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleLessonDragEnd}
+                >
+                  <SortableContext items={lessons.map(l => l.id)} strategy={verticalListSortingStrategy}>
+                    <div className="space-y-4">
+                      {lessons.map((lesson, index) => (
+                        <SortableLessonCard
+                          key={lesson.id}
+                          lesson={lesson}
+                          index={index}
+                          onUpdate={updateLesson}
+                          onDelete={setDeleteLessonId}
+                          openQuizEditors={openQuizEditors}
+                          onToggleQuiz={toggleQuizEditor}
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
               )}
 
               <Button type="submit" disabled={saveMutation.isPending}>
