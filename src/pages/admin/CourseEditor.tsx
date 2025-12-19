@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock } from 'lucide-react';
 import { CourseStudentAnalytics } from '@/components/admin/CourseStudentAnalytics';
+import { CourseAnalytics } from '@/components/admin/CourseAnalytics';
 import { LessonQuizEditor } from '@/components/quiz/LessonQuizEditor';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -363,16 +364,31 @@ export default function CourseEditor() {
   const { data: teachers } = useQuery({
     queryKey: ['teachers-list'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: roleData, error: roleError } = await supabase
         .from('user_roles')
-        .select(`
-          user_id,
-          role,
-          profiles:user_id (full_name, email)
-        `)
+        .select('user_id, role')
         .in('role', ['teacher', 'admin']);
-      if (error) throw error;
-      return data;
+      if (roleError) throw roleError;
+      
+      // Get unique user IDs
+      const uniqueUserIds = [...new Set(roleData?.map(r => r.user_id) || [])];
+      
+      if (uniqueUserIds.length === 0) return [];
+      
+      // Fetch profiles for these users
+      const { data: profiles, error: profileError } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', uniqueUserIds);
+      if (profileError) throw profileError;
+      
+      // Map roles to profiles
+      return profiles?.map(profile => ({
+        user_id: profile.id,
+        full_name: profile.full_name,
+        email: profile.email,
+        roles: roleData?.filter(r => r.user_id === profile.id).map(r => r.role) || []
+      })) || [];
     },
   });
 
@@ -583,10 +599,15 @@ export default function CourseEditor() {
               <TabsTrigger value="details">Course Details</TabsTrigger>
               <TabsTrigger value="lessons">Lessons ({lessons.length})</TabsTrigger>
               {isEditing && (
-                <TabsTrigger value="students" className="gap-2">
-                  <Users className="h-4 w-4" />
-                  Students
-                </TabsTrigger>
+                <>
+                  <TabsTrigger value="students" className="gap-2">
+                    <Users className="h-4 w-4" />
+                    Students
+                  </TabsTrigger>
+                  <TabsTrigger value="analytics" className="gap-2">
+                    Analytics
+                  </TabsTrigger>
+                </>
               )}
             </TabsList>
 
@@ -871,8 +892,10 @@ export default function CourseEditor() {
                             {teachers?.map((teacher: any) => (
                               <SelectItem key={teacher.user_id} value={teacher.user_id}>
                                 <div className="flex items-center gap-2">
-                                  {teacher.profiles?.full_name || teacher.profiles?.email || 'Unknown'}
-                                  <span className="text-xs text-muted-foreground">({teacher.role})</span>
+                                  {teacher.full_name || teacher.email || 'Unknown'}
+                                  <span className="text-xs text-muted-foreground">
+                                    ({teacher.roles?.join(', ')})
+                                  </span>
                                 </div>
                               </SelectItem>
                             ))}
@@ -958,9 +981,14 @@ export default function CourseEditor() {
             </TabsContent>
 
             {isEditing && (
-              <TabsContent value="students" className="mt-6">
-                <CourseStudentAnalytics courseId={id} />
-              </TabsContent>
+              <>
+                <TabsContent value="students" className="mt-6">
+                  <CourseStudentAnalytics courseId={id} />
+                </TabsContent>
+                <TabsContent value="analytics" className="mt-6">
+                  <CourseAnalytics courseId={id} />
+                </TabsContent>
+              </>
             )}
           </Tabs>
         </form>
