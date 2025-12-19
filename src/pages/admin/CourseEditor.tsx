@@ -1233,7 +1233,7 @@ export default function CourseEditor() {
                   <CourseAnalytics courseId={id} />
                 </TabsContent>
                 <TabsContent value="instructors" className="mt-6">
-                  <CourseTeachersManager courseId={id} primaryTeacherId={selectedTeacherId} />
+                  <CourseTeachersManager courseId={id} primaryTeacherId={selectedTeacherId} courseName={form.watch('title') || 'Untitled Course'} />
                 </TabsContent>
               </>
             )}

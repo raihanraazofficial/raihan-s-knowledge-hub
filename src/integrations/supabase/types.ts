@@ -656,6 +656,7 @@ export type Database = {
           added_at: string | null
           course_id: string
           id: string
+          permission_level: string
           role: string
           user_id: string
         }
@@ -663,6 +664,7 @@ export type Database = {
           added_at?: string | null
           course_id: string
           id?: string
+          permission_level?: string
           role?: string
           user_id: string
         }
@@ -670,6 +672,7 @@ export type Database = {
           added_at?: string | null
           course_id?: string
           id?: string
+          permission_level?: string
           role?: string
           user_id?: string
         }
