@@ -1,12 +1,15 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Menu, X, User, LogOut, GraduationCap, BookOpen } from 'lucide-react';
+import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings } from 'lucide-react';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
@@ -28,6 +31,25 @@ export function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Fetch user roles
+  const { data: userRoles } = useQuery({
+    queryKey: ['user-roles', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id);
+      if (error) throw error;
+      return data?.map(r => r.role) || [];
+    },
+    enabled: !!user,
+  });
+
+  const isAdmin = userRoles?.includes('admin');
+  const isBlogger = userRoles?.includes('blogger') || isAdmin;
+  const isTeacher = userRoles?.includes('teacher') || isAdmin;
 
   const handleSignOut = async () => {
     try {
@@ -88,13 +110,44 @@ export function Header() {
                   Account
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-popover border">
+              <DropdownMenuContent align="end" className="bg-popover border w-48">
                 <DropdownMenuItem asChild>
                   <Link to="/dashboard" className="flex items-center">
                     <BookOpen className="h-4 w-4 mr-2" />
                     My Learning
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/profile" className="flex items-center">
+                    <User className="h-4 w-4 mr-2" />
+                    Profile
+                  </Link>
+                </DropdownMenuItem>
+                {isBlogger && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/blogger" className="flex items-center">
+                      <PenSquare className="h-4 w-4 mr-2" />
+                      Blogger Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {isTeacher && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/teacher" className="flex items-center">
+                      <Presentation className="h-4 w-4 mr-2" />
+                      Teacher Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/admin" className="flex items-center">
+                      <Settings className="h-4 w-4 mr-2" />
+                      Admin Panel
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut}>
                   <LogOut className="h-4 w-4 mr-2" />
                   Sign Out

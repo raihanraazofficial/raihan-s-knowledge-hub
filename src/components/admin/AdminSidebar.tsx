@@ -61,6 +61,10 @@ export function AdminSidebar() {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
 
+  const linkClassName = "flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors";
+  const activeLinkClassName = "bg-sidebar-accent text-sidebar-accent-foreground font-medium";
+  const hoverClassName = "hover:bg-sidebar-accent/50";
+
   return (
     <Sidebar collapsible="icon">
       <SidebarContent>
@@ -74,10 +78,10 @@ export function AdminSidebar() {
                     <NavLink 
                       to={item.url} 
                       end={item.url === '/admin'}
-                      className="flex items-center gap-2 hover:bg-muted/50 rounded-md px-2 py-1.5"
-                      activeClassName="bg-primary/10 text-primary font-medium"
+                      className={`${linkClassName} ${hoverClassName}`}
+                      activeClassName={activeLinkClassName}
                     >
-                      <item.icon className="h-4 w-4" />
+                      <item.icon className="h-4 w-4 shrink-0" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>
                   </SidebarMenuButton>
@@ -96,10 +100,10 @@ export function AdminSidebar() {
                   <SidebarMenuButton asChild>
                     <NavLink 
                       to={item.url}
-                      className="flex items-center gap-2 hover:bg-muted/50 rounded-md px-2 py-1.5"
-                      activeClassName="bg-primary/10 text-primary font-medium"
+                      className={`${linkClassName} ${hoverClassName}`}
+                      activeClassName={activeLinkClassName}
                     >
-                      <item.icon className="h-4 w-4" />
+                      <item.icon className="h-4 w-4 shrink-0" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>
                   </SidebarMenuButton>
@@ -118,10 +122,10 @@ export function AdminSidebar() {
                   <SidebarMenuButton asChild>
                     <NavLink 
                       to={item.url}
-                      className="flex items-center gap-2 hover:bg-muted/50 rounded-md px-2 py-1.5"
-                      activeClassName="bg-primary/10 text-primary font-medium"
+                      className={`${linkClassName} ${hoverClassName}`}
+                      activeClassName={activeLinkClassName}
                     >
-                      <item.icon className="h-4 w-4" />
+                      <item.icon className="h-4 w-4 shrink-0" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>
                   </SidebarMenuButton>
@@ -140,10 +144,10 @@ export function AdminSidebar() {
                   <SidebarMenuButton asChild>
                     <NavLink 
                       to={item.url}
-                      className="flex items-center gap-2 hover:bg-muted/50 rounded-md px-2 py-1.5"
-                      activeClassName="bg-primary/10 text-primary font-medium"
+                      className={`${linkClassName} ${hoverClassName}`}
+                      activeClassName={activeLinkClassName}
                     >
-                      <item.icon className="h-4 w-4" />
+                      <item.icon className="h-4 w-4 shrink-0" />
                       {!collapsed && <span>{item.title}</span>}
                     </NavLink>
                   </SidebarMenuButton>
