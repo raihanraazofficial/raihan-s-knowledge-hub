@@ -22,6 +22,7 @@ import Checkout from "./pages/Checkout";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
+import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -55,6 +56,7 @@ const App = () => (
             <Route path="/checkout/:productType/:productId" element={<Checkout />} />
             
             {/* Admin routes */}
+            <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<AdminDashboard />}>
               <Route index element={<AdminOverview />} />
               <Route path="users" element={<AdminUsers />} />
