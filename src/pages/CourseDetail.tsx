@@ -450,29 +450,43 @@ export default function CourseDetail() {
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        {isInCart(course.id) ? (
-                          <Button className="w-full bg-green-600 text-white font-semibold py-6 text-lg" disabled>
-                            <Check className="mr-2 h-5 w-5" />
-                            Added to Cart
-                          </Button>
-                        ) : (
-                          <Button 
-                            className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
-                            onClick={() => addItem({
-                              id: course.id,
-                              title: course.title,
-                              price: course.price,
-                              originalPrice: course.original_price || undefined,
-                              image: course.featured_image || undefined,
-                              type: 'course',
-                              slug: course.slug,
-                            })}
-                          >
-                            <ShoppingCart className="mr-2 h-5 w-5" />
-                            {course.price === 0 ? 'Add to Cart (Free)' : 'Add to Cart'}
-                          </Button>
-                        )}
-                        <WishlistButton courseId={course.id} variant="full" className="w-full" />
+                        <Button 
+                          className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
+                          onClick={handleEnroll}
+                          disabled={enrolling}
+                        >
+                          {enrolling && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                          {course.price === 0 ? 'Enroll for Free' : 'Enroll Now'}
+                        </Button>
+                        <div className="flex gap-2">
+                          {isInCart(course.id) ? (
+                            <Button 
+                              className="flex-1 bg-green-600 text-white" 
+                              onClick={() => navigate('/cart')}
+                            >
+                              <Check className="mr-2 h-4 w-4" />
+                              View Cart
+                            </Button>
+                          ) : (
+                            <Button 
+                              variant="outline"
+                              className="flex-1 border-amber-500 text-amber-400 hover:bg-amber-500/10"
+                              onClick={() => addItem({
+                                id: course.id,
+                                title: course.title,
+                                price: course.price,
+                                originalPrice: course.original_price || undefined,
+                                image: course.featured_image || undefined,
+                                type: 'course',
+                                slug: course.slug,
+                              })}
+                            >
+                              <ShoppingCart className="mr-2 h-4 w-4" />
+                              Add to Cart
+                            </Button>
+                          )}
+                          <WishlistButton courseId={course.id} />
+                        </div>
                       </div>
                     )}
 
