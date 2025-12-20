@@ -583,7 +583,7 @@ export default function Index() {
                   />
                 </div>
                 <div className="absolute -bottom-2 right-4 px-6 py-2 rounded-full bg-amber-500 text-slate-900 font-semibold text-sm shadow-lg transition-transform hover:scale-110">
-                  Ph.D. Candidate
+                  Ph.D. Aspirant
                 </div>
               </div>
             </div>
