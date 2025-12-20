@@ -196,9 +196,9 @@ export function ActivityFeed() {
   if (activities.length === 0) return null;
 
   return (
-    <Card className="bg-slate-800/50 border-slate-700">
+    <Card className="bg-card border-border">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center gap-2 text-white">
+        <CardTitle className="text-lg flex items-center gap-2 text-foreground">
           <Sparkles className="h-5 w-5 text-amber-400" />
           Recent Activity
         </CardTitle>
@@ -209,7 +209,7 @@ export function ActivityFeed() {
             {activities.map((activity, index) => (
               <div
                 key={`${activity.type}-${activity.id}`}
-                className={`flex items-start gap-3 p-3 rounded-lg transition-colors hover:bg-slate-700/50 ${
+                className={`flex items-start gap-3 p-3 rounded-lg transition-colors hover:bg-muted/50 ${
                   index === 0 ? 'animate-pulse-once bg-primary/10' : ''
                 }`}
               >
@@ -220,14 +220,14 @@ export function ActivityFeed() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-slate-200">
+                  <p className="text-sm text-foreground">
                     <span className="font-medium">{activity.userName}</span>
                     {activity.type === 'enrollment' ? (
-                      <span className="text-slate-400"> enrolled in </span>
+                      <span className="text-muted-foreground"> enrolled in </span>
                     ) : (
-                      <span className="text-slate-400"> reviewed </span>
+                      <span className="text-muted-foreground"> reviewed </span>
                     )}
-                    <span className="font-medium text-amber-400">{activity.courseName}</span>
+                    <span className="font-medium text-primary">{activity.courseName}</span>
                     {activity.type === 'review' && activity.rating && (
                       <span className="inline-flex items-center gap-0.5 ml-1 text-yellow-400">
                         {Array.from({ length: activity.rating }).map((_, i) => (
@@ -236,7 +236,7 @@ export function ActivityFeed() {
                       </span>
                     )}
                   </p>
-                  <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                     <Clock className="h-3 w-3" />
                     {formatDistanceToNow(new Date(activity.timestamp), { addSuffix: true })}
                   </p>

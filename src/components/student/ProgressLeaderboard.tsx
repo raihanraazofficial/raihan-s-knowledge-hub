@@ -116,9 +116,9 @@ export function ProgressLeaderboard() {
 
   if (isLoading) {
     return (
-      <Card className="bg-slate-800/50 border-slate-700">
+      <Card className="bg-card border-border">
         <CardHeader>
-          <CardTitle className="text-white flex items-center gap-2">
+          <CardTitle className="text-foreground flex items-center gap-2">
             <TrendingUp className="h-5 w-5" />
             Top Learners
           </CardTitle>
@@ -137,9 +137,9 @@ export function ProgressLeaderboard() {
   }
 
   return (
-    <Card className="bg-slate-800/50 border-slate-700">
+    <Card className="bg-card border-border">
       <CardHeader>
-        <CardTitle className="text-white flex items-center gap-2">
+        <CardTitle className="text-foreground flex items-center gap-2">
           <TrendingUp className="h-5 w-5 text-amber-400" />
           Top Learners
         </CardTitle>
@@ -152,7 +152,7 @@ export function ProgressLeaderboard() {
               index === 0 ? 'bg-gradient-to-r from-yellow-500/20 to-transparent border border-yellow-500/30' :
               index === 1 ? 'bg-gradient-to-r from-gray-400/20 to-transparent border border-gray-400/30' :
               index === 2 ? 'bg-gradient-to-r from-amber-600/20 to-transparent border border-amber-600/30' :
-              'bg-slate-700/50 hover:bg-slate-700'
+              'bg-muted/50 hover:bg-muted'
             }`}
           >
             <div className="flex items-center justify-center w-8">
@@ -166,7 +166,7 @@ export function ProgressLeaderboard() {
             </Avatar>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-white truncate">{entry.userName}</span>
+                <span className="font-medium text-foreground truncate">{entry.userName}</span>
                 <Badge variant={getRankBadgeVariant(index + 1)} className="text-xs">
                   {entry.coursesCompleted}/{entry.totalCourses} courses
                 </Badge>
