@@ -28,11 +28,12 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Save, Eye, Link as LinkIcon } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Eye, Link as LinkIcon, Plus } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MarkdownEditor } from '@/components/blog/MarkdownEditor';
 import { TagSelector } from '@/components/admin/TagSelector';
 import { MarkdownGuide } from '@/components/blog/MarkdownGuide';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const postSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200),
@@ -58,6 +59,8 @@ export default function PostEditor() {
   const queryClient = useQueryClient();
   const isEditing = !!id && id !== 'new';
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
 
   const form = useForm<PostFormData>({
     resolver: zodResolver(postSchema),
@@ -421,7 +424,56 @@ export default function PostEditor() {
                     name="category_id"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Category</FormLabel>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Category</FormLabel>
+                          <Dialog open={showNewCategory} onOpenChange={setShowNewCategory}>
+                            <DialogTrigger asChild>
+                              <Button type="button" variant="ghost" size="sm" className="h-6 text-xs">
+                                <Plus className="h-3 w-3 mr-1" />
+                                New
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                              <DialogHeader>
+                                <DialogTitle>Create New Category</DialogTitle>
+                              </DialogHeader>
+                              <div className="space-y-4 pt-4">
+                                <div className="space-y-2">
+                                  <FormLabel>Category Name</FormLabel>
+                                  <Input
+                                    placeholder="Enter category name"
+                                    value={newCategoryName}
+                                    onChange={(e) => setNewCategoryName(e.target.value)}
+                                  />
+                                </div>
+                                <Button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (!newCategoryName.trim()) return;
+                                    const slug = newCategoryName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+                                    const { data, error } = await supabase
+                                      .from('blog_categories')
+                                      .insert([{ name: newCategoryName.trim(), slug }])
+                                      .select('id')
+                                      .single();
+                                    if (error) {
+                                      toast({ title: 'Failed to create category', description: error.message, variant: 'destructive' });
+                                    } else {
+                                      toast({ title: 'Category created successfully' });
+                                      queryClient.invalidateQueries({ queryKey: ['blog-categories'] });
+                                      field.onChange(data.id);
+                                      setNewCategoryName('');
+                                      setShowNewCategory(false);
+                                    }
+                                  }}
+                                  className="w-full"
+                                >
+                                  Create Category
+                                </Button>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        </div>
                         <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger>
