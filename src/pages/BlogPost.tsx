@@ -565,11 +565,9 @@ export default function BlogPost() {
     const previousReaction = userReaction;
     
     if (previousReaction === reactionType) {
-      // Remove reaction
+      // Remove reaction - optimistic update
       setUserReaction(null);
       localStorage.removeItem(`post_reaction_${post.id}`);
-      
-      // Update local count
       setReactions(prev => prev.map(r => 
         r.reaction_type === reactionType 
           ? { ...r, count: Math.max(0, r.count - 1) }
@@ -583,11 +581,9 @@ export default function BlogPost() {
         .eq('post_id', post.id)
         .eq('user_id', anonymousUserId);
     } else {
-      // Add/change reaction
+      // Add/change reaction - optimistic update
       setUserReaction(reactionType);
       localStorage.setItem(`post_reaction_${post.id}`, reactionType);
-      
-      // Update local counts
       setReactions(prev => prev.map(r => {
         if (r.reaction_type === reactionType) {
           return { ...r, count: r.count + 1 };
@@ -615,6 +611,9 @@ export default function BlogPost() {
           reaction_type: reactionType
         });
     }
+    
+    // Refresh from DB to ensure accuracy
+    fetchReactions(post.id);
   };
 
   const fetchAuthor = async (authorId: string) => {
