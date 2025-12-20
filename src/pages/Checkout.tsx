@@ -363,8 +363,7 @@ export default function Checkout() {
                   <Button 
                     onClick={downloadInvoice}
                     disabled={invoiceLoading}
-                    variant="outline"
-                    className="border-amber-500 text-amber-400 hover:bg-amber-500/10"
+                    className="bg-amber-500 hover:bg-amber-600 text-slate-900"
                   >
                     {invoiceLoading ? (
                       <Loader2 className="h-5 w-5 mr-2 animate-spin" />
