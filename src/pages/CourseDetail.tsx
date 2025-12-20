@@ -14,7 +14,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { 
   ArrowLeft, Loader2, Star, Users, Clock, Award, PlayCircle, 
-  CheckCircle, Lock, BookOpen, Download, Eye
+  CheckCircle, Lock, BookOpen, Download, Eye, HelpCircle
 } from 'lucide-react';
 import { CourseInstructors } from '@/components/course/CourseInstructors';
 import { CourseShare } from '@/components/course/CourseShare';
@@ -93,6 +93,24 @@ export default function CourseDetail() {
     enabled: !!user && lessons.length > 0,
   });
 
+  // Fetch quiz questions to identify which lessons have quizzes
+  const { data: quizData = [] } = useQuery({
+    queryKey: ['lesson-quizzes', lessons.map(l => l.id)],
+    queryFn: async () => {
+      if (lessons.length === 0) return [];
+      const { data, error } = await supabase
+        .from('quiz_questions')
+        .select('lesson_id')
+        .in('lesson_id', lessons.map(l => l.id));
+      if (error) throw error;
+      return data;
+    },
+    enabled: lessons.length > 0,
+  });
+
+  // Create a Set of lesson IDs that have quizzes
+  const lessonsWithQuizzes = new Set(quizData.map(q => q.lesson_id));
+
   const accessExpiry = (enrollment as any)?.access_expires_at
     ? new Date((enrollment as any).access_expires_at)
     : null;
@@ -104,6 +122,14 @@ export default function CourseDetail() {
   const actualLessons = lessons.filter(l => l.lesson_type !== 'section');
   const completedLessons = progressData.filter(p => p.completed).length;
   const progressPercent = actualLessons.length > 0 ? (completedLessons / actualLessons.length) * 100 : 0;
+
+  // Calculate total course duration from all lessons
+  const totalDurationMinutes = actualLessons.reduce((acc, l) => acc + (l.duration_minutes || 0), 0);
+  const totalHours = Math.floor(totalDurationMinutes / 60);
+  const totalMinutes = totalDurationMinutes % 60;
+  const formattedDuration = totalHours > 0 
+    ? `${totalHours}h ${totalMinutes}m` 
+    : `${totalMinutes} min`;
 
   // Find preview/intro lesson (first free lesson with video)
   const previewLesson = lessons.find(l => l.is_free && l.video_url && l.lesson_type !== 'section');
@@ -276,12 +302,18 @@ export default function CourseDetail() {
                 </span>
                 <span className="flex items-center gap-1">
                   <Clock className="h-4 w-4" />
-                  {course.duration_hours || 0} hours
+                  {formattedDuration}
                 </span>
                 <span className="flex items-center gap-1 text-amber-400">
                   <Star className="h-4 w-4 fill-current" />
                   {course.rating || 0} rating
                 </span>
+                {lessonsWithQuizzes.size > 0 && (
+                  <span className="flex items-center gap-1">
+                    <HelpCircle className="h-4 w-4" />
+                    {lessonsWithQuizzes.size} quizzes
+                  </span>
+                )}
               </div>
 
               {isEnrolled && (
@@ -513,10 +545,18 @@ export default function CourseDetail() {
                                   <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
                                     Topic {index}. {lesson.title}
                                   </p>
-                                  <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
-                                    <Clock className="h-3 w-3" />
-                                    {lesson.duration_minutes || 0} min
-                                  </p>
+                                  <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
+                                    <span className="flex items-center gap-1">
+                                      <Clock className="h-3 w-3" />
+                                      {lesson.duration_minutes || 0} min
+                                    </span>
+                                    {lessonsWithQuizzes.has(lesson.id) && (
+                                      <span className="flex items-center gap-1 text-purple-400">
+                                        <HelpCircle className="h-3 w-3" />
+                                        Quiz
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                               <div className="flex items-center gap-3 flex-shrink-0">
@@ -595,10 +635,18 @@ export default function CourseDetail() {
                                       <p className={`font-medium ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
                                         Topic {globalIndex}. {lesson.title}
                                       </p>
-                                      <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
-                                        <Clock className="h-3 w-3" />
-                                        {lesson.duration_minutes || 0} min
-                                      </p>
+                                      <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
+                                        <span className="flex items-center gap-1">
+                                          <Clock className="h-3 w-3" />
+                                          {lesson.duration_minutes || 0} min
+                                        </span>
+                                        {lessonsWithQuizzes.has(lesson.id) && (
+                                          <span className="flex items-center gap-1 text-purple-400">
+                                            <HelpCircle className="h-3 w-3" />
+                                            Quiz
+                                          </span>
+                                        )}
+                                      </div>
                                     </div>
                                     <div className="flex items-center gap-3">
                                       {lesson.is_free && !isEnrolled && (
