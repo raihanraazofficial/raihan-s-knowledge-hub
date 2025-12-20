@@ -8,7 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { AnimatedSection, useStaggeredAnimation } from '@/hooks/useScrollAnimation';
 import { TypingText } from '@/hooks/useTypingAnimation';
 import { useEffect, useState, useCallback } from 'react';
-import profilePhoto from '@/assets/profile-photo.jpg';
+import graduationPhoto from '@/assets/graduation-photo.jpg';
 
 const rotatingTexts = [
   { text: 'Raihan Raaz', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },    // amber
@@ -481,13 +481,13 @@ export default function Index() {
                 <div className="absolute inset-0 rounded-full border-2 border-amber-500/30 transition-transform duration-500 group-hover:scale-[1.15]" style={{ transform: 'scale(1.1)' }} />
                 <div className="w-80 h-80 md:w-96 md:h-96 rounded-full border-4 border-amber-500/50 overflow-hidden bg-slate-800 transition-transform duration-500 group-hover:scale-105">
                   <img 
-                    src={profilePhoto} 
+                    src={graduationPhoto} 
                     alt="Raihan Raaz"
                     className="w-full h-full object-cover"
                   />
                 </div>
                 <div className="absolute -bottom-2 right-4 px-6 py-2 rounded-full bg-amber-500 text-slate-900 font-semibold text-sm shadow-lg transition-transform hover:scale-110">
-                  M.Sc. in EEE
+                  Ph.D. Candidate
                 </div>
               </div>
             </div>
