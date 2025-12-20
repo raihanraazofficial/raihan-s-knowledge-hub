@@ -305,7 +305,7 @@ const handler = async (req: Request): Promise<Response> => {
   <div class="header">
     <div class="header-left">
       <h1>INVOICE</h1>
-      <p>Raihan Raaz - Course Platform</p>
+      <p>Raihan Raaz - Courses & Products</p>
     </div>
     <div class="status-badge">
       <span class="status-dot"></span>

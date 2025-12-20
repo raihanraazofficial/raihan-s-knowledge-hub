@@ -1191,6 +1191,9 @@ export type Database = {
       orders: {
         Row: {
           amount: number
+          billing_address: string | null
+          billing_name: string | null
+          billing_phone: string | null
           coupon_id: string | null
           courier_name: string | null
           created_at: string | null
@@ -1222,6 +1225,9 @@ export type Database = {
         }
         Insert: {
           amount: number
+          billing_address?: string | null
+          billing_name?: string | null
+          billing_phone?: string | null
           coupon_id?: string | null
           courier_name?: string | null
           created_at?: string | null
@@ -1253,6 +1259,9 @@ export type Database = {
         }
         Update: {
           amount?: number
+          billing_address?: string | null
+          billing_name?: string | null
+          billing_phone?: string | null
           coupon_id?: string | null
           courier_name?: string | null
           created_at?: string | null
@@ -1528,6 +1537,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          phone: string | null
           updated_at: string | null
         }
         Insert: {
@@ -1537,6 +1547,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          phone?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -1546,6 +1557,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          phone?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -1968,6 +1980,57 @@ export type Database = {
           id?: string
           is_enabled?: boolean | null
           totp_secret?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_addresses: {
+        Row: {
+          address_line1: string
+          address_line2: string | null
+          address_type: string | null
+          city: string
+          country: string | null
+          created_at: string | null
+          full_name: string
+          id: string
+          is_default: boolean | null
+          label: string
+          phone: string
+          postal_code: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          address_line1: string
+          address_line2?: string | null
+          address_type?: string | null
+          city: string
+          country?: string | null
+          created_at?: string | null
+          full_name: string
+          id?: string
+          is_default?: boolean | null
+          label?: string
+          phone: string
+          postal_code?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          address_line1?: string
+          address_line2?: string | null
+          address_type?: string | null
+          city?: string
+          country?: string | null
+          created_at?: string | null
+          full_name?: string
+          id?: string
+          is_default?: boolean | null
+          label?: string
+          phone?: string
+          postal_code?: string | null
           updated_at?: string | null
           user_id?: string
         }

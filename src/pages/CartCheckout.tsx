@@ -13,7 +13,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Trash2, Tag, X, MessageCircle, Bookmark, BookmarkCheck, Sparkles, Package } from 'lucide-react';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Trash2, Tag, X, MessageCircle, Bookmark, BookmarkCheck, Sparkles, Package, MapPin, Home, Building, Gift } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export default function CartCheckout() {
   const navigate = useNavigate();
@@ -35,6 +36,9 @@ export default function CartCheckout() {
   const [paymentPhone, setPaymentPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
+  const [billingAddress, setBillingAddress] = useState('');
+  const [sameAsShipping, setSameAsShipping] = useState(true);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
 
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
@@ -59,6 +63,37 @@ export default function CartCheckout() {
     },
     enabled: !!user,
   });
+
+  // Fetch saved addresses for the user
+  const { data: savedAddresses = [] } = useQuery({
+    queryKey: ['user-addresses', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('user_addresses')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('is_default', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  // Auto-fill from selected address
+  const handleAddressSelect = (addressId: string) => {
+    const address = savedAddresses.find((a: any) => a.id === addressId);
+    if (address) {
+      setSelectedAddressId(addressId);
+      setCustomerName(address.full_name);
+      setCustomerPhone(address.phone);
+      const fullAddress = `${address.address_line1}${address.address_line2 ? ', ' + address.address_line2 : ''}, ${address.city}${address.postal_code ? ' - ' + address.postal_code : ''}, ${address.country}`;
+      setShippingAddress(fullAddress);
+      if (sameAsShipping) {
+        setBillingAddress(fullAddress);
+      }
+    }
+  };
 
   // Auto-apply coupon from URL parameter
   useEffect(() => {
@@ -354,7 +389,10 @@ export default function CartCheckout() {
           coupon_id: appliedCoupon?.id || null,
           discount_amount: discountAmount || null,
           is_physical_product: isPhysical,
-          shipping_address: isPhysical ? shippingAddress : null,
+          shipping_address: shippingAddress,
+          billing_address: sameAsShipping ? shippingAddress : billingAddress,
+          billing_name: customerName,
+          billing_phone: customerPhone,
           shipment_status: isPhysical ? 'pending' : null,
         }).select('id').single();
 
@@ -726,6 +764,34 @@ export default function CartCheckout() {
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Saved Addresses Selector */}
+                  {user && savedAddresses.length > 0 && (
+                    <div className="space-y-2">
+                      <Label className="text-slate-300 flex items-center gap-2">
+                        <MapPin className="h-4 w-4" />
+                        Use Saved Address
+                      </Label>
+                      <Select value={selectedAddressId || ''} onValueChange={handleAddressSelect}>
+                        <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
+                          <SelectValue placeholder="Select a saved address..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {savedAddresses.map((addr: any) => (
+                            <SelectItem key={addr.id} value={addr.id}>
+                              <div className="flex items-center gap-2">
+                                {addr.label === 'home' && <Home className="h-3 w-3" />}
+                                {addr.label === 'office' && <Building className="h-3 w-3" />}
+                                {addr.label === 'gift' && <Gift className="h-3 w-3" />}
+                                <span className="capitalize">{addr.label}</span> - {addr.full_name}, {addr.city}
+                                {addr.is_default && ' ⭐'}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="text-slate-300">Full Name *</Label>
@@ -761,23 +827,53 @@ export default function CartCheckout() {
                     />
                   </div>
 
-                  {/* Shipping Address for Physical Products */}
-                  {items.some(item => item.type === 'product') && (
-                    <div className="space-y-2">
-                      <Label className="text-slate-300 flex items-center gap-2">
-                        <Package className="h-4 w-4" />
-                        Shipping Address (for physical products)
+                  {/* Shipping Address - Always Required */}
+                  <div className="space-y-2">
+                    <Label className="text-slate-300 flex items-center gap-2">
+                      <Package className="h-4 w-4" />
+                      Shipping Address *
+                    </Label>
+                    <Textarea
+                      value={shippingAddress}
+                      onChange={(e) => {
+                        setShippingAddress(e.target.value);
+                        if (sameAsShipping) setBillingAddress(e.target.value);
+                      }}
+                      placeholder="Full address with house/building, street, area, city, postal code..."
+                      className="bg-slate-900 border-slate-700 text-white"
+                      rows={3}
+                      required
+                    />
+                  </div>
+
+                  {/* Billing Address */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id="same_as_shipping"
+                        checked={sameAsShipping}
+                        onChange={(e) => {
+                          setSameAsShipping(e.target.checked);
+                          if (e.target.checked) setBillingAddress(shippingAddress);
+                        }}
+                        className="rounded"
+                      />
+                      <Label htmlFor="same_as_shipping" className="text-slate-300 cursor-pointer">
+                        Billing address same as shipping
                       </Label>
+                    </div>
+                    {!sameAsShipping && (
                       <Textarea
-                        value={shippingAddress}
-                        onChange={(e) => setShippingAddress(e.target.value)}
-                        placeholder="Full address with area, city, postal code..."
+                        value={billingAddress}
+                        onChange={(e) => setBillingAddress(e.target.value)}
+                        placeholder="Billing address..."
                         className="bg-slate-900 border-slate-700 text-white"
                         rows={3}
+                        required={!sameAsShipping}
                       />
-                      <p className="text-xs text-slate-500">Required for physical products only</p>
-                    </div>
-                  )}
+                    )}
+                  </div>
 
                   <div className="space-y-4">
                     <Label className="text-slate-300">Payment Method *</Label>
