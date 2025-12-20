@@ -167,7 +167,12 @@ export default function MyCoupons() {
       <section className="py-12 bg-gradient-to-b from-background to-muted/20 min-h-screen">
         <div className="container max-w-4xl">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold mb-2">My Coupons</h1>
+            <div className="flex items-center justify-between mb-2">
+              <h1 className="text-3xl font-bold">My Coupons</h1>
+              <Button variant="outline" asChild>
+                <Link to="/customer-dashboard">← Back to My Purchases</Link>
+              </Button>
+            </div>
             <p className="text-muted-foreground">Manage your saved coupons and discover new deals</p>
           </div>
 
