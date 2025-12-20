@@ -35,6 +35,7 @@ export default function CourseDetail() {
   const [studentCount, setStudentCount] = useState<number>(0);
   const [courseRating, setCourseRating] = useState<number>(0);
   const [countAnimating, setCountAnimating] = useState(false);
+  const [ratingAnimating, setRatingAnimating] = useState(false);
   const { addItem, isInCart } = useCart();
 
   // Fetch course details
@@ -60,40 +61,47 @@ export default function CourseDetail() {
     }
   }, [course]);
 
-  // Subscribe to realtime enrollment updates
+  // Subscribe to realtime course updates (students_count, rating)
   useEffect(() => {
     if (!course?.id) return;
 
-    const fetchEnrollmentCount = async (animate = false) => {
-      const { count } = await supabase
-        .from('enrollments')
-        .select('*', { count: 'exact', head: true })
-        .eq('course_id', course.id)
-        .eq('status', 'active');
-      
-      const newCount = count || 0;
-      if (animate && newCount > studentCount) {
-        setCountAnimating(true);
-        setTimeout(() => setCountAnimating(false), 600);
-      }
-      setStudentCount(newCount);
-    };
-
-    fetchEnrollmentCount();
-
     const channel = supabase
-      .channel(`enrollments-${course.id}`)
+      .channel(`course-updates-${course.id}`)
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'UPDATE',
           schema: 'public',
-          table: 'enrollments',
-          filter: `course_id=eq.${course.id}`,
+          table: 'courses',
+          filter: `id=eq.${course.id}`,
         },
-        () => {
-          fetchEnrollmentCount(true);
-          queryClient.invalidateQueries({ queryKey: ['course', slug] });
+        (payload) => {
+          const newData = payload.new as any;
+          const oldData = payload.old as any;
+          
+          // Update student count with animation
+          if (newData.students_count !== oldData.students_count) {
+            if (newData.students_count > oldData.students_count) {
+              setCountAnimating(true);
+              toast({
+                title: '🎉 New student enrolled!',
+                description: `This course now has ${newData.students_count} students`,
+              });
+              setTimeout(() => setCountAnimating(false), 600);
+            }
+            setStudentCount(newData.students_count || 0);
+          }
+          
+          // Update rating with animation
+          if (newData.rating !== oldData.rating) {
+            setRatingAnimating(true);
+            toast({
+              title: '⭐ New review!',
+              description: `Course rating updated to ${newData.rating}`,
+            });
+            setTimeout(() => setRatingAnimating(false), 600);
+            setCourseRating(newData.rating || 0);
+          }
         }
       )
       .subscribe();
@@ -101,49 +109,8 @@ export default function CourseDetail() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [course?.id, queryClient, slug]);
+  }, [course?.id, toast]);
 
-  // Subscribe to realtime rating updates
-  useEffect(() => {
-    if (!course?.id) return;
-
-    const fetchAverageRating = async () => {
-      const { data } = await supabase
-        .from('course_reviews')
-        .select('rating')
-        .eq('course_id', course.id)
-        .eq('is_approved', true);
-      
-      if (data && data.length > 0) {
-        const avgRating = data.reduce((sum, r) => sum + r.rating, 0) / data.length;
-        setCourseRating(Math.round(avgRating * 10) / 10);
-      } else {
-        setCourseRating(0);
-      }
-    };
-
-    fetchAverageRating();
-
-    const channel = supabase
-      .channel(`reviews-${course.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'course_reviews',
-          filter: `course_id=eq.${course.id}`,
-        },
-        () => {
-          fetchAverageRating();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [course?.id]);
 
   // Fetch course lessons
   const { data: lessons = [] } = useQuery({
@@ -404,8 +371,8 @@ export default function CourseDetail() {
                   <Clock className="h-4 w-4" />
                   {formattedDuration}
                 </span>
-                <span className="flex items-center gap-1 text-amber-400">
-                  <Star className="h-4 w-4 fill-current" />
+                <span className={`flex items-center gap-1 transition-all duration-300 ${ratingAnimating ? 'text-yellow-300 scale-110' : 'text-amber-400'}`}>
+                  <Star className={`h-4 w-4 fill-current ${ratingAnimating ? 'animate-pulse' : ''}`} />
                   {courseRating} rating
                 </span>
                 {lessonsWithQuizzes.size > 0 && (

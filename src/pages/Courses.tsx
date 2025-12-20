@@ -12,11 +12,13 @@ import { CourseShare } from '@/components/course/CourseShare';
 import { WishlistButton } from '@/components/course/WishlistButton';
 import { useCart } from '@/hooks/useCart';
 import { useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function Courses() {
   const { addItem, isInCart } = useCart();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   
   const { data: courses = [], isLoading } = useQuery({
     queryKey: ['all-courses'],
@@ -30,43 +32,38 @@ export default function Courses() {
     },
   });
 
-  // Realtime subscription for student count and rating updates
+  // Realtime subscription for courses table updates (triggered by enrollments/reviews)
   useEffect(() => {
-    const enrollmentsChannel = supabase
-      .channel('enrollments-changes')
+    const coursesChannel = supabase
+      .channel('courses-updates')
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'UPDATE',
           schema: 'public',
-          table: 'enrollments'
+          table: 'courses'
         },
-        () => {
+        (payload) => {
           queryClient.invalidateQueries({ queryKey: ['all-courses'] });
-        }
-      )
-      .subscribe();
-
-    const reviewsChannel = supabase
-      .channel('reviews-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'course_reviews'
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['all-courses'] });
+          // Show toast for new enrollment
+          if (payload.new && payload.old) {
+            const newCount = (payload.new as any).students_count || 0;
+            const oldCount = (payload.old as any).students_count || 0;
+            if (newCount > oldCount) {
+              toast({
+                title: '🎉 New student enrolled!',
+                description: `${(payload.new as any).title} now has ${newCount} students`,
+              });
+            }
+          }
         }
       )
       .subscribe();
 
     return () => {
-      supabase.removeChannel(enrollmentsChannel);
-      supabase.removeChannel(reviewsChannel);
+      supabase.removeChannel(coursesChannel);
     };
-  }, [queryClient]);
+  }, [queryClient, toast]);
 
   const handleAddToCart = (course: typeof courses[0]) => {
     addItem({
