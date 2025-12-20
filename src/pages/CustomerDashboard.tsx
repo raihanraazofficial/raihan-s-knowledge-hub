@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -8,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link, Navigate } from 'react-router-dom';
+import { useToast } from '@/hooks/use-toast';
 import {
   Package,
   Download,
@@ -17,6 +19,7 @@ import {
   FileText,
   Receipt,
   User,
+  Loader2,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { StudentProfileEditor } from '@/components/student/StudentProfileEditor';
@@ -29,15 +32,29 @@ interface Order {
   product_type: string;
   product_id: string;
   created_at: string;
+  verified_at: string | null;
+  customer_name: string | null;
+  customer_email: string | null;
+  customer_phone: string | null;
+  payment_method: string | null;
+  transaction_id: string | null;
+  payment_phone: string | null;
+  discount_amount: number | null;
   digital_resources?: {
     title: string;
     slug: string;
     resource_type: string;
   };
+  courses?: {
+    title: string;
+    slug: string;
+  };
 }
 
 export default function CustomerDashboard() {
   const { user, loading: authLoading } = useAuth();
+  const { toast } = useToast();
+  const [downloadingInvoice, setDownloadingInvoice] = useState<string | null>(null);
 
   const { data: orders, isLoading } = useQuery({
     queryKey: ['customer-orders', user?.id],
@@ -53,7 +70,15 @@ export default function CustomerDashboard() {
           status,
           product_type,
           product_id,
-          created_at
+          created_at,
+          verified_at,
+          customer_name,
+          customer_email,
+          customer_phone,
+          payment_method,
+          transaction_id,
+          payment_phone,
+          discount_amount
         `)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
@@ -63,13 +88,20 @@ export default function CustomerDashboard() {
       // Enrich with product details
       const enrichedOrders = await Promise.all(
         (data || []).map(async (order) => {
-          if (order.product_type === 'digital') {
+          if (order.product_type === 'digital' || order.product_type === 'product') {
             const { data: product } = await supabase
               .from('digital_resources')
               .select('title, slug, resource_type')
               .eq('id', order.product_id)
               .single();
             return { ...order, digital_resources: product };
+          } else if (order.product_type === 'course') {
+            const { data: course } = await supabase
+              .from('courses')
+              .select('title, slug')
+              .eq('id', order.product_id)
+              .single();
+            return { ...order, courses: course };
           }
           return order;
         })
@@ -79,6 +111,62 @@ export default function CustomerDashboard() {
     },
     enabled: !!user,
   });
+
+  // Download invoice function
+  const downloadInvoice = async (order: Order) => {
+    setDownloadingInvoice(order.id);
+    try {
+      const productName = order.courses?.title || order.digital_resources?.title || 'Product';
+      
+      const { data, error } = await supabase.functions.invoke('generate-invoice-pdf', {
+        body: {
+          orderNumber: order.order_number,
+          customerName: order.customer_name || 'Customer',
+          customerEmail: order.customer_email || '',
+          customerPhone: order.customer_phone || '',
+          productName,
+          productType: order.product_type,
+          amount: order.amount,
+          currency: 'BDT',
+          paymentMethod: order.payment_method || 'N/A',
+          transactionId: order.transaction_id || 'Pending',
+          paymentPhone: order.payment_phone,
+          orderDate: order.created_at,
+          status: order.status === 'verified' ? 'verified' : 'pending',
+          verifiedAt: order.verified_at,
+          discountAmount: order.discount_amount,
+        },
+      });
+
+      if (error) throw error;
+
+      // Open invoice HTML in new window for printing/saving as PDF
+      const printWindow = window.open('', '_blank');
+      if (printWindow) {
+        printWindow.document.write(data.invoiceHtml);
+        printWindow.document.close();
+        printWindow.focus();
+        // Trigger print dialog after a short delay
+        setTimeout(() => {
+          printWindow.print();
+        }, 500);
+      }
+
+      toast({
+        title: 'Invoice Generated',
+        description: 'Print or save the invoice as PDF from the print dialog.',
+      });
+    } catch (error: any) {
+      console.error('Error generating invoice:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to generate invoice. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setDownloadingInvoice(null);
+    }
+  };
 
   if (authLoading) {
     return (
@@ -251,38 +339,61 @@ export default function CustomerDashboard() {
                 </div>
               ) : orders && orders.length > 0 ? (
                 <div className="space-y-4">
-                  {orders.map((order) => (
-                    <Card key={order.id}>
-                      <CardContent className="py-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-4">
-                            <div className="p-2 rounded-full bg-muted">
-                              {order.product_type === 'digital' ? (
-                                <Package className="h-5 w-5 text-muted-foreground" />
-                              ) : (
-                                <FileText className="h-5 w-5 text-muted-foreground" />
-                              )}
+                  {orders.map((order) => {
+                    const productName = order.courses?.title || order.digital_resources?.title || 'Product';
+                    return (
+                      <Card key={order.id}>
+                        <CardContent className="py-4">
+                          <div className="flex items-center justify-between flex-wrap gap-4">
+                            <div className="flex items-center gap-4">
+                              <div className="p-2 rounded-full bg-muted">
+                                {order.product_type === 'course' ? (
+                                  <FileText className="h-5 w-5 text-muted-foreground" />
+                                ) : (
+                                  <Package className="h-5 w-5 text-muted-foreground" />
+                                )}
+                              </div>
+                              <div>
+                                <p className="font-medium">Order #{order.order_number}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {productName}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {format(new Date(order.created_at), 'MMM d, yyyy h:mm a')}
+                                </p>
+                              </div>
                             </div>
-                            <div>
-                              <p className="font-medium">Order #{order.order_number}</p>
-                              <p className="text-sm text-muted-foreground">
-                                {format(new Date(order.created_at), 'MMM d, yyyy h:mm a')}
-                              </p>
+                            <div className="flex items-center gap-4">
+                              <div className="text-right">
+                                <p className="font-semibold">৳{order.amount.toLocaleString()}</p>
+                                <Badge 
+                                  variant={order.status === 'verified' ? 'default' : 'secondary'}
+                                  className={order.status === 'verified' ? 'bg-emerald-500' : 'bg-amber-500'}
+                                >
+                                  {order.status === 'verified' ? 'Payment Completed & Verified' : 'Pending Payment'}
+                                </Badge>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => downloadInvoice(order)}
+                                disabled={downloadingInvoice === order.id}
+                              >
+                                {downloadingInvoice === order.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <>
+                                    <Download className="h-4 w-4 mr-1" />
+                                    Invoice
+                                  </>
+                                )}
+                              </Button>
                             </div>
                           </div>
-                          <div className="text-right">
-                            <p className="font-semibold">৳{order.amount.toLocaleString()}</p>
-                            <Badge 
-                              variant={order.status === 'verified' ? 'default' : 'secondary'}
-                              className={order.status === 'verified' ? 'bg-emerald-500' : ''}
-                            >
-                              {order.status === 'verified' ? 'Completed' : 'Pending'}
-                            </Badge>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               ) : (
                 <Card>

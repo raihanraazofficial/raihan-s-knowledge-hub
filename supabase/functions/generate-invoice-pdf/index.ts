@@ -13,10 +13,14 @@ interface InvoiceData {
   productName: string;
   productType: string;
   amount: number;
+  originalAmount?: number;
   currency: string;
   paymentMethod: string;
   transactionId: string;
-  verifiedAt: string;
+  paymentPhone?: string;
+  orderDate: string;
+  status: 'pending' | 'verified' | 'rejected';
+  verifiedAt?: string;
   discountAmount?: number;
   couponCode?: string;
 }
@@ -28,48 +32,285 @@ const handler = async (req: Request): Promise<Response> => {
 
   try {
     const invoiceData: InvoiceData = await req.json();
-    console.log("Generating invoice for order:", invoiceData.orderNumber);
+    console.log("Generating invoice for order:", invoiceData.orderNumber, "Status:", invoiceData.status);
 
-    const invoiceDate = new Date().toLocaleDateString('en-US', {
+    const invoiceDate = new Date(invoiceData.orderDate).toLocaleDateString('en-US', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     });
 
-    const subtotal = invoiceData.amount + (invoiceData.discountAmount || 0);
+    const subtotal = invoiceData.originalAmount || (invoiceData.amount + (invoiceData.discountAmount || 0));
     const discount = invoiceData.discountAmount || 0;
     const total = invoiceData.amount;
+    const isPending = invoiceData.status === 'pending';
+    const isVerified = invoiceData.status === 'verified';
 
-    // Generate HTML invoice (can be converted to PDF by email client or frontend)
+    // Status styling
+    const statusColor = isPending ? '#f59e0b' : isVerified ? '#22c55e' : '#ef4444';
+    const statusText = isPending ? 'PENDING PAYMENT' : isVerified ? 'PAYMENT COMPLETED & VERIFIED' : 'REJECTED';
+    const statusBg = isPending ? '#fef3c7' : isVerified ? '#dcfce7' : '#fee2e2';
+
+    // Generate HTML invoice
     const invoiceHtml = `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
+  <title>Invoice - ${invoiceData.orderNumber}</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 40px; color: #333; }
-    .header { text-align: center; border-bottom: 2px solid #f59e0b; padding-bottom: 20px; margin-bottom: 30px; }
-    .header h1 { color: #f59e0b; margin: 0; }
-    .header p { color: #666; margin: 10px 0 0; }
-    .invoice-info { display: flex; justify-content: space-between; margin-bottom: 30px; }
-    .invoice-info-block { flex: 1; }
-    .invoice-info-block h3 { color: #f59e0b; margin-bottom: 10px; font-size: 14px; text-transform: uppercase; }
-    .invoice-info-block p { margin: 5px 0; font-size: 14px; }
-    table { width: 100%; border-collapse: collapse; margin: 30px 0; }
-    th { background: #1e293b; color: white; padding: 12px; text-align: left; }
-    td { padding: 12px; border-bottom: 1px solid #e5e7eb; }
-    .totals { text-align: right; margin-top: 20px; }
-    .totals p { margin: 8px 0; }
-    .totals .total { font-size: 20px; font-weight: bold; color: #f59e0b; }
-    .footer { text-align: center; margin-top: 50px; padding-top: 20px; border-top: 1px solid #e5e7eb; color: #666; font-size: 12px; }
-    .badge { display: inline-block; padding: 4px 12px; background: #22c55e; color: white; border-radius: 20px; font-size: 12px; }
+    * { box-sizing: border-box; }
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      max-width: 800px; 
+      margin: 0 auto; 
+      padding: 40px; 
+      color: #1e293b; 
+      background: #fff;
+    }
+    .watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-45deg);
+      font-size: 100px;
+      font-weight: bold;
+      color: ${isPending ? 'rgba(245, 158, 11, 0.08)' : 'rgba(34, 197, 94, 0.06)'};
+      pointer-events: none;
+      z-index: -1;
+      white-space: nowrap;
+    }
+    .header { 
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 3px solid #f59e0b; 
+      padding-bottom: 20px; 
+      margin-bottom: 30px; 
+    }
+    .header-left h1 { 
+      color: #f59e0b; 
+      margin: 0; 
+      font-size: 36px;
+      letter-spacing: 2px;
+    }
+    .header-left p { 
+      color: #64748b; 
+      margin: 8px 0 0; 
+      font-size: 14px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      background: ${statusBg};
+      color: ${statusColor};
+      border: 2px solid ${statusColor};
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      background: ${statusColor};
+      border-radius: 50%;
+      animation: ${isPending ? 'pulse 2s infinite' : 'none'};
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .invoice-info { 
+      display: flex; 
+      justify-content: space-between; 
+      margin-bottom: 30px; 
+      gap: 40px;
+    }
+    .invoice-info-block { 
+      flex: 1; 
+    }
+    .invoice-info-block h3 { 
+      color: #f59e0b; 
+      margin-bottom: 12px; 
+      font-size: 12px; 
+      text-transform: uppercase; 
+      letter-spacing: 1px;
+      border-bottom: 2px solid #fef3c7;
+      padding-bottom: 8px;
+    }
+    .invoice-info-block p { 
+      margin: 6px 0; 
+      font-size: 14px; 
+      color: #475569;
+    }
+    .invoice-info-block p strong {
+      color: #1e293b;
+    }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      margin: 30px 0; 
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    th { 
+      background: linear-gradient(135deg, #1e293b 0%, #334155 100%); 
+      color: white; 
+      padding: 16px; 
+      text-align: left; 
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    td { 
+      padding: 16px; 
+      border-bottom: 1px solid #e2e8f0; 
+      background: #f8fafc;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .totals { 
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 20px; 
+    }
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .totals-row:last-child {
+      border-bottom: none;
+      padding-top: 16px;
+      margin-top: 8px;
+      border-top: 2px solid #f59e0b;
+    }
+    .totals-row.total span:last-child { 
+      font-size: 24px; 
+      font-weight: bold; 
+      color: #f59e0b; 
+    }
+    .payment-info {
+      margin-top: 30px; 
+      background: linear-gradient(135deg, #fef3c7 0%, #fef9e7 100%); 
+      padding: 24px; 
+      border-radius: 12px;
+      border: 1px solid #fcd34d;
+    }
+    .payment-info h3 {
+      color: #92400e;
+      margin: 0 0 16px 0;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .payment-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .payment-info-item {
+      padding: 8px 0;
+    }
+    .payment-info-item label {
+      font-size: 11px;
+      color: #92400e;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .payment-info-item p {
+      margin: 4px 0 0;
+      font-weight: 600;
+      color: #78350f;
+    }
+    ${isPending ? `
+    .pending-notice {
+      background: linear-gradient(135deg, #fef3c7 0%, #fff7ed 100%);
+      border: 2px dashed #f59e0b;
+      border-radius: 12px;
+      padding: 24px;
+      margin: 30px 0;
+      text-align: center;
+    }
+    .pending-notice h4 {
+      color: #92400e;
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+    .pending-notice p {
+      color: #78350f;
+      margin: 0;
+      font-size: 14px;
+    }
+    .pending-notice .payment-numbers {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #fcd34d;
+    }
+    .pending-notice .payment-numbers p {
+      margin: 4px 0;
+      font-family: monospace;
+      font-size: 13px;
+    }
+    ` : ''}
+    ${isVerified ? `
+    .verified-notice {
+      background: linear-gradient(135deg, #dcfce7 0%, #f0fdf4 100%);
+      border: 2px solid #22c55e;
+      border-radius: 12px;
+      padding: 24px;
+      margin: 30px 0;
+      text-align: center;
+    }
+    .verified-notice h4 {
+      color: #166534;
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+    .verified-notice p {
+      color: #15803d;
+      margin: 0;
+      font-size: 14px;
+    }
+    ` : ''}
+    .footer { 
+      text-align: center; 
+      margin-top: 50px; 
+      padding-top: 20px; 
+      border-top: 2px solid #e2e8f0; 
+      color: #64748b; 
+      font-size: 12px; 
+    }
+    .footer p {
+      margin: 8px 0;
+    }
+    @media print {
+      body { padding: 20px; }
+      .watermark { display: block; }
+    }
   </style>
 </head>
 <body>
+  <div class="watermark">${isPending ? 'PENDING' : 'PAID'}</div>
+  
   <div class="header">
-    <h1>INVOICE</h1>
-    <p>Course Platform</p>
+    <div class="header-left">
+      <h1>INVOICE</h1>
+      <p>Raihan Raaz - Course Platform</p>
+    </div>
+    <div class="status-badge">
+      <span class="status-dot"></span>
+      ${statusText}
+    </div>
   </div>
 
   <div class="invoice-info">
@@ -83,9 +324,29 @@ const handler = async (req: Request): Promise<Response> => {
       <h3>Invoice Details</h3>
       <p><strong>Invoice #:</strong> ${invoiceData.orderNumber}</p>
       <p><strong>Date:</strong> ${invoiceDate}</p>
-      <p><strong>Status:</strong> <span class="badge">PAID</span></p>
+      <p><strong>Type:</strong> ${invoiceData.productType.charAt(0).toUpperCase() + invoiceData.productType.slice(1)}</p>
     </div>
   </div>
+
+  ${isPending ? `
+  <div class="pending-notice">
+    <h4>⏳ Payment Verification Pending</h4>
+    <p>Your payment is being verified. This invoice will be updated once payment is confirmed.</p>
+    <div class="payment-numbers">
+      <p><strong>bKash/Nagad:</strong> 01970736970 (Personal)</p>
+      <p><strong>Rocket:</strong> 019707369709 (Personal)</p>
+    </div>
+  </div>
+  ` : ''}
+
+  ${isVerified ? `
+  <div class="verified-notice">
+    <h4>✓ Payment Verified Successfully</h4>
+    <p>Verified on: ${invoiceData.verifiedAt ? new Date(invoiceData.verifiedAt).toLocaleDateString('en-US', { 
+      year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    }) : 'N/A'}</p>
+  </div>
+  ` : ''}
 
   <table>
     <thead>
@@ -103,45 +364,74 @@ const handler = async (req: Request): Promise<Response> => {
       </tr>
       ${invoiceData.couponCode ? `
       <tr>
-        <td colspan="2">Discount (${invoiceData.couponCode})</td>
-        <td style="text-align: right; color: #22c55e;">- ${invoiceData.currency} ${discount.toLocaleString()}</td>
+        <td colspan="2" style="color: #22c55e;">
+          <span style="background: #dcfce7; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
+            🎟 Coupon: ${invoiceData.couponCode}
+          </span>
+        </td>
+        <td style="text-align: right; color: #22c55e; font-weight: bold;">- ${invoiceData.currency} ${discount.toLocaleString()}</td>
       </tr>
       ` : ''}
     </tbody>
   </table>
 
   <div class="totals">
-    <p><strong>Subtotal:</strong> ${invoiceData.currency} ${subtotal.toLocaleString()}</p>
-    ${discount > 0 ? `<p><strong>Discount:</strong> - ${invoiceData.currency} ${discount.toLocaleString()}</p>` : ''}
-    <p class="total"><strong>Total Paid:</strong> ${invoiceData.currency} ${total.toLocaleString()}</p>
+    <div class="totals-row">
+      <span>Subtotal</span>
+      <span>${invoiceData.currency} ${subtotal.toLocaleString()}</span>
+    </div>
+    ${discount > 0 ? `
+    <div class="totals-row" style="color: #22c55e;">
+      <span>Discount</span>
+      <span>- ${invoiceData.currency} ${discount.toLocaleString()}</span>
+    </div>
+    ` : ''}
+    <div class="totals-row total">
+      <span style="font-size: 18px; font-weight: 600;">${isPending ? 'Amount Due' : 'Total Paid'}</span>
+      <span>${invoiceData.currency} ${total.toLocaleString()}</span>
+    </div>
   </div>
 
-  <div class="invoice-info" style="margin-top: 30px; background: #f8fafc; padding: 20px; border-radius: 8px;">
-    <div class="invoice-info-block">
-      <h3>Payment Information</h3>
-      <p><strong>Method:</strong> ${invoiceData.paymentMethod}</p>
-      <p><strong>Transaction ID:</strong> ${invoiceData.transactionId}</p>
-      <p><strong>Verified On:</strong> ${new Date(invoiceData.verifiedAt).toLocaleDateString('en-US', { 
-        year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
-      })}</p>
+  <div class="payment-info">
+    <h3>Payment Information</h3>
+    <div class="payment-info-grid">
+      <div class="payment-info-item">
+        <label>Payment Method</label>
+        <p>${invoiceData.paymentMethod.toUpperCase()}</p>
+      </div>
+      <div class="payment-info-item">
+        <label>Transaction ID</label>
+        <p>${invoiceData.transactionId || 'Pending'}</p>
+      </div>
+      ${invoiceData.paymentPhone ? `
+      <div class="payment-info-item">
+        <label>Payment From</label>
+        <p>${invoiceData.paymentPhone}</p>
+      </div>
+      ` : ''}
+      <div class="payment-info-item">
+        <label>Status</label>
+        <p style="color: ${statusColor};">${statusText}</p>
+      </div>
     </div>
   </div>
 
   <div class="footer">
-    <p>Thank you for your purchase!</p>
-    <p>If you have any questions, please contact our support team.</p>
-    <p>© ${new Date().getFullYear()} Course Platform. All rights reserved.</p>
+    <p><strong>Thank you for your ${isPending ? 'order' : 'purchase'}!</strong></p>
+    <p>If you have any questions, please contact us via WhatsApp: +8801970736970</p>
+    <p>© ${new Date().getFullYear()} Raihan Raaz. All rights reserved.</p>
   </div>
 </body>
 </html>
     `;
 
-    console.log("Invoice HTML generated successfully");
+    console.log("Invoice HTML generated successfully for order:", invoiceData.orderNumber);
 
     return new Response(JSON.stringify({ 
       success: true, 
       invoiceHtml,
-      orderNumber: invoiceData.orderNumber 
+      orderNumber: invoiceData.orderNumber,
+      status: invoiceData.status
     }), {
       status: 200,
       headers: { "Content-Type": "application/json", ...corsHeaders },
