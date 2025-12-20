@@ -247,7 +247,7 @@ export default function About() {
                         My academic background includes a <strong className="text-foreground">Master of Science</strong> and 
                         <strong className="text-foreground"> Bachelor of Science</strong> in Electrical and Electronic Engineering from 
                         <strong className="text-foreground"> American International University-Bangladesh (AIUB)</strong>, where I achieved 
-                        <strong className="text-amber-500"> Summa Cum Laude with Gold Medal and Highest Distinction</strong>. My research interests 
+                        <strong className="text-amber-500"> Summa Cum Laude (Gold Medal) with Highest Distinction</strong>. My research interests
                         lie at the intersection of modern power systems, advanced simulation tools, and intelligent algorithms, with particular 
                         emphasis on AI and ML-based applications in power system operation, planning, and security.
                       </p>

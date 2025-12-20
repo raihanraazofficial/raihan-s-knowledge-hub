@@ -510,7 +510,7 @@ export default function Index() {
                   I am Raihan Uddin Raaz, a researcher in Electrical and Electronic Engineering with a strong focus on power systems, artificial intelligence, and machine learning. I am currently working as a Research Assistant at BRAC University where my research concentrates on power system analysis, renewable energy integration, and data-driven optimization techniques.
                 </p>
                 <p className="text-muted-foreground text-lg leading-relaxed mb-4">
-                  My academic background includes a Master of Science and Bachelor of Science in Electrical and Electronic Engineering from American International University-Bangladesh, where I achieved high academic distinction. My research interests lie at the intersection of modern power systems, advanced simulation tools, and intelligent algorithms.
+                  My academic background includes a Master of Science and Bachelor of Science in Electrical and Electronic Engineering from American International University-Bangladesh, where I achieved Summa Cum Laude (Gold Medal) with Highest Distinction. My research interests lie at the intersection of modern power systems, advanced simulation tools, and intelligent algorithms.
                 </p>
                 <p className="text-muted-foreground text-lg leading-relaxed mb-8">
                   I have hands-on experience with industry-standard tools such as DIgSILENT PowerFactory, PSCAD, ETAP, MATLAB, and Python-based machine learning frameworks. Alongside research, I am actively involved in teaching and training. I am passionate about translating theoretical research into practical solutions that contribute to sustainable and resilient energy systems.
