@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -141,8 +141,8 @@ const CodeBlock = ({ language, children }: { language: string; children: string 
   );
 };
 
-// Video embed component
-const VideoEmbed = ({ url }: { url: string }) => {
+// Video embed component - memoized to prevent re-renders on scroll
+const VideoEmbed = React.memo(({ url }: { url: string }) => {
   const getVideoId = (url: string) => {
     const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\s]+)/);
     if (ytMatch) return { type: 'youtube', id: ytMatch[1] };
@@ -177,10 +177,11 @@ const VideoEmbed = ({ url }: { url: string }) => {
         className="w-full h-full"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
+        loading="lazy"
       />
     </div>
   );
-};
+});
 
 // Image component
 const ImageBlock = ({ src, alt }: { src: string; alt?: string }) => {
@@ -351,12 +352,64 @@ export default function BlogPost() {
   const [activeHeading, setActiveHeading] = useState('');
   const [readProgress, setReadProgress] = useState(0);
   const [tocOpen, setTocOpen] = useState(false);
+  const [showTocSidebar, setShowTocSidebar] = useState(true);
   
   const [authorName, setAuthorName] = useState('');
   const [authorEmail, setAuthorEmail] = useState('');
   const [commentContent, setCommentContent] = useState('');
 
   const [attachments] = useState<Attachment[]>([]);
+
+  // Font mapping for custom font syntax
+  const FONT_MAP: Record<string, string> = {
+    'dancing-script': "'Dancing Script', cursive",
+    'noto-sans-bengali': "'Noto Sans Bengali', sans-serif",
+    'hind-siliguri': "'Hind Siliguri', sans-serif",
+    'playfair': "'Playfair Display', serif",
+    'poppins': "'Poppins', sans-serif",
+    'roboto': "'Roboto', sans-serif",
+    'inter': "'Inter', sans-serif",
+    'lora': "'Lora', serif",
+    'oswald': "'Oswald', sans-serif",
+    'montserrat': "'Montserrat', sans-serif",
+  };
+
+  // Process custom markdown directives
+  const processedContent = useMemo(() => {
+    if (!post?.content) return '';
+    let processed = post.content;
+
+    // Font syntax: ::font[fontname]{text} or ::font{fontname}{text}
+    processed = processed.replace(
+      /::font\[([^\]]+)\]\{([^}]+)\}/g,
+      (_, fontName, text) => {
+        const fontFamily = FONT_MAP[fontName] || `'${fontName}', sans-serif`;
+        return `<span style="font-family: ${fontFamily}; font-size: 1.5em;">${text}</span>`;
+      }
+    );
+    processed = processed.replace(
+      /::font\{([^}]+)\}\{([^}]+)\}/g,
+      (_, fontName, text) => {
+        const fontFamily = FONT_MAP[fontName] || `'${fontName}', sans-serif`;
+        return `<span style="font-family: ${fontFamily}; font-size: 1.5em;">${text}</span>`;
+      }
+    );
+
+    // Video embed: ::video[URL] - convert to a placeholder that we'll render specially
+    processed = processed.replace(
+      /::video\[(https?:\/\/[^\]]+)\]/g,
+      (_, url) => `[VIDEO_EMBED:${url}]`
+    );
+
+    // Task lists: - [ ] and - [x]
+    processed = processed.replace(/^- \[ \] (.+)$/gm, '- ☐ $1');
+    processed = processed.replace(/^- \[x\] (.+)$/gm, '- ☑ $1');
+
+    // Highlight: ==text==
+    processed = processed.replace(/==([^=]+)==/g, '<mark class="bg-yellow-200 dark:bg-yellow-900/50 px-1 rounded">$1</mark>');
+
+    return processed;
+  }, [post?.content]);
 
   // Extract TOC from content
   const tocItems = useMemo(() => {
@@ -872,6 +925,34 @@ export default function BlogPost() {
                           </a>
                         );
                       },
+                      p: ({ children }) => {
+                        // Check if paragraph contains a video embed placeholder
+                        const childText = String(children);
+                        const videoMatch = childText.match(/\[VIDEO_EMBED:(https?:\/\/[^\]]+)\]/);
+                        if (videoMatch) {
+                          return <VideoEmbed url={videoMatch[1]} />;
+                        }
+                        
+                        // Handle HTML content (from our preprocessing)
+                        if (typeof children === 'string' && children.includes('<span') || typeof children === 'string' && children.includes('<mark')) {
+                          return <p className="text-foreground/90 mb-5 leading-relaxed text-[1.125rem]" dangerouslySetInnerHTML={{ __html: children }} />;
+                        }
+                        
+                        // Check if children array contains HTML strings
+                        if (Array.isArray(children)) {
+                          const hasHtml = children.some(child => 
+                            typeof child === 'string' && (child.includes('<span') || child.includes('<mark'))
+                          );
+                          if (hasHtml) {
+                            const htmlContent = children.map(child => 
+                              typeof child === 'string' ? child : ''
+                            ).join('');
+                            return <p className="text-foreground/90 mb-5 leading-relaxed text-[1.125rem]" dangerouslySetInnerHTML={{ __html: htmlContent }} />;
+                          }
+                        }
+                        
+                        return <p className="text-foreground/90 mb-5 leading-relaxed text-[1.125rem]">{children}</p>;
+                      },
                       h1: ({ children }) => {
                         const text = String(children);
                         const id = text.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
@@ -887,7 +968,6 @@ export default function BlogPost() {
                         const id = text.toLowerCase().replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
                         return <h3 id={id} className="text-xl font-semibold mt-8 mb-3">{children}</h3>;
                       },
-                      p: ({ children }) => <p className="text-foreground/90 mb-5 leading-relaxed text-[1.125rem]">{children}</p>,
                       ul: ({ children }) => <ul className="list-disc ml-6 mb-5 space-y-2">{children}</ul>,
                       ol: ({ children }) => <ol className="list-decimal ml-6 mb-5 space-y-2">{children}</ol>,
                       li: ({ children }) => <li className="text-foreground/90 leading-relaxed">{children}</li>,
@@ -910,7 +990,7 @@ export default function BlogPost() {
                       hr: () => <Separator className="my-10" />,
                     }}
                   >
-                    {post.content}
+                    {processedContent}
                   </ReactMarkdown>
                 </article>
 
@@ -954,23 +1034,52 @@ export default function BlogPost() {
               </div>
 
               {/* Sidebar - Desktop TOC */}
-              <aside className="hidden lg:block">
-                <div className="sticky top-24">
-                  <Card className="border-border">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                        <List className="h-4 w-4 text-primary" />
-                        Table of Contents
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <ScrollArea className="h-[calc(100vh-300px)]">
-                        <TableOfContents items={tocItems} activeId={activeHeading} />
-                      </ScrollArea>
-                    </CardContent>
-                  </Card>
-                </div>
-              </aside>
+              {showTocSidebar && tocItems.length > 0 && (
+                <aside className="hidden lg:block">
+                  <div className="sticky top-24">
+                    <Card className="border-border">
+                      <CardHeader className="pb-3">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                            <List className="h-4 w-4 text-primary" />
+                            Table of Contents
+                          </CardTitle>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-6 w-6 p-0"
+                            onClick={() => setShowTocSidebar(false)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="pt-0">
+                        <ScrollArea className="h-[calc(100vh-300px)]">
+                          <TableOfContents items={tocItems} activeId={activeHeading} />
+                        </ScrollArea>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </aside>
+              )}
+              
+              {/* Show TOC button when hidden */}
+              {!showTocSidebar && tocItems.length > 0 && (
+                <aside className="hidden lg:block">
+                  <div className="sticky top-24">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setShowTocSidebar(true)}
+                      className="flex items-center gap-2"
+                    >
+                      <List className="h-4 w-4" />
+                      Show TOC
+                    </Button>
+                  </div>
+                </aside>
+              )}
             </div>
           </div>
         </div>
