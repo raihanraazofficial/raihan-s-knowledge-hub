@@ -1078,21 +1078,17 @@ export default function BlogPost() {
                 </aside>
               )}
               
-              {/* Show TOC button when hidden */}
+              {/* Floating TOC button when hidden - visible on all screen sizes */}
               {!showTocSidebar && tocItems.length > 0 && (
-                <aside className="hidden lg:block">
-                  <div className="sticky top-24">
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => setShowTocSidebar(true)}
-                      className="flex items-center gap-2"
-                    >
-                      <List className="h-4 w-4" />
-                      Show TOC
-                    </Button>
-                  </div>
-                </aside>
+                <Button 
+                  variant="secondary" 
+                  size="sm"
+                  onClick={() => setShowTocSidebar(true)}
+                  className="fixed bottom-20 right-6 z-50 shadow-lg flex items-center gap-2"
+                >
+                  <List className="h-4 w-4" />
+                  <span className="hidden sm:inline">Show TOC</span>
+                </Button>
               )}
             </div>
           </div>
