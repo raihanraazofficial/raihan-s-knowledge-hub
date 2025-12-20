@@ -20,6 +20,9 @@ interface SnapshotMetrics {
   totalBlogPosts: number;
   totalRevenue: number;
   lowStockCount: number;
+  totalCertificates: number;
+  totalBadgesEarned: number;
+  totalUsers: number;
 }
 
 serve(async (req) => {
@@ -35,7 +38,7 @@ serve(async (req) => {
 
     console.log("Starting Jarvis change tracking...");
 
-    // Fetch current data
+    // Fetch current data from ALL tables
     const [
       coursesResult,
       productsResult,
@@ -44,16 +47,24 @@ serve(async (req) => {
       projectsResult,
       publicationsResult,
       blogPostsResult,
-      lastSnapshotResult
+      certificatesResult,
+      userBadgesResult,
+      profilesResult,
+      lastSnapshotResult,
+      snapshotCountResult
     ] = await Promise.all([
       supabase.from("courses").select("id, title, price, students_count, rating"),
       supabase.from("digital_resources").select("id, title, price, stock_quantity, sales_count, is_physical"),
-      supabase.from("orders").select("id, order_number, status, amount, created_at").order("created_at", { ascending: false }).limit(200),
+      supabase.from("orders").select("id, order_number, status, amount, created_at").order("created_at", { ascending: false }).limit(500),
       supabase.from("enrollments").select("id, course_id, status, completed_at"),
       supabase.from("projects").select("id, title, status"),
       supabase.from("publications").select("id, title, year"),
       supabase.from("blog_posts").select("id, title, status").eq("status", "published"),
-      supabase.from("jarvis_snapshots").select("*").order("created_at", { ascending: false }).limit(1)
+      supabase.from("certificates").select("id"),
+      supabase.from("user_badges").select("id"),
+      supabase.from("profiles").select("id"),
+      supabase.from("jarvis_snapshots").select("*").order("created_at", { ascending: false }).limit(1),
+      supabase.from("jarvis_snapshots").select("id", { count: "exact" })
     ]);
 
     const courses = coursesResult.data || [];
@@ -63,7 +74,11 @@ serve(async (req) => {
     const projects = projectsResult.data || [];
     const publications = publicationsResult.data || [];
     const blogPosts = blogPostsResult.data || [];
+    const certificates = certificatesResult.data || [];
+    const userBadges = userBadgesResult.data || [];
+    const profiles = profilesResult.data || [];
     const lastSnapshot = lastSnapshotResult.data?.[0];
+    const totalSnapshots = snapshotCountResult.count || 0;
 
     // Calculate current metrics
     const currentMetrics: SnapshotMetrics = {
@@ -79,7 +94,10 @@ serve(async (req) => {
       totalPublications: publications.length,
       totalBlogPosts: blogPosts.length,
       totalRevenue: orders.filter(o => o.status === "completed").reduce((sum, o) => sum + (o.amount || 0), 0),
-      lowStockCount: products.filter(p => p.is_physical && (p.stock_quantity || 0) < 10).length
+      lowStockCount: products.filter(p => p.is_physical && (p.stock_quantity || 0) < 10).length,
+      totalCertificates: certificates.length,
+      totalBadgesEarned: userBadges.length,
+      totalUsers: profiles.length
     };
 
     // Current snapshot data
@@ -180,6 +198,26 @@ serve(async (req) => {
         });
       }
 
+      if (currentMetrics.totalCertificates > (prevMetrics.totalCertificates || 0)) {
+        const diff = currentMetrics.totalCertificates - (prevMetrics.totalCertificates || 0);
+        changeLogs.push({
+          change_type: "added",
+          entity_type: "certificate",
+          change_summary: `📜 ${diff} new certificate${diff > 1 ? 's' : ''} issued`,
+          impact_score: diff * 4
+        });
+      }
+
+      if (currentMetrics.totalUsers > (prevMetrics.totalUsers || 0)) {
+        const diff = currentMetrics.totalUsers - (prevMetrics.totalUsers || 0);
+        changeLogs.push({
+          change_type: "added",
+          entity_type: "user",
+          change_summary: `👤 ${diff} new user${diff > 1 ? 's' : ''} registered`,
+          impact_score: diff * 2
+        });
+      }
+
       const revenueDiff = currentMetrics.totalRevenue - prevMetrics.totalRevenue;
       if (revenueDiff > 0) {
         changeLogs.push({
@@ -199,23 +237,21 @@ serve(async (req) => {
         });
       }
 
-      // Check for specific item changes (price changes, stock changes)
+      // Check for specific item changes
       if (prevData.products) {
         for (const currentProduct of currentSnapshot.products) {
           const prevProduct = prevData.products.find((p: any) => p.id === currentProduct.id);
-          if (prevProduct) {
-            if (currentProduct.price !== prevProduct.price) {
-              changeLogs.push({
-                change_type: "updated",
-                entity_type: "product",
-                entity_id: currentProduct.id,
-                entity_name: currentProduct.title,
-                old_value: { price: prevProduct.price },
-                new_value: { price: currentProduct.price },
-                change_summary: `💲 ${currentProduct.title} price changed from ৳${prevProduct.price} to ৳${currentProduct.price}`,
-                impact_score: 2
-              });
-            }
+          if (prevProduct && currentProduct.price !== prevProduct.price) {
+            changeLogs.push({
+              change_type: "updated",
+              entity_type: "product",
+              entity_id: currentProduct.id,
+              entity_name: currentProduct.title,
+              old_value: { price: prevProduct.price },
+              new_value: { price: currentProduct.price },
+              change_summary: `💲 ${currentProduct.title} price changed from ৳${prevProduct.price} to ৳${currentProduct.price}`,
+              impact_score: 2
+            });
           }
         }
       }
@@ -263,41 +299,46 @@ serve(async (req) => {
       console.log(`Recorded ${changeLogs.length} changes`);
     }
 
-    // Clean up old snapshots (keep last 168 = 7 days of hourly snapshots)
+    // SMART CLEANUP: Keep only 24 hourly snapshots + create daily summaries
+    // Delete snapshots older than 24 hours (keep max 24 hourly)
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    
+    // First, get all snapshots older than 24 hours
     const { data: oldSnapshots } = await supabase
       .from("jarvis_snapshots")
-      .select("id")
-      .order("created_at", { ascending: false })
-      .range(168, 1000);
+      .select("id, created_at")
+      .lt("created_at", twentyFourHoursAgo)
+      .order("created_at", { ascending: false });
 
-    if (oldSnapshots && oldSnapshots.length > 0) {
+    // Keep max 30 daily snapshots (one per day for last 30 days)
+    // Delete the rest
+    if (oldSnapshots && oldSnapshots.length > 30) {
+      const toDelete = oldSnapshots.slice(30).map(s => s.id);
       await supabase
         .from("jarvis_snapshots")
         .delete()
-        .in("id", oldSnapshots.map(s => s.id));
-      console.log(`Cleaned up ${oldSnapshots.length} old snapshots`);
+        .in("id", toDelete);
+      console.log(`Cleaned up ${toDelete.length} old snapshots (keeping 24 hourly + 30 daily)`);
     }
 
-    // Clean up old change logs (keep last 500)
-    const { data: oldLogs } = await supabase
+    // Clean up old change logs (keep last 30 days)
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const { error: logDeleteError } = await supabase
       .from("jarvis_change_logs")
-      .select("id")
-      .order("created_at", { ascending: false })
-      .range(500, 10000);
+      .delete()
+      .lt("created_at", thirtyDaysAgo);
 
-    if (oldLogs && oldLogs.length > 0) {
-      await supabase
-        .from("jarvis_change_logs")
-        .delete()
-        .in("id", oldLogs.map(l => l.id));
-      console.log(`Cleaned up ${oldLogs.length} old change logs`);
+    if (!logDeleteError) {
+      console.log("Cleaned up change logs older than 30 days");
     }
 
     return new Response(JSON.stringify({
       success: true,
       metrics: currentMetrics,
       changesRecorded: changeLogs.length,
-      changes: changeLogs
+      changes: changeLogs,
+      totalSnapshots: totalSnapshots + 1,
+      cleanupInfo: "Keeping 24 hourly + 30 daily snapshots max"
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

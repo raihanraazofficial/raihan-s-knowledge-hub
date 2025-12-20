@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_2fa_sessions: {
+        Row: {
+          created_at: string
+          device_fingerprint: string
+          expires_at: string
+          id: string
+          ip_address: string | null
+          is_valid: boolean | null
+          session_token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_fingerprint: string
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          is_valid?: boolean | null
+          session_token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_fingerprint?: string
+          expires_at?: string
+          id?: string
+          ip_address?: string | null
+          is_valid?: boolean | null
+          session_token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       badges: {
         Row: {
           category: string
@@ -2683,6 +2716,7 @@ export type Database = {
       }
     }
     Functions: {
+      cleanup_expired_2fa_sessions: { Args: never; Returns: undefined }
       cleanup_expired_2fa_tokens: { Args: never; Returns: undefined }
       cleanup_old_login_logs: { Args: never; Returns: undefined }
       cleanup_old_rate_limits: { Args: never; Returns: undefined }
