@@ -483,15 +483,31 @@ export default function CourseDetail() {
               )}
 
               {isEnrolled && (
-                <div className="mt-6 p-4 bg-card rounded-lg border border-border shadow-sm">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-foreground font-semibold">Your Progress</span>
-                    <span className="text-primary font-semibold">{Math.round(progressPercent)}%</span>
+                <div className="mt-6 p-5 bg-gradient-to-br from-primary/5 via-card to-primary/10 rounded-xl border border-primary/20 shadow-lg">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center">
+                      <Target className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="text-foreground font-semibold">Your Progress</h4>
+                      <p className="text-xs text-muted-foreground">Keep up the great work!</p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-2xl font-bold text-primary">{Math.round(progressPercent)}%</span>
+                    </div>
                   </div>
-                  <Progress value={progressPercent} className="h-2" />
-                  <p className="text-sm text-muted-foreground mt-2">
-                    {completedLessons} of {actualLessons.length} lessons completed
-                  </p>
+                  <Progress value={progressPercent} className="h-3 mb-3" />
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-muted-foreground">
+                      <span className="font-medium text-foreground">{completedLessons}</span> of {actualLessons.length} lessons completed
+                    </p>
+                    {progressPercent === 100 && (
+                      <Badge className="bg-emerald-500/20 text-emerald-600 border-emerald-500/30">
+                        <Award className="h-3 w-3 mr-1" />
+                        Completed
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
