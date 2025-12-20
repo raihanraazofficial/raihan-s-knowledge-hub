@@ -130,7 +130,7 @@ const handler = async (req: Request): Promise<Response> => {
               </div>
 
               <div style="padding: 20px; text-align: center; background: #f1f5f9;">
-                <a href="${supabaseUrl.replace('.supabase.co', '.lovable.app')}/courses/${course.slug}" 
+                <a href="https://raihanraaz.pages.dev/courses/${course.slug}" 
                    style="background: #f59e0b; color: #1e293b; padding: 15px 40px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 18px; display: inline-block;">
                   Enroll Now & Save ৳${old_price - new_price}!
                 </a>
@@ -138,7 +138,7 @@ const handler = async (req: Request): Promise<Response> => {
 
               <p style="color: #6b7280; font-size: 12px; margin-top: 20px; text-align: center;">
                 You're receiving this because "${course.title}" is on your wishlist.<br>
-                <a href="${supabaseUrl.replace('.supabase.co', '.lovable.app')}/wishlist" style="color: #6b7280;">Manage your wishlist</a>
+                <a href="https://raihanraaz.pages.dev/wishlist" style="color: #6b7280;">Manage your wishlist</a>
               </p>
             </div>
           `,
