@@ -16,7 +16,8 @@ import {
   User,
   FileUser,
   TrendingUp,
-  Activity
+  Activity,
+  History
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -57,6 +58,7 @@ const contentItems = [
 ];
 
 const settingsItems = [
+  { title: 'Login History', url: '/admin/login-history', icon: History },
   { title: 'Email Templates', url: '/admin/email-templates', icon: Mail },
   { title: 'Settings', url: '/admin/settings', icon: Settings },
 ];

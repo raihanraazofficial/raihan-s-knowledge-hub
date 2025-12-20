@@ -56,6 +56,7 @@ import AdminAbout from "./pages/admin/AdminAbout";
 import AdminCV from "./pages/admin/AdminCV";
 import AdminRevenue from "./pages/admin/AdminRevenue";
 import AdminEngagementAnalytics from "./pages/admin/AdminEngagementAnalytics";
+import AdminLoginHistory from "./pages/admin/AdminLoginHistory";
 
 const queryClient = new QueryClient();
 
@@ -118,6 +119,7 @@ const App = () => (
               <Route path="publications" element={<AdminPublications />} />
               <Route path="about" element={<AdminAbout />} />
               <Route path="cv" element={<AdminCV />} />
+              <Route path="login-history" element={<AdminLoginHistory />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
             
