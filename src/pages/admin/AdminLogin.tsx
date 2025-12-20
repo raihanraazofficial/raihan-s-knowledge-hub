@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -31,6 +31,26 @@ interface PendingAuthData {
   expiresAt: string;
 }
 
+// Generate a device fingerprint based on browser info
+const generateDeviceFingerprint = (): string => {
+  const ua = navigator.userAgent;
+  const screen = `${window.screen.width}x${window.screen.height}`;
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const language = navigator.language;
+  
+  // Create a hash-like string from these values
+  const raw = `${ua}|${screen}|${timezone}|${language}`;
+  let hash = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const char = raw.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return `fp_${Math.abs(hash).toString(36)}`;
+};
+
+const STORAGE_KEY = 'admin_2fa_session';
+
 export default function AdminLogin() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +59,12 @@ export default function AdminLogin() {
   const [requires2FA, setRequires2FA] = useState(false);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
   const [totpCode, setTotpCode] = useState('');
+  const [checkingSession, setCheckingSession] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   
-  // Store pending auth data in memory (not sessionStorage) for security
   const pendingAuthRef = useRef<PendingAuthData | null>(null);
+  const deviceFingerprint = useRef<string>(generateDeviceFingerprint());
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -74,6 +95,60 @@ export default function AdminLogin() {
     
     if (error || !data) return false;
     return data.is_enabled === true;
+  };
+
+  // Check if there's a valid 2FA session (12-hour grace period)
+  const check2FASession = async (userId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase.functions.invoke('verify-2fa-session', {
+        body: { 
+          action: 'check',
+          userId, 
+          deviceFingerprint: deviceFingerprint.current 
+        }
+      });
+      
+      if (error) {
+        console.error('Error checking 2FA session:', error);
+        return false;
+      }
+      
+      return data?.valid === true;
+    } catch (e) {
+      console.error('2FA session check failed:', e);
+      return false;
+    }
+  };
+
+  // Create a new 2FA session after successful verification
+  const create2FASession = async (userId: string): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase.functions.invoke('verify-2fa-session', {
+        body: { 
+          action: 'create',
+          userId, 
+          deviceFingerprint: deviceFingerprint.current 
+        }
+      });
+      
+      if (error || !data?.success) {
+        console.error('Error creating 2FA session:', error);
+        return false;
+      }
+      
+      // Store session token locally
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        userId,
+        sessionToken: data.sessionToken,
+        expiresAt: data.expiresAt,
+        deviceFingerprint: deviceFingerprint.current
+      }));
+      
+      return true;
+    } catch (e) {
+      console.error('2FA session creation failed:', e);
+      return false;
+    }
   };
 
   const createPendingAuth = async (userId: string, email: string, password: string): Promise<PendingAuthData | null> => {
@@ -179,11 +254,26 @@ export default function AdminLogin() {
       const has2FA = await check2FAStatus(authData.user.id);
 
       if (has2FA) {
+        // Check if there's a valid 2FA session (12-hour grace period)
+        setCheckingSession(true);
+        const hasValidSession = await check2FASession(authData.user.id);
+        setCheckingSession(false);
+        
+        if (hasValidSession) {
+          // Skip 2FA - session is still valid
+          setAttempts(0);
+          toast({
+            title: 'Welcome back, Admin',
+            description: 'Logged in with remembered 2FA session.',
+          });
+          navigate('/admin');
+          return;
+        }
+
         // Sign out and require 2FA verification
         await supabase.auth.signOut();
         setPendingUserId(authData.user.id);
         
-        // Create secure pending auth on server (stores encrypted credentials)
         const pendingAuth = await createPendingAuth(authData.user.id, data.email, data.password);
         
         if (!pendingAuth) {
@@ -191,7 +281,6 @@ export default function AdminLogin() {
           return;
         }
         
-        // Store in memory only (not sessionStorage)
         pendingAuthRef.current = pendingAuth;
         setRequires2FA(true);
         return;
@@ -282,11 +371,14 @@ export default function AdminLogin() {
         return;
       }
 
+      // Create 2FA session for 12-hour grace period
+      await create2FASession(pendingUserId);
+
       // Success
       setAttempts(0);
       toast({
         title: 'Welcome back, Admin',
-        description: 'Two-factor authentication successful.',
+        description: '2FA verified. You won\'t need to verify again for 12 hours on this device.',
       });
       navigate('/admin');
     } catch (err) {
@@ -389,7 +481,7 @@ export default function AdminLogin() {
               </div>
 
               <p className="text-xs text-center text-muted-foreground">
-                You can also use a backup code if you've lost access to your authenticator
+                After verification, you won't need to enter 2FA for 12 hours on this device
               </p>
             </div>
           ) : (
@@ -443,7 +535,7 @@ export default function AdminLogin() {
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Authenticating...
+                      {checkingSession ? 'Checking session...' : 'Authenticating...'}
                     </>
                   ) : (
                     <>
