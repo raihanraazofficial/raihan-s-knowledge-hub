@@ -170,6 +170,8 @@ export default function Checkout() {
     const newOrderNumber = generateOrderNumber();
 
     try {
+      const isPhysical = productType === 'product' && (product as any)?.is_physical === true;
+      
       const { error } = await supabase.from('orders').insert({
         order_number: newOrderNumber,
         user_id: user?.id || null,
@@ -187,10 +189,12 @@ export default function Checkout() {
         notes: notes,
         coupon_id: appliedCoupon?.id || null,
         discount_amount: discountAmount || null,
+        is_physical_product: isPhysical,
         shipping_address: shippingAddress || null,
         billing_address: sameAsShipping ? shippingAddress : billingAddress || null,
         billing_name: customerName,
         billing_phone: customerPhone,
+        shipment_status: isPhysical ? 'pending' : null,
       });
 
       if (error) throw error;
