@@ -96,16 +96,17 @@ export function DeliveryLocationSelector({
     zoneType === 'inside_dhaka' ? c.supports_inside_dhaka : c.supports_outside_dhaka
   ) || [];
 
-  // Calculate delivery charge using per-product rates
+  // Calculate delivery charge using per-product rates with ceiling rounding
   useEffect(() => {
     if (!selectedCourier) {
       onDeliveryChargeChange(0);
       return;
     }
 
-    // Use per-product delivery rates
+    // Round up to next kg (0.5kg → 1kg, 1.1kg → 2kg)
+    const roundedWeight = Math.ceil(productWeight);
     const perKgRate = zoneType === 'inside_dhaka' ? insideDhakaPerKg : outsideDhakaPerKg;
-    const totalCharge = Math.max(productWeight, 0.5) * perKgRate; // Minimum 0.5kg charge
+    const totalCharge = Math.max(roundedWeight, 1) * perKgRate; // Minimum 1kg charge
     onDeliveryChargeChange(Math.round(totalCharge));
   }, [selectedCourier, zoneType, productWeight, insideDhakaPerKg, outsideDhakaPerKg, onDeliveryChargeChange]);
 
@@ -251,13 +252,23 @@ export function DeliveryLocationSelector({
         </Select>
       </div>
 
-      {/* Product Weight Display */}
+      {/* Product Weight & Delivery Charge Display */}
       {productWeight > 0 && (
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-slate-400">Product Weight:</span>
-          <Badge variant="outline" className="border-slate-600 text-slate-300">
-            {productWeight} kg
-          </Badge>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-slate-400">Product Weight:</span>
+            <Badge variant="outline" className="border-slate-600 text-slate-300">
+              {productWeight} kg → {Math.ceil(productWeight)} kg (rounded)
+            </Badge>
+          </div>
+          {selectedCourier && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-400">Delivery Charge:</span>
+              <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30">
+                ৳ {Math.round(Math.max(Math.ceil(productWeight), 1) * (zoneType === 'inside_dhaka' ? insideDhakaPerKg : outsideDhakaPerKg))}
+              </Badge>
+            </div>
+          )}
         </div>
       )}
     </div>
