@@ -89,6 +89,13 @@ interface Attachment {
   size?: string;
 }
 
+interface PostReaction {
+  reaction_type: string;
+  count: number;
+}
+
+const REACTION_TYPES = ['👍', '❤️', '🎉', '😮', '😢'];
+
 // Code block component with copy functionality
 const CodeBlock = ({ language, children }: { language: string; children: string }) => {
   const [copied, setCopied] = useState(false);
@@ -359,6 +366,9 @@ export default function BlogPost() {
   const [commentContent, setCommentContent] = useState('');
 
   const [attachments] = useState<Attachment[]>([]);
+  const [reactions, setReactions] = useState<PostReaction[]>([]);
+  const [userReaction, setUserReaction] = useState<string | null>(null);
+  const [realtimeViewCount, setRealtimeViewCount] = useState(0);
 
   // Font mapping for custom font syntax
   const FONT_MAP: Record<string, string> = {
@@ -458,6 +468,45 @@ export default function BlogPost() {
     }
   }, [slug]);
 
+  // Realtime subscription for views and reactions
+  useEffect(() => {
+    if (!post?.id) return;
+
+    const channel = supabase
+      .channel(`blog_post_${post.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'blog_posts',
+          filter: `id=eq.${post.id}`
+        },
+        (payload) => {
+          if (payload.new.view_count) {
+            setRealtimeViewCount(payload.new.view_count);
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'post_reactions',
+          filter: `post_id=eq.${post.id}`
+        },
+        () => {
+          fetchReactions(post.id);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [post?.id]);
+
   const fetchPost = async () => {
     const { data, error } = await supabase
       .from('blog_posts')
@@ -473,8 +522,10 @@ export default function BlogPost() {
 
     if (!error && data) {
       setPost(data);
+      setRealtimeViewCount(data.view_count || 0);
       fetchComments(data.id);
       fetchRelatedPosts(data.category?.id, data.id);
+      fetchReactions(data.id);
       if (data.author_id) {
         fetchAuthor(data.author_id);
       }
@@ -482,6 +533,90 @@ export default function BlogPost() {
       supabase.from('blog_posts').update({ view_count: (data.view_count || 0) + 1 }).eq('id', data.id);
     }
     setLoading(false);
+  };
+
+  const fetchReactions = async (postId: string) => {
+    const { data } = await supabase
+      .from('post_reactions')
+      .select('reaction_type')
+      .eq('post_id', postId);
+    
+    if (data) {
+      const counts = REACTION_TYPES.map(type => ({
+        reaction_type: type,
+        count: data.filter(r => r.reaction_type === type).length
+      }));
+      setReactions(counts);
+    }
+
+    // Check user's reaction (using localStorage for anonymous users)
+    const savedReaction = localStorage.getItem(`post_reaction_${postId}`);
+    if (savedReaction) {
+      setUserReaction(savedReaction);
+    }
+  };
+
+  const handleReaction = async (reactionType: string) => {
+    if (!post) return;
+
+    const previousReaction = userReaction;
+    
+    if (previousReaction === reactionType) {
+      // Remove reaction
+      setUserReaction(null);
+      localStorage.removeItem(`post_reaction_${post.id}`);
+      
+      // Update local count
+      setReactions(prev => prev.map(r => 
+        r.reaction_type === reactionType 
+          ? { ...r, count: Math.max(0, r.count - 1) }
+          : r
+      ));
+
+      // Remove from DB if user is logged in
+      if (user) {
+        await supabase
+          .from('post_reactions')
+          .delete()
+          .eq('post_id', post.id)
+          .eq('user_id', user.id);
+      }
+    } else {
+      // Add/change reaction
+      setUserReaction(reactionType);
+      localStorage.setItem(`post_reaction_${post.id}`, reactionType);
+      
+      // Update local counts
+      setReactions(prev => prev.map(r => {
+        if (r.reaction_type === reactionType) {
+          return { ...r, count: r.count + 1 };
+        }
+        if (r.reaction_type === previousReaction) {
+          return { ...r, count: Math.max(0, r.count - 1) };
+        }
+        return r;
+      }));
+
+      // Save to DB if user is logged in
+      if (user) {
+        // First delete previous reaction
+        if (previousReaction) {
+          await supabase
+            .from('post_reactions')
+            .delete()
+            .eq('post_id', post.id)
+            .eq('user_id', user.id);
+        }
+        // Add new reaction
+        await supabase
+          .from('post_reactions')
+          .insert({
+            post_id: post.id,
+            user_id: user.id,
+            reaction_type: reactionType
+          });
+      }
+    }
   };
 
   const fetchAuthor = async (authorId: string) => {
