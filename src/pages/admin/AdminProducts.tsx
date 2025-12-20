@@ -563,10 +563,10 @@ export default function AdminProducts() {
                 Breakeven Point Analysis
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                <strong>Formula:</strong> Breakeven Units = Total Investment ÷ Profit Per Unit
+                <strong>Formula:</strong> Breakeven Units = Total Investment ÷ Sale Price
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Total Investment = Stock Quantity × Cost Per Unit | Profit Per Unit = Sale Price - Cost Price
+                Total Investment = Stock Quantity × Cost Per Unit
               </p>
             </CardHeader>
             <CardContent>
@@ -597,18 +597,18 @@ export default function AdminProducts() {
                       const marginPercent = product.price > 0 ? ((profitPerUnit / product.price) * 100).toFixed(1) : 0;
                       const unitsSold = product.sales_count || 0;
                       
-                      // Auto-calculate Breakeven: Total Investment / Profit Per Unit
+                      // Auto-calculate Breakeven: Total Investment / Sale Price
                       let breakevenUnits: number = 0;
                       let breakevenDisplay = '-';
                       
-                      if (profitPerUnit <= 0) {
+                      if (product.price <= 0) {
                         breakevenUnits = Infinity;
-                        breakevenDisplay = '∞ (no margin)';
+                        breakevenDisplay = '∞ (no price)';
                       } else if (totalInvestment === 0) {
                         breakevenUnits = 0;
                         breakevenDisplay = '0 (no investment)';
                       } else {
-                        breakevenUnits = Math.ceil(totalInvestment / profitPerUnit);
+                        breakevenUnits = Math.ceil(totalInvestment / product.price);
                         breakevenDisplay = breakevenUnits.toString();
                       }
                       
