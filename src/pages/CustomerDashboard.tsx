@@ -211,6 +211,8 @@ export default function CustomerDashboard() {
 
   const completedOrders = orders?.filter(o => o.status === 'verified') || [];
   const pendingOrders = orders?.filter(o => o.status === 'pending') || [];
+  const returnedOrders = orders?.filter(o => o.status === 'returned') || [];
+  // My Purchases only shows verified orders (not returned)
   const digitalPurchases = completedOrders.filter(o => (o.product_type === 'digital' || o.product_type === 'product') && !o.is_physical_product);
   const physicalPurchases = completedOrders.filter(o => o.is_physical_product === true);
   const coursePurchases = completedOrders.filter(o => o.product_type === 'course');
