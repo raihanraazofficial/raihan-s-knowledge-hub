@@ -566,9 +566,39 @@ export default function AdminOrders() {
                             status: value,
                             notes: `Status updated to ${value}`,
                           });
+
+                          // Send email notification for status change
+                          if (selectedOrder.customer_email && value !== 'pending') {
+                            const notificationType = value === 'processing' ? 'shipment_processing' :
+                                                     value === 'shipped' ? 'shipment_shipped' :
+                                                     value === 'in_transit' ? 'shipment_in_transit' :
+                                                     value === 'delivered' ? 'shipment_delivered' : null;
+                            
+                            if (notificationType) {
+                              try {
+                                await supabase.functions.invoke('send-notification', {
+                                  body: {
+                                    type: notificationType,
+                                    to: selectedOrder.customer_email,
+                                    customerName: selectedOrder.customer_name || 'Customer',
+                                    productName: selectedOrder.product_name || 'Product',
+                                    orderNumber: selectedOrder.order_number,
+                                    trackingNumber: selectedOrder.tracking_number,
+                                    courierName: selectedOrder.courier_name,
+                                    shippingAddress: selectedOrder.shipping_address,
+                                  },
+                                });
+                                toast({ title: 'Shipment status updated & email sent' });
+                              } catch (emailError) {
+                                console.error('Failed to send email:', emailError);
+                                toast({ title: 'Status updated (email failed)', variant: 'destructive' });
+                              }
+                            }
+                          } else {
+                            toast({ title: 'Shipment status updated' });
+                          }
                           
                           queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-                          toast({ title: 'Shipment status updated' });
                         }}
                       >
                         <SelectTrigger>

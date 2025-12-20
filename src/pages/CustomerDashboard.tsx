@@ -20,6 +20,8 @@ import {
   Receipt,
   User,
   Loader2,
+  Truck,
+  MapPin,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { StudentProfileEditor } from '@/components/student/StudentProfileEditor';
@@ -44,6 +46,12 @@ interface Order {
   billing_address: string | null;
   billing_name: string | null;
   billing_phone: string | null;
+  is_physical_product: boolean | null;
+  shipment_status: string | null;
+  courier_name: string | null;
+  tracking_number: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
   digital_resources?: {
     title: string;
     slug: string;
@@ -82,7 +90,13 @@ export default function CustomerDashboard() {
           payment_method,
           transaction_id,
           payment_phone,
-          discount_amount
+          discount_amount,
+          is_physical_product,
+          shipment_status,
+          courier_name,
+          tracking_number,
+          shipped_at,
+          delivered_at
         `)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
@@ -197,7 +211,8 @@ export default function CustomerDashboard() {
 
   const completedOrders = orders?.filter(o => o.status === 'verified') || [];
   const pendingOrders = orders?.filter(o => o.status === 'pending') || [];
-  const digitalPurchases = completedOrders.filter(o => o.product_type === 'digital');
+  const digitalPurchases = completedOrders.filter(o => o.product_type === 'digital' || o.product_type === 'product');
+  const physicalOrders = completedOrders.filter(o => o.is_physical_product === true);
 
   return (
     <Layout>
@@ -398,6 +413,74 @@ export default function CustomerDashboard() {
                               </Button>
                             </div>
                           </div>
+
+                          {/* Shipment Tracking for Physical Products */}
+                          {order.is_physical_product && order.status === 'verified' && (
+                            <div className="mt-4 pt-4 border-t">
+                              <div className="flex items-center gap-2 mb-3">
+                                <Truck className="h-4 w-4 text-primary" />
+                                <span className="font-medium text-sm">Shipment Tracking</span>
+                              </div>
+                              
+                              {/* Tracking Steps */}
+                              <div className="flex items-center justify-between relative">
+                                <div className="absolute top-4 left-0 right-0 h-1 bg-muted z-0">
+                                  <div 
+                                    className="h-full bg-primary transition-all duration-500"
+                                    style={{
+                                      width: order.shipment_status === 'pending' ? '0%' :
+                                             order.shipment_status === 'processing' ? '25%' :
+                                             order.shipment_status === 'shipped' ? '50%' :
+                                             order.shipment_status === 'in_transit' ? '75%' :
+                                             order.shipment_status === 'delivered' ? '100%' : '0%'
+                                    }}
+                                  />
+                                </div>
+                                
+                                {[
+                                  { key: 'pending', label: 'Order Placed', icon: Package },
+                                  { key: 'processing', label: 'Processing', icon: Clock },
+                                  { key: 'shipped', label: 'Shipped', icon: Truck },
+                                  { key: 'in_transit', label: 'In Transit', icon: MapPin },
+                                  { key: 'delivered', label: 'Delivered', icon: CheckCircle },
+                                ].map((step, idx) => {
+                                  const isActive = ['pending', 'processing', 'shipped', 'in_transit', 'delivered']
+                                    .indexOf(order.shipment_status || 'pending') >= idx;
+                                  const Icon = step.icon;
+                                  return (
+                                    <div key={step.key} className="flex flex-col items-center z-10">
+                                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                                        isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                                      }`}>
+                                        <Icon className="h-4 w-4" />
+                                      </div>
+                                      <span className={`text-xs mt-1 ${isActive ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                                        {step.label}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+
+                              {/* Additional tracking info */}
+                              {(order.tracking_number || order.courier_name) && (
+                                <div className="mt-4 p-3 bg-muted/50 rounded-lg text-sm">
+                                  {order.courier_name && (
+                                    <p><span className="text-muted-foreground">Courier:</span> {order.courier_name}</p>
+                                  )}
+                                  {order.tracking_number && (
+                                    <p><span className="text-muted-foreground">Tracking #:</span> {order.tracking_number}</p>
+                                  )}
+                                  {order.shipped_at && (
+                                    <p><span className="text-muted-foreground">Shipped:</span> {format(new Date(order.shipped_at), 'MMM d, yyyy')}</p>
+                                  )}
+                                  {order.delivered_at && (
+                                    <p><span className="text-muted-foreground">Delivered:</span> {format(new Date(order.delivered_at), 'MMM d, yyyy')}</p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </CardContent>
                       </Card>
                     );

@@ -9,7 +9,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply";
+  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply" | "shipment_processing" | "shipment_shipped" | "shipment_in_transit" | "shipment_delivered";
   to: string;
   customerName: string;
   productName: string;
@@ -32,6 +32,10 @@ interface NotificationRequest {
   commentContent?: string;
   postUrl?: string;
   lessonTitle?: string;
+  // Shipment specific
+  trackingNumber?: string;
+  courierName?: string;
+  shippingAddress?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -61,7 +65,10 @@ const handler = async (req: Request): Promise<Response> => {
       commentAuthor,
       commentContent,
       postUrl,
-      lessonTitle
+      lessonTitle,
+      trackingNumber,
+      courierName,
+      shippingAddress
     }: NotificationRequest = await req.json();
 
     console.log(`Sending ${type} notification to ${to}`);
@@ -253,19 +260,86 @@ const handler = async (req: Request): Promise<Response> => {
         `;
         break;
 
-      case "discussion_reply":
-        subject = `💬 New Reply in "${lessonTitle || courseName}"`;
+      case "shipment_processing":
+        subject = "📦 Your Order is Being Prepared";
         html = `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h1 style="color: #2563eb;">New Reply to Your Discussion</h1>
+            <h1 style="color: #f59e0b;">Order Being Prepared!</h1>
             <p>Dear ${customerName},</p>
-            <p>Someone has replied to your discussion in <strong>"${lessonTitle || courseName}"</strong>.</p>
-            <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 20px 0;">
-              <p style="margin: 0;"><strong>Replied by:</strong> ${commentAuthor}</p>
-              <p style="margin: 10px 0 0 0;"><strong>Reply:</strong></p>
-              <p style="margin: 10px 0 0 0; padding: 10px; background: white; border-radius: 4px; font-style: italic;">${commentContent}</p>
+            <p>Great news! Your order <strong>${orderNumber}</strong> is now being prepared for shipment.</p>
+            <div style="background: #fef3c7; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Order Number:</strong> ${orderNumber}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Product:</strong> ${productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Status:</strong> Processing</p>
             </div>
-            <p>Log in to your account to continue the discussion!</p>
+            <p>We'll notify you once your order has been shipped.</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "shipment_shipped":
+        subject = "🚚 Your Order Has Been Shipped!";
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #2563eb;">Your Order is On Its Way!</h1>
+            <p>Dear ${customerName},</p>
+            <p>Your order <strong>${orderNumber}</strong> has been shipped!</p>
+            <div style="background: #eff6ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Order Number:</strong> ${orderNumber}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Product:</strong> ${productName}</p>
+              ${courierName ? `<p style="margin: 10px 0 0 0;"><strong>Courier:</strong> ${courierName}</p>` : ''}
+              ${trackingNumber ? `<p style="margin: 10px 0 0 0;"><strong>Tracking Number:</strong> ${trackingNumber}</p>` : ''}
+              ${shippingAddress ? `<p style="margin: 10px 0 0 0;"><strong>Shipping To:</strong> ${shippingAddress}</p>` : ''}
+            </div>
+            <p>You can track your order status in your customer dashboard.</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "shipment_in_transit":
+        subject = "🚛 Your Order is In Transit";
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #8b5cf6;">Your Order is In Transit!</h1>
+            <p>Dear ${customerName},</p>
+            <p>Your order <strong>${orderNumber}</strong> is currently in transit and will arrive soon!</p>
+            <div style="background: #f5f3ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Order Number:</strong> ${orderNumber}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Product:</strong> ${productName}</p>
+              ${courierName ? `<p style="margin: 10px 0 0 0;"><strong>Courier:</strong> ${courierName}</p>` : ''}
+              ${trackingNumber ? `<p style="margin: 10px 0 0 0;"><strong>Tracking Number:</strong> ${trackingNumber}</p>` : ''}
+            </div>
+            <p>Please ensure someone is available to receive the package.</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "shipment_delivered":
+        subject = "✅ Your Order Has Been Delivered!";
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #16a34a;">Order Delivered Successfully!</h1>
+            <p>Dear ${customerName},</p>
+            <p>Your order <strong>${orderNumber}</strong> has been delivered!</p>
+            <div style="background: #f0fdf4; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Order Number:</strong> ${orderNumber}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Product:</strong> ${productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Status:</strong> <span style="color: #16a34a; font-weight: bold;">Delivered ✓</span></p>
+            </div>
+            <p>Thank you for shopping with us! We hope you enjoy your purchase.</p>
+            <p>If you have any questions or concerns about your order, please don't hesitate to contact us.</p>
             <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
               Best regards,<br>
               The Team
