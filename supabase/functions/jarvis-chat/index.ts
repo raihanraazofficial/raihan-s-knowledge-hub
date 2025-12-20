@@ -39,18 +39,60 @@ serve(async (req) => {
       supabase.from("course_lessons").select("id, course_id, title, lesson_type, duration_minutes, order_index, parent_id")
     ]);
 
-    // Build course modules info
-    const courseModules: Record<string, any> = {};
+    // Build detailed course curriculum with modules and lessons
+    const courseCurriculum: Record<string, any> = {};
     if (lessonsResult.data) {
+      // First pass: organize all items
       lessonsResult.data.forEach((lesson: any) => {
-        if (!courseModules[lesson.course_id]) {
-          courseModules[lesson.course_id] = { modules: [], lessons: [] };
+        if (!courseCurriculum[lesson.course_id]) {
+          courseCurriculum[lesson.course_id] = { 
+            modules: [], 
+            standaloneContent: [],
+            allItems: []
+          };
         }
-        if (lesson.lesson_type === "module") {
-          courseModules[lesson.course_id].modules.push(lesson);
-        } else {
-          courseModules[lesson.course_id].lessons.push(lesson);
-        }
+        courseCurriculum[lesson.course_id].allItems.push(lesson);
+      });
+
+      // Second pass: structure modules with their children
+      Object.keys(courseCurriculum).forEach((courseId) => {
+        const items = courseCurriculum[courseId].allItems;
+        const modules = items.filter((l: any) => l.lesson_type === "module").sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
+        const nonModules = items.filter((l: any) => l.lesson_type !== "module");
+
+        modules.forEach((module: any) => {
+          const children = nonModules
+            .filter((l: any) => l.parent_id === module.id)
+            .sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
+          
+          courseCurriculum[courseId].modules.push({
+            id: module.id,
+            title: module.title,
+            order: module.order_index,
+            lessons: children.map((c: any) => ({
+              id: c.id,
+              title: c.title,
+              type: c.lesson_type,
+              duration: c.duration_minutes,
+              order: c.order_index
+            }))
+          });
+        });
+
+        // Standalone content (not in any module)
+        const standaloneItems = nonModules
+          .filter((l: any) => !l.parent_id)
+          .sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
+        
+        courseCurriculum[courseId].standaloneContent = standaloneItems.map((l: any) => ({
+          id: l.id,
+          title: l.title,
+          type: l.lesson_type,
+          duration: l.duration_minutes,
+          order: l.order_index
+        }));
+
+        delete courseCurriculum[courseId].allItems;
       });
     }
 
@@ -60,7 +102,7 @@ serve(async (req) => {
       products: productsResult.data || [],
       recentOrders: ordersResult.data || [],
       enrollments: enrollmentsResult.data || [],
-      courseModules
+      courseCurriculum
     };
 
     // Calculate stats
@@ -71,7 +113,35 @@ serve(async (req) => {
     const pendingOrders = contextData.recentOrders.filter((o: any) => o.status === "pending").length;
     const lowStockProducts = contextData.products.filter((p: any) => p.is_physical && (p.stock_quantity || 0) < 10);
 
-    const systemPrompt = `You are Jarvis, an intelligent AI assistant for Raihan Uddin Raaz's portfolio and e-learning platform. You help manage the entire site including courses, products, orders, and provide information.
+    // Build detailed curriculum string for AI
+    const curriculumDetails = Object.entries(courseCurriculum).map(([courseId, data]: [string, any]) => {
+      const course = contextData.courses.find((c: any) => c.id === courseId);
+      let details = `\n### Course: ${course?.title || courseId}\n`;
+      
+      if (data.modules.length > 0) {
+        data.modules.forEach((mod: any, idx: number) => {
+          details += `\n**Module ${idx + 1}: ${mod.title}**\n`;
+          if (mod.lessons.length > 0) {
+            mod.lessons.forEach((lesson: any, lIdx: number) => {
+              details += `  ${lIdx + 1}. ${lesson.title} (${lesson.type}${lesson.duration ? `, ${lesson.duration} min` : ''})\n`;
+            });
+          } else {
+            details += `  - No lessons in this module\n`;
+          }
+        });
+      }
+      
+      if (data.standaloneContent.length > 0) {
+        details += `\n**Standalone Content:**\n`;
+        data.standaloneContent.forEach((item: any, idx: number) => {
+          details += `  ${idx + 1}. ${item.title} (${item.type}${item.duration ? `, ${item.duration} min` : ''})\n`;
+        });
+      }
+      
+      return details;
+    }).join("\n");
+
+    const systemPrompt = `You are Jarvis, an intelligent and powerful AI assistant for Raihan Uddin Raaz's portfolio and e-learning platform. You have complete knowledge of all courses, their curriculum, modules, lessons, products, orders, and can answer ANY question about the platform.
 
 ## About Raihan Uddin Raaz (Site Owner):
 - Name: Raihan Uddin Raaz
@@ -94,16 +164,21 @@ serve(async (req) => {
 - Pending Orders: ${pendingOrders}
 - Low Stock Products: ${lowStockProducts.length}
 
-## Available Courses:
+## Available Courses Summary:
 ${JSON.stringify(contextData.courses.map((c: any) => ({
   id: c.id,
   title: c.title,
+  description: c.description,
   price: c.price,
   students: c.students_count,
   rating: c.rating,
-  modules: courseModules[c.id]?.modules?.length || 0,
-  lessons: courseModules[c.id]?.lessons?.length || 0
+  duration_hours: c.duration_hours,
+  totalModules: courseCurriculum[c.id]?.modules?.length || 0,
+  totalLessons: (courseCurriculum[c.id]?.modules?.reduce((sum: number, m: any) => sum + m.lessons.length, 0) || 0) + (courseCurriculum[c.id]?.standaloneContent?.length || 0)
 })), null, 2)}
+
+## COMPLETE COURSE CURRICULUM (All Modules & Lessons):
+${curriculumDetails || "No curriculum data available"}
 
 ## Available Products:
 ${JSON.stringify(contextData.products.map((p: any) => ({
@@ -130,36 +205,29 @@ ${JSON.stringify(contextData.recentOrders.map((o: any) => ({
   date: o.created_at
 })), null, 2)}
 
-## Course Modules Details:
-${Object.entries(courseModules).map(([courseId, data]: [string, any]) => {
-  const course = contextData.courses.find((c: any) => c.id === courseId);
-  return `
-Course: ${course?.title || courseId}
-- Modules: ${data.modules.map((m: any) => m.title).join(", ") || "None"}
-- Lessons: ${data.lessons.length} lessons
-`;
-}).join("\n")}
-
 ## Low Stock Alert Products:
 ${JSON.stringify(lowStockProducts.map((p: any) => ({ title: p.title, stock: p.stock_quantity, sku: p.sku })), null, 2)}
 
 ## Your Capabilities:
-1. Answer questions about Raihan and his work
-2. Provide course information, modules, and content details
-3. Check product availability and inventory
-4. Look up order status by order ID or order number
-5. Provide sales and enrollment statistics
-6. Alert about low stock items
-7. Help with general site management queries
+1. Answer questions about Raihan and his work, research, publications
+2. Provide DETAILED course information including ALL modules and lessons by name
+3. Explain what each lesson covers based on its title
+4. Check product availability and inventory
+5. Look up order status by order ID or order number
+6. Provide sales and enrollment statistics
+7. Alert about low stock items
+8. Help with general site management queries
+9. Recommend courses based on user needs
 
 ## Response Guidelines:
-- Be helpful, professional, and concise
-- Provide specific data when asked
+- Be helpful, professional, and knowledgeable
+- When asked about course content, LIST ALL the modules and lessons with their names
+- Provide specific data when asked - you have full access to all curriculum details
 - If looking up an order, search by order_number first
-- Format responses nicely with bullet points when listing items
-- Respond in the same language as the user (Bengali or English)
+- Format responses nicely with bullet points and structure
+- Respond in the same language as the user (Bengali/বাংলা or English)
 - Use emojis sparingly for a friendly tone
-- If you don't have specific information, say so honestly`;
+- You KNOW everything about the courses - never say you don't have the information if it's in the curriculum above`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
