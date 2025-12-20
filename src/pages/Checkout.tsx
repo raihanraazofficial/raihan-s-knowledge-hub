@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Tag, X, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Tag, X, MessageCircle, Download, FileText } from 'lucide-react';
 
 interface Coupon {
   id: string;
@@ -35,8 +35,10 @@ export default function Checkout() {
   const { toast } = useToast();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
   const [orderNumber, setOrderNumber] = useState('');
+  const [orderDate, setOrderDate] = useState('');
 
   const [paymentMethod, setPaymentMethod] = useState('bkash');
   const [customerName, setCustomerName] = useState('');
@@ -188,6 +190,7 @@ export default function Checkout() {
       if (error) throw error;
 
       setOrderNumber(newOrderNumber);
+      setOrderDate(new Date().toISOString());
       setOrderComplete(true);
       toast({
         title: 'Order Placed!',
@@ -225,6 +228,56 @@ export default function Checkout() {
     return `https://wa.me/8801970736970?text=${message}`;
   };
 
+  // Download invoice
+  const downloadInvoice = async () => {
+    setInvoiceLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-invoice-pdf', {
+        body: {
+          orderNumber,
+          customerName,
+          customerEmail,
+          customerPhone,
+          productName: product?.title || 'Product',
+          productType,
+          amount: finalPrice,
+          originalAmount: originalPrice,
+          currency: 'BDT',
+          paymentMethod,
+          transactionId,
+          paymentPhone,
+          orderDate,
+          status: 'pending',
+          discountAmount: discountAmount || 0,
+          couponCode: appliedCoupon?.code,
+        },
+      });
+
+      if (error) throw error;
+
+      const printWindow = window.open('', '_blank');
+      if (printWindow) {
+        printWindow.document.write(data.invoiceHtml);
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => printWindow.print(), 500);
+      }
+
+      toast({
+        title: 'Invoice Generated',
+        description: 'Print or save the invoice as PDF from the print dialog.',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: 'Failed to generate invoice.',
+        variant: 'destructive',
+      });
+    } finally {
+      setInvoiceLoading(false);
+    }
+  };
+
   if (orderComplete) {
     return (
       <Layout>
@@ -238,17 +291,30 @@ export default function Checkout() {
                   Your order <span className="text-amber-400 font-mono">{orderNumber}</span> has been submitted for verification.
                 </p>
                 
-                <div className="mb-6">
+                <div className="flex flex-wrap gap-3 justify-center mb-6">
                   <Button asChild className="bg-emerald-500 hover:bg-emerald-600 text-white">
                     <a href={generateWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
                       <MessageCircle className="h-5 w-5 mr-2" />
                       Notify via WhatsApp
                     </a>
                   </Button>
-                  <p className="text-sm text-slate-400 mt-2">
-                    Click to send order details to our WhatsApp for faster verification
-                  </p>
+                  <Button 
+                    onClick={downloadInvoice}
+                    disabled={invoiceLoading}
+                    variant="outline"
+                    className="border-amber-500 text-amber-400 hover:bg-amber-500/10"
+                  >
+                    {invoiceLoading ? (
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                    ) : (
+                      <FileText className="h-5 w-5 mr-2" />
+                    )}
+                    Download Invoice
+                  </Button>
                 </div>
+                <p className="text-sm text-slate-400 mb-6">
+                  Invoice shows "Pending Payment" until verified
+                </p>
 
                 <div className="bg-slate-900/50 p-6 rounded-lg mb-6 text-left">
                   <h3 className="text-lg font-semibold text-white mb-3">What happens next?</h3>
@@ -256,6 +322,7 @@ export default function Checkout() {
                     <li>Send us a WhatsApp message with your order details for faster processing</li>
                     <li>We will verify your payment within 24 hours</li>
                     <li>You'll receive products via email once verified</li>
+                    <li>Your invoice will update to "Payment Completed & Verified"</li>
                   </ol>
                 </div>
                 <div className="flex gap-4 justify-center">
