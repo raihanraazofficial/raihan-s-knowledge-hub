@@ -12,8 +12,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { 
-  ArrowLeft, Loader2, Star, Users, Clock, Award, PlayCircle, 
+import {
+  ArrowLeft, Loader2, Star, Users, Clock, Award, PlayCircle,
   CheckCircle, Lock, BookOpen, Download, Eye, HelpCircle, Target, AlertCircle,
   ShoppingCart, Check
 } from 'lucide-react';
@@ -25,8 +25,15 @@ import { WishlistButton } from '@/components/course/WishlistButton';
 import { RelatedCourses } from '@/components/course/RelatedCourses';
 import { ActivityFeed } from '@/components/course/ActivityFeed';
 import { ProgressLeaderboard } from '@/components/student/ProgressLeaderboard';
+import { LessonMaterialsDisplay } from '@/components/lesson/LessonMaterialsDisplay';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import confetti from 'canvas-confetti';
+
+type LessonMaterial = {
+  type: string;
+  name: string;
+  url: string;
+};
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -191,11 +198,14 @@ export default function CourseDetail() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('course_lessons')
-        .select('*')
+        .select('*, materials')
         .eq('course_id', course?.id)
         .order('order_index', { ascending: true });
       if (error) throw error;
-      return data;
+      return (data || []).map((l: any) => ({
+        ...l,
+        materials: Array.isArray(l.materials) ? (l.materials as LessonMaterial[]) : [],
+      }));
     },
     enabled: !!course?.id,
   });
@@ -703,6 +713,11 @@ export default function CourseDetail() {
                       {activeLessonData.content && (
                         <div className="prose prose-invert max-w-none text-slate-300">
                           {activeLessonData.content}
+                        </div>
+                      )}
+                      {Array.isArray((activeLessonData as any).materials) && (activeLessonData as any).materials.length > 0 && (
+                        <div className="mt-6">
+                          <LessonMaterialsDisplay materials={(activeLessonData as any).materials} />
                         </div>
                       )}
                       {isEnrolled && (
