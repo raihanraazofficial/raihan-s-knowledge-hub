@@ -64,6 +64,7 @@ interface Product {
   description: string | null;
   price: number;
   original_price: number | null;
+  cost_price: number | null;
   featured_image: string | null;
   resource_type: string | null;
   is_featured: boolean | null;
@@ -126,6 +127,7 @@ export default function AdminProducts() {
             description: product.description,
             price: product.price,
             original_price: product.original_price,
+            cost_price: product.cost_price,
             featured_image: product.featured_image,
             resource_type: product.resource_type,
             is_featured: product.is_featured,
@@ -147,6 +149,7 @@ export default function AdminProducts() {
             description: product.description,
             price: product.price || 0,
             original_price: product.original_price,
+            cost_price: product.cost_price || 0,
             featured_image: product.featured_image,
             resource_type: product.resource_type || 'digital',
             is_featured: product.is_featured || false,
@@ -255,6 +258,7 @@ export default function AdminProducts() {
       description: '',
       price: 0,
       original_price: 0,
+      cost_price: 0,
       featured_image: '',
       resource_type: 'digital',
       is_featured: false,
@@ -551,31 +555,140 @@ export default function AdminProducts() {
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-4">
+          {/* Breakeven Analysis Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Breakeven & Profit Analysis
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Product</TableHead>
+                    <TableHead>Cost</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Profit/Unit</TableHead>
+                    <TableHead>Margin</TableHead>
+                    <TableHead>Units Sold</TableHead>
+                    <TableHead>Total Revenue</TableHead>
+                    <TableHead>Total Cost</TableHead>
+                    <TableHead>Total Profit</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {products
+                    ?.sort((a, b) => ((b.sales_count || 0) * (b.price - (b.cost_price || 0))) - ((a.sales_count || 0) * (a.price - (a.cost_price || 0))))
+                    .map(product => {
+                      const costPrice = product.cost_price || 0;
+                      const profitPerUnit = product.price - costPrice;
+                      const marginPercent = product.price > 0 ? ((profitPerUnit / product.price) * 100).toFixed(1) : 0;
+                      const unitsSold = product.sales_count || 0;
+                      const totalRevenue = unitsSold * product.price;
+                      const totalCost = unitsSold * costPrice;
+                      const totalProfit = totalRevenue - totalCost;
+                      
+                      return (
+                        <TableRow key={product.id}>
+                          <TableCell className="font-medium">{product.title}</TableCell>
+                          <TableCell>৳{costPrice.toLocaleString()}</TableCell>
+                          <TableCell>৳{product.price.toLocaleString()}</TableCell>
+                          <TableCell className={profitPerUnit > 0 ? 'text-emerald-600' : 'text-destructive'}>
+                            ৳{profitPerUnit.toLocaleString()}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={Number(marginPercent) >= 30 ? 'default' : Number(marginPercent) >= 15 ? 'outline' : 'destructive'}>
+                              {marginPercent}%
+                            </Badge>
+                          </TableCell>
+                          <TableCell>{unitsSold}</TableCell>
+                          <TableCell>৳{totalRevenue.toLocaleString()}</TableCell>
+                          <TableCell>৳{totalCost.toLocaleString()}</TableCell>
+                          <TableCell className={totalProfit > 0 ? 'text-emerald-600 font-bold' : 'text-destructive font-bold'}>
+                            ৳{totalProfit.toLocaleString()}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Summary Cards */}
+          <div className="grid md:grid-cols-4 gap-4">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-emerald-600">
+                  ৳{products?.reduce((sum, p) => sum + ((p.sales_count || 0) * p.price), 0).toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-amber-600">
+                  ৳{products?.reduce((sum, p) => sum + ((p.sales_count || 0) * (p.cost_price || 0)), 0).toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Total Profit</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-emerald-600">
+                  ৳{products?.reduce((sum, p) => sum + ((p.sales_count || 0) * (p.price - (p.cost_price || 0))), 0).toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Avg Margin</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {((products?.reduce((sum, p) => sum + (p.price > 0 ? ((p.price - (p.cost_price || 0)) / p.price) * 100 : 0), 0) || 0) / (products?.length || 1)).toFixed(1)}%
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           <div className="grid md:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <TrendingUp className="h-5 w-5 text-emerald-500" />
-                  Best Selling Products
+                  Most Profitable Products
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   {products
-                    ?.sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0))
+                    ?.sort((a, b) => ((b.sales_count || 0) * (b.price - (b.cost_price || 0))) - ((a.sales_count || 0) * (a.price - (a.cost_price || 0))))
                     .slice(0, 5)
-                    .map((product, idx) => (
-                      <div key={product.id} className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
-                          <div>
-                            <p className="font-medium">{product.title}</p>
-                            <p className="text-sm text-muted-foreground">{product.sales_count || 0} sales</p>
+                    .map((product, idx) => {
+                      const profit = (product.sales_count || 0) * (product.price - (product.cost_price || 0));
+                      return (
+                        <div key={product.id} className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
+                            <div>
+                              <p className="font-medium">{product.title}</p>
+                              <p className="text-sm text-muted-foreground">{product.sales_count || 0} sales</p>
+                            </div>
                           </div>
+                          <p className="font-medium text-emerald-600">৳{profit.toLocaleString()}</p>
                         </div>
-                        <p className="font-medium">৳{((product.sales_count || 0) * product.price).toLocaleString()}</p>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
               </CardContent>
             </Card>
@@ -584,61 +697,38 @@ export default function AdminProducts() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <TrendingDown className="h-5 w-5 text-amber-500" />
-                  Worst Selling Products
+                  Low Margin Products
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   {products
-                    ?.sort((a, b) => (a.sales_count || 0) - (b.sales_count || 0))
+                    ?.filter(p => p.price > 0)
+                    .sort((a, b) => {
+                      const marginA = (a.price - (a.cost_price || 0)) / a.price;
+                      const marginB = (b.price - (b.cost_price || 0)) / b.price;
+                      return marginA - marginB;
+                    })
                     .slice(0, 5)
-                    .map((product, idx) => (
-                      <div key={product.id} className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
-                          <div>
-                            <p className="font-medium">{product.title}</p>
-                            <p className="text-sm text-muted-foreground">{product.sales_count || 0} sales</p>
+                    .map((product, idx) => {
+                      const margin = ((product.price - (product.cost_price || 0)) / product.price * 100).toFixed(1);
+                      return (
+                        <div key={product.id} className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
+                            <div>
+                              <p className="font-medium">{product.title}</p>
+                              <p className="text-sm text-muted-foreground">Cost: ৳{product.cost_price || 0}</p>
+                            </div>
                           </div>
+                          <Badge variant={Number(margin) < 15 ? 'destructive' : 'outline'}>{margin}% margin</Badge>
                         </div>
-                        <Badge variant="outline">Needs promotion</Badge>
-                      </div>
-                    ))}
+                      );
+                    })}
                 </div>
               </CardContent>
             </Card>
           </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Revenue by Product</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Product</TableHead>
-                    <TableHead>Units Sold</TableHead>
-                    <TableHead>Revenue</TableHead>
-                    <TableHead>Avg Price</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {products
-                    ?.filter(p => (p.sales_count || 0) > 0)
-                    .sort((a, b) => ((b.sales_count || 0) * b.price) - ((a.sales_count || 0) * a.price))
-                    .map(product => (
-                      <TableRow key={product.id}>
-                        <TableCell className="font-medium">{product.title}</TableCell>
-                        <TableCell>{product.sales_count || 0}</TableCell>
-                        <TableCell>৳{((product.sales_count || 0) * product.price).toLocaleString()}</TableCell>
-                        <TableCell>৳{product.price}</TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
         </TabsContent>
       </Tabs>
 
@@ -696,9 +786,9 @@ export default function AdminProducts() {
                 rows={3}
               />
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Price (৳)</Label>
+                <Label>Selling Price (৳)</Label>
                 <Input
                   type="number"
                   value={editProduct?.price || 0}
@@ -706,7 +796,18 @@ export default function AdminProducts() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Original Price (৳)</Label>
+                <Label>Cost Price (৳)</Label>
+                <Input
+                  type="number"
+                  value={editProduct?.cost_price || 0}
+                  onChange={(e) => setEditProduct({ ...editProduct, cost_price: parseFloat(e.target.value) || 0 })}
+                  placeholder="Your cost"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Original Price (৳) <span className="text-muted-foreground text-xs">for discount display</span></Label>
                 <Input
                   type="number"
                   value={editProduct?.original_price || 0}
@@ -722,6 +823,33 @@ export default function AdminProducts() {
                 />
               </div>
             </div>
+            {/* Profit Preview */}
+            {editProduct?.price && editProduct?.cost_price !== undefined && (
+              <div className="p-4 bg-muted rounded-lg">
+                <div className="grid grid-cols-3 gap-4 text-center">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Profit/Unit</p>
+                    <p className={`font-bold ${(editProduct.price - (editProduct.cost_price || 0)) > 0 ? 'text-emerald-600' : 'text-destructive'}`}>
+                      ৳{(editProduct.price - (editProduct.cost_price || 0)).toLocaleString()}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Margin</p>
+                    <p className="font-bold">
+                      {editProduct.price > 0 ? (((editProduct.price - (editProduct.cost_price || 0)) / editProduct.price) * 100).toFixed(1) : 0}%
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Discount</p>
+                    <p className="font-bold">
+                      {editProduct.original_price && editProduct.original_price > editProduct.price 
+                        ? `${Math.round((1 - editProduct.price / editProduct.original_price) * 100)}% off`
+                        : 'None'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Featured Image URL</Label>
               <Input

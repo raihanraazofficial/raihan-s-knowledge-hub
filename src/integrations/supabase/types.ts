@@ -818,6 +818,7 @@ export type Database = {
       digital_resources: {
         Row: {
           category: string | null
+          cost_price: number | null
           created_at: string | null
           description: string | null
           dimensions: string | null
@@ -842,6 +843,7 @@ export type Database = {
         }
         Insert: {
           category?: string | null
+          cost_price?: number | null
           created_at?: string | null
           description?: string | null
           dimensions?: string | null
@@ -866,6 +868,7 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          cost_price?: number | null
           created_at?: string | null
           description?: string | null
           dimensions?: string | null
@@ -2152,19 +2155,69 @@ export type Database = {
       product_analytics: {
         Row: {
           category: string | null
+          cost_price: number | null
           id: string | null
           is_low_stock: boolean | null
           is_physical: boolean | null
           last_sale_at: string | null
           low_stock_threshold: number | null
           order_count: number | null
+          original_price: number | null
           price: number | null
+          profit_margin_percent: number | null
+          profit_per_unit: number | null
           sales_count: number | null
           sku: string | null
           stock_quantity: number | null
           title: string | null
+          total_cost: number | null
+          total_profit: number | null
           total_revenue: number | null
           units_sold: number | null
+        }
+        Insert: {
+          category?: string | null
+          cost_price?: number | null
+          id?: string | null
+          is_low_stock?: never
+          is_physical?: boolean | null
+          last_sale_at?: never
+          low_stock_threshold?: number | null
+          order_count?: never
+          original_price?: number | null
+          price?: number | null
+          profit_margin_percent?: never
+          profit_per_unit?: never
+          sales_count?: number | null
+          sku?: string | null
+          stock_quantity?: number | null
+          title?: string | null
+          total_cost?: never
+          total_profit?: never
+          total_revenue?: never
+          units_sold?: never
+        }
+        Update: {
+          category?: string | null
+          cost_price?: number | null
+          id?: string | null
+          is_low_stock?: never
+          is_physical?: boolean | null
+          last_sale_at?: never
+          low_stock_threshold?: number | null
+          order_count?: never
+          original_price?: number | null
+          price?: number | null
+          profit_margin_percent?: never
+          profit_per_unit?: never
+          sales_count?: number | null
+          sku?: string | null
+          stock_quantity?: number | null
+          title?: string | null
+          total_cost?: never
+          total_profit?: never
+          total_revenue?: never
+          units_sold?: never
         }
         Relationships: []
       }

@@ -83,6 +83,11 @@ export default function AdminInventoryAnalytics() {
   const totalStock = products?.reduce((sum, p) => sum + (p.stock_quantity || 0), 0) || 0;
   const totalSales = products?.reduce((sum, p) => sum + (p.sales_count || 0), 0) || 0;
   const totalRevenue = products?.reduce((sum, p) => sum + ((p.sales_count || 0) * p.price), 0) || 0;
+  const totalCost = products?.reduce((sum, p) => sum + ((p.sales_count || 0) * (p.cost_price || 0)), 0) || 0;
+  const totalProfit = totalRevenue - totalCost;
+  const avgMargin = products?.length 
+    ? (products.reduce((sum, p) => sum + (p.price > 0 ? ((p.price - (p.cost_price || 0)) / p.price) * 100 : 0), 0) / products.length) 
+    : 0;
   const lowStockProducts = products?.filter(p => p.is_physical && (p.stock_quantity || 0) <= (p.low_stock_threshold || 5)) || [];
   const outOfStockProducts = products?.filter(p => p.is_physical && (p.stock_quantity || 0) === 0) || [];
 
@@ -90,14 +95,21 @@ export default function AdminInventoryAnalytics() {
   const bestSelling = products?.slice(0, 5) || [];
   const worstSelling = [...(products || [])].sort((a, b) => (a.sales_count || 0) - (b.sales_count || 0)).slice(0, 5);
 
+  // Most profitable
+  const mostProfitable = [...(products || [])]
+    .sort((a, b) => ((b.sales_count || 0) * (b.price - (b.cost_price || 0))) - ((a.sales_count || 0) * (a.price - (a.cost_price || 0))))
+    .slice(0, 5);
+
   // Category breakdown
   const categoryData = products?.reduce((acc, p) => {
     const cat = p.category || 'Uncategorized';
-    if (!acc[cat]) acc[cat] = { name: cat, value: 0, revenue: 0 };
+    if (!acc[cat]) acc[cat] = { name: cat, value: 0, revenue: 0, cost: 0, profit: 0 };
     acc[cat].value += p.sales_count || 0;
     acc[cat].revenue += (p.sales_count || 0) * p.price;
+    acc[cat].cost += (p.sales_count || 0) * (p.cost_price || 0);
+    acc[cat].profit += (p.sales_count || 0) * (p.price - (p.cost_price || 0));
     return acc;
-  }, {} as Record<string, { name: string; value: number; revenue: number }>);
+  }, {} as Record<string, { name: string; value: number; revenue: number; cost: number; profit: number }>);
   const categoryChartData = Object.values(categoryData || {});
 
   // Sales by product for bar chart
@@ -105,6 +117,7 @@ export default function AdminInventoryAnalytics() {
     name: p.title.substring(0, 20) + (p.title.length > 20 ? '...' : ''),
     sales: p.sales_count || 0,
     revenue: (p.sales_count || 0) * p.price,
+    profit: (p.sales_count || 0) * (p.price - (p.cost_price || 0)),
   }));
 
   return (
@@ -128,6 +141,42 @@ export default function AdminInventoryAnalytics() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-emerald-600">৳{totalRevenue.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">from {totalSales} units sold</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
+            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-amber-600">৳{totalCost.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">cost of goods sold</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Profit</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className={`text-2xl font-bold ${totalProfit >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>
+              ৳{totalProfit.toLocaleString()}
+            </div>
+            <p className="text-xs text-muted-foreground">avg margin: {avgMargin.toFixed(1)}%</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Inventory Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Stock</CardTitle>
             <BarChart3 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -136,24 +185,28 @@ export default function AdminInventoryAnalytics() {
             <p className="text-xs text-muted-foreground">units in inventory</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className={lowStockProducts.length > 0 ? 'border-amber-500' : ''}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
-            <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Low Stock</CardTitle>
+            <AlertTriangle className={`h-4 w-4 ${lowStockProducts.length > 0 ? 'text-amber-500' : 'text-muted-foreground'}`} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalSales.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">units sold</p>
+            <div className={`text-2xl font-bold ${lowStockProducts.length > 0 ? 'text-amber-500' : ''}`}>
+              {lowStockProducts.length}
+            </div>
+            <p className="text-xs text-muted-foreground">products need restock</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className={outOfStockProducts.length > 0 ? 'border-destructive' : ''}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Out of Stock</CardTitle>
+            <AlertTriangle className={`h-4 w-4 ${outOfStockProducts.length > 0 ? 'text-destructive' : 'text-muted-foreground'}`} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">৳{totalRevenue.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">from product sales</p>
+            <div className={`text-2xl font-bold ${outOfStockProducts.length > 0 ? 'text-destructive' : ''}`}>
+              {outOfStockProducts.length}
+            </div>
+            <p className="text-xs text-muted-foreground">products unavailable</p>
           </CardContent>
         </Card>
       </div>
@@ -255,7 +308,7 @@ export default function AdminInventoryAnalytics() {
         </Card>
       </div>
 
-      {/* Best vs Worst */}
+      {/* Best vs Most Profitable */}
       <div className="grid md:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
@@ -291,8 +344,8 @@ export default function AdminInventoryAnalytics() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingDown className="h-5 w-5 text-amber-500" />
-              Worst Selling Products
+              <DollarSign className="h-5 w-5 text-emerald-500" />
+              Most Profitable Products
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -301,26 +354,105 @@ export default function AdminInventoryAnalytics() {
                 <TableRow>
                   <TableHead>#</TableHead>
                   <TableHead>Product</TableHead>
-                  <TableHead>Sales</TableHead>
-                  <TableHead>Suggestion</TableHead>
+                  <TableHead>Margin</TableHead>
+                  <TableHead>Total Profit</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {worstSelling.map((p, idx) => (
-                  <TableRow key={p.id}>
-                    <TableCell className="font-bold">{idx + 1}</TableCell>
-                    <TableCell>{p.title}</TableCell>
-                    <TableCell>{p.sales_count || 0}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">Needs promotion</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {mostProfitable.map((p, idx) => {
+                  const profit = (p.sales_count || 0) * (p.price - (p.cost_price || 0));
+                  const margin = p.price > 0 ? ((p.price - (p.cost_price || 0)) / p.price * 100).toFixed(1) : 0;
+                  return (
+                    <TableRow key={p.id}>
+                      <TableCell className="font-bold">{idx + 1}</TableCell>
+                      <TableCell>{p.title}</TableCell>
+                      <TableCell>
+                        <Badge variant={Number(margin) >= 30 ? 'default' : 'outline'}>{margin}%</Badge>
+                      </TableCell>
+                      <TableCell className="text-emerald-600 font-medium">৳{profit.toLocaleString()}</TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </CardContent>
         </Card>
       </div>
+
+      {/* Category Profit Breakdown */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Profit by Category</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Category</TableHead>
+                <TableHead>Units Sold</TableHead>
+                <TableHead>Revenue</TableHead>
+                <TableHead>Cost</TableHead>
+                <TableHead>Profit</TableHead>
+                <TableHead>Margin</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {categoryChartData
+                .sort((a, b) => b.profit - a.profit)
+                .map(cat => (
+                  <TableRow key={cat.name}>
+                    <TableCell className="font-medium">{cat.name}</TableCell>
+                    <TableCell>{cat.value}</TableCell>
+                    <TableCell>৳{cat.revenue.toLocaleString()}</TableCell>
+                    <TableCell>৳{cat.cost.toLocaleString()}</TableCell>
+                    <TableCell className={cat.profit >= 0 ? 'text-emerald-600 font-bold' : 'text-destructive font-bold'}>
+                      ৳{cat.profit.toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={cat.revenue > 0 && (cat.profit / cat.revenue * 100) >= 30 ? 'default' : 'outline'}>
+                        {cat.revenue > 0 ? (cat.profit / cat.revenue * 100).toFixed(1) : 0}%
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Worst Selling */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingDown className="h-5 w-5 text-amber-500" />
+            Worst Selling Products
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>#</TableHead>
+                <TableHead>Product</TableHead>
+                <TableHead>Sales</TableHead>
+                <TableHead>Suggestion</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {worstSelling.map((p, idx) => (
+                <TableRow key={p.id}>
+                  <TableCell className="font-bold">{idx + 1}</TableCell>
+                  <TableCell>{p.title}</TableCell>
+                  <TableCell>{p.sales_count || 0}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">Needs promotion</Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {/* Recent Inventory Activity */}
       <Card>
