@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { device, browser };
   }, []);
 
-  // Log login attempt
+  // Log login attempt and trigger alert for new devices
   const logLoginAttempt = useCallback(async (userId: string, status: 'success' | 'failed', failureReason?: string) => {
     try {
       const userAgent = navigator.userAgent;
@@ -66,6 +66,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login_status: status,
         failure_reason: failureReason || null,
       });
+
+      // Trigger login alert for successful logins
+      if (status === 'success') {
+        supabase.functions.invoke('login-alert', {
+          body: {
+            userId,
+            deviceType: device,
+            browser: browser,
+            loginTime: new Date().toISOString(),
+          },
+        }).catch(err => console.error('Login alert failed:', err));
+      }
     } catch (error) {
       console.error('Failed to log login attempt:', error);
     }
