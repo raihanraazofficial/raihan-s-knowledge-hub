@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { exportToCSV } from '@/lib/export';
+import { AdminAIInsights } from '@/components/ai/AdminAIInsights';
 import { 
   Package, 
   TrendingUp, 
@@ -1113,6 +1114,24 @@ export default function AdminInventoryAnalytics() {
           )}
         </CardContent>
       </Card>
+
+      {/* AI Insights */}
+      {products && (
+        <AdminAIInsights
+          analyticsType="inventory"
+          data={{
+            totalProducts: products.length,
+            physicalProducts: products.filter(p => p.is_physical).length,
+            digitalProducts: products.filter(p => !p.is_physical).length,
+            outOfStock: products.filter(p => p.is_physical && (p.stock_quantity || 0) === 0).length,
+            lowStock: products.filter(p => p.is_physical && (p.stock_quantity || 0) > 0 && (p.stock_quantity || 0) <= (p.low_stock_threshold || 5)).length,
+            totalStockValue: products.reduce((sum, p) => sum + ((p.stock_quantity || 0) * (p.cost_price || 0)), 0),
+            totalSales: products.reduce((sum, p) => sum + (p.sales_count || 0), 0),
+            topProducts: products.slice(0, 5).map(p => ({ title: p.title, sales: p.sales_count || 0, stock: p.stock_quantity || 0 })),
+            returnStats,
+          }}
+        />
+      )}
     </div>
   );
 }

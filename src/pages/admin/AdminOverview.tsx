@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Users, ShoppingCart, BookOpen, DollarSign, TrendingUp, TrendingDown } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AdminAIInsights } from '@/components/ai/AdminAIInsights';
 
 export default function AdminOverview() {
   const { data: stats, isLoading } = useQuery({
@@ -148,6 +149,22 @@ export default function AdminOverview() {
           </CardContent>
         </Card>
       </div>
+
+      {/* AI Insights */}
+      {stats && (
+        <AdminAIInsights
+          analyticsType="overview"
+          data={{
+            totalUsers: stats.totalUsers,
+            totalRevenue: stats.totalRevenue,
+            thisMonthRevenue: stats.thisMonthRevenue,
+            totalOrders: stats.totalOrders,
+            pendingOrders: stats.pendingOrders,
+            totalEnrollments: stats.totalEnrollments,
+            totalCourses: stats.totalCourses,
+          }}
+        />
+      )}
     </div>
   );
 }

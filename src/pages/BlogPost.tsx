@@ -41,6 +41,7 @@ import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import 'katex/dist/katex.min.css';
+import { AIInsights } from '@/components/ai/AIInsights';
 
 interface BlogPost {
   id: string;
@@ -1376,6 +1377,21 @@ export default function BlogPost() {
                 <p className="text-muted-foreground">No comments yet. Be the first to share your thoughts!</p>
               </div>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* AI Insights Section */}
+      <section className="py-12 bg-muted/30 print:hidden">
+        <div className="container">
+          <div className="max-w-4xl mx-auto">
+            <AIInsights
+              type="blog"
+              title={post.title}
+              description={post.excerpt || ''}
+              content={post.content}
+              extraContext={`Category: ${post.category?.name || 'Uncategorized'}, Reading Time: ${post.reading_time} min, Views: ${realtimeViewCount || post.view_count}, Published: ${post.published_at}`}
+            />
           </div>
         </div>
       </section>

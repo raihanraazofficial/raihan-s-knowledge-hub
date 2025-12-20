@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { QuizAnalytics } from '@/components/quiz/QuizAnalytics';
 import { StudentProgressTracking } from '@/components/admin/StudentProgressTracking';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AdminAIInsights } from '@/components/ai/AdminAIInsights';
 import {
   ChartContainer,
   ChartTooltip,
@@ -147,6 +148,21 @@ export default function AdminAnalytics() {
         </TabsList>
 
         <TabsContent value="overview">
+          {/* AI Insights for Overview */}
+          {analyticsData && (
+            <AdminAIInsights
+              analyticsType="revenue"
+              data={{
+                monthlyRevenue: analyticsData.monthlyRevenue,
+                monthlyEnrollments: analyticsData.monthlyEnrollments,
+                monthlyUsers: analyticsData.monthlyUsers,
+                ordersByStatus: analyticsData.ordersByStatus,
+                revenueByType: analyticsData.revenueByTypeData,
+              }}
+              className="mb-6"
+            />
+          )}
+          
           <div className="grid gap-6 md:grid-cols-2">
         {/* Revenue Chart */}
         <Card>

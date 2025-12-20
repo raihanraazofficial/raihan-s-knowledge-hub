@@ -11,6 +11,7 @@ import {
   Calendar,
   BarChart3
 } from 'lucide-react';
+import { AdminAIInsights } from '@/components/ai/AdminAIInsights';
 import {
   LineChart,
   Line,
@@ -460,6 +461,24 @@ export default function AdminRevenue() {
           </div>
         </CardContent>
       </Card>
+
+      {/* AI Insights */}
+      <AdminAIInsights
+        analyticsType="revenue"
+        data={{
+          totalRevenue,
+          totalOrders,
+          averageOrderValue,
+          totalDiscount,
+          thisMonthRevenue,
+          lastMonthRevenue,
+          revenueGrowth,
+          revenueByProductType: productTypeData,
+          revenueByPaymentMethod: paymentMethodData,
+          topProducts: topProducts.map(p => ({ title: p.title, revenue: p.revenue, sales: p.sales })),
+          couponUsageRate: totalOrders > 0 ? ((orders?.filter(o => o.coupon_id).length || 0) / totalOrders * 100).toFixed(1) : 0,
+        }}
+      />
     </div>
   );
 }
