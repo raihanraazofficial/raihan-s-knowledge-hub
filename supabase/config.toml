@@ -77,3 +77,6 @@ verify_jwt = false
 
 [functions.contact-form-email]
 verify_jwt = false
+
+[functions.subscribe-newsletter]
+verify_jwt = false

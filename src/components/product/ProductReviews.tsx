@@ -114,7 +114,7 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
           <CardContent className="p-6 text-center">
             <div className="text-5xl font-bold text-primary mb-2">{averageRating}</div>
             {renderStars(parseFloat(averageRating), false, 'large')}
-            <p className="mt-2 text-muted-foreground">{reviews.length} টি রিভিউ</p>
+            <p className="mt-2 text-muted-foreground">{reviews.length} Reviews</p>
           </CardContent>
         </Card>
 
@@ -138,24 +138,24 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
       {hasPurchased && (
         <Card>
           <CardHeader>
-            <CardTitle>আপনার রিভিউ দিন</CardTitle>
+            <CardTitle>Write Your Review</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">আপনার রেটিং *</p>
+              <p className="text-sm text-muted-foreground">Your Rating *</p>
               {renderStars(rating, true)}
             </div>
             <Textarea
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
-              placeholder="এই প্রোডাক্ট সম্পর্কে আপনার অভিজ্ঞতা শেয়ার করুন..."
+              placeholder="Share your experience with this product..."
               rows={4}
             />
             <Button
               disabled={rating === 0}
             >
               <Send className="h-4 w-4 mr-2" />
-              রিভিউ জমা দিন
+              Submit Review
             </Button>
           </CardContent>
         </Card>
@@ -165,7 +165,7 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
       {!hasPurchased && user && (
         <Card>
           <CardContent className="py-6 text-center text-muted-foreground">
-            রিভিউ দিতে এই প্রোডাক্টটি কিনুন।
+            Purchase this product to leave a review.
           </CardContent>
         </Card>
       )}
@@ -173,14 +173,14 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
       {!user && (
         <Card>
           <CardContent className="py-6 text-center text-muted-foreground">
-            রিভিউ দিতে লগইন করুন এবং প্রোডাক্টটি কিনুন।
+            Please log in and purchase this product to leave a review.
           </CardContent>
         </Card>
       )}
 
       {/* Reviews List */}
       <div className="space-y-4">
-        <h3 className="text-xl font-semibold">গ্রাহক রিভিউ</h3>
+        <h3 className="text-xl font-semibold">Customer Reviews</h3>
         {isLoading ? (
           Array.from({ length: 3 }).map((_, i) => (
             <Card key={i}>
@@ -198,7 +198,7 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
         ) : reviews.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
-              এখনো কোনো রিভিউ নেই। প্রথম রিভিউ দিন!
+              No reviews yet. Be the first to review!
             </CardContent>
           </Card>
         ) : (
@@ -213,9 +213,9 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
                   </Avatar>
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
-                      <p className="font-medium">{review.customer_name || 'গ্রাহক'}</p>
+                      <p className="font-medium">{review.customer_name || 'Customer'}</p>
                       <span className="text-sm text-muted-foreground">
-                        {new Date(review.created_at).toLocaleDateString('bn-BD')}
+                        {new Date(review.created_at).toLocaleDateString('en-US')}
                       </span>
                     </div>
                     <div className="mt-1">{renderStars(review.rating)}</div>
