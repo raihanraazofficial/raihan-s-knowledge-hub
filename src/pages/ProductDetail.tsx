@@ -18,6 +18,7 @@ import { MarkdownRenderer } from '@/components/blog/MarkdownRenderer';
 import { AnimatedSection } from '@/hooks/useScrollAnimation';
 import { ProductShare } from '@/components/product/ProductShare';
 import { ProductReviews } from '@/components/product/ProductReviews';
+import { AIInsights } from '@/components/ai/AIInsights';
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -405,6 +406,15 @@ export default function ProductDetail() {
               <ProductReviews productId={product.id} />
             </TabsContent>
           </Tabs>
+
+          {/* AI Insights */}
+          <AIInsights
+            type="product"
+            title={product.title}
+            description={product.description || ''}
+            extraContext={`Price: ৳${product.price}, Category: ${product.category || 'General'}, Type: ${product.is_physical ? 'Physical' : 'Digital'}, Rating: ${product.rating || 0}, Sales: ${product.sales_count || 0}, Stock: ${product.stock_quantity || 'N/A'}`}
+            className="mt-8"
+          />
         </div>
       </section>
 

@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { Users, Clock, TrendingUp, BookOpen, Award, Target } from 'lucide-react';
 import { format, subDays, startOfDay, differenceInDays } from 'date-fns';
+import { AdminAIInsights } from '@/components/ai/AdminAIInsights';
 
 export default function AdminEngagementAnalytics() {
   // Fetch lesson progress data for heatmap and engagement
@@ -379,6 +380,19 @@ export default function AdminEngagementAnalytics() {
           )}
         </CardContent>
       </Card>
+
+      {/* AI Insights */}
+      <AdminAIInsights
+        analyticsType="engagement"
+        data={{
+          engagementMetrics,
+          retentionMetrics,
+          topLessons: lessonHeatmap.slice(0, 5).map(l => ({ title: l.title, completions: l.completions })),
+          totalEnrollments: enrollments?.length || 0,
+          activeStudents: enrollments?.filter(e => e.status === 'active').length || 0,
+          completedStudents: enrollments?.filter(e => e.status === 'completed').length || 0,
+        }}
+      />
     </div>
   );
 }

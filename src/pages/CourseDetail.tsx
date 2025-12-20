@@ -25,6 +25,7 @@ import { WishlistButton } from '@/components/course/WishlistButton';
 import { RelatedCourses } from '@/components/course/RelatedCourses';
 import { ActivityFeed } from '@/components/course/ActivityFeed';
 import { ProgressLeaderboard } from '@/components/student/ProgressLeaderboard';
+import { AIInsights } from '@/components/ai/AIInsights';
 import { LessonMaterialsDisplay } from '@/components/lesson/LessonMaterialsDisplay';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import confetti from 'canvas-confetti';
@@ -944,8 +945,20 @@ export default function CourseDetail() {
         </div>
       </section>
 
-      {/* Related Courses, Activity Feed & Leaderboard Section */}
+      {/* AI Insights Section */}
       <section className="py-12 bg-muted/30">
+        <div className="container">
+          <AIInsights
+            type="course"
+            title={course.title}
+            description={course.description || ''}
+            extraContext={`Price: ৳${course.price}, Duration: ${formattedDuration}, Students: ${studentCount}, Rating: ${courseRating}, Lessons: ${actualLessons.length}, Prerequisites: ${course.prerequisites?.join(', ') || 'None'}, Learning Objectives: ${course.learning_objectives?.join(', ') || 'Not specified'}`}
+          />
+        </div>
+      </section>
+
+      {/* Related Courses, Activity Feed & Leaderboard Section */}
+      <section className="py-12 bg-background">
         <div className="container">
           <div className="grid lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-8">
