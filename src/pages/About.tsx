@@ -225,8 +225,7 @@ export default function About() {
                 {/* Bio Content */}
                 <div>
                   <div className="w-10 h-1 bg-amber-500 mb-6" />
-                  <h2 className="text-3xl font-bold font-serif mb-2">Raihan Uddin</h2>
-                  <p className="text-amber-500 font-medium mb-6">Nickname: Raaz</p>
+                  <h2 className="text-3xl font-bold font-serif mb-6">Raihan Raaz</h2>
                   
                   {isLoading ? (
                     <div className="space-y-4">
@@ -235,9 +234,9 @@ export default function About() {
                       <Skeleton className="h-4 w-3/4" />
                     </div>
                   ) : (
-                    <div className="space-y-4 text-muted-foreground text-lg leading-relaxed">
+                    <div className="space-y-4 text-muted-foreground text-lg leading-relaxed text-justify">
                       <p>
-                        I am <strong className="text-foreground">Raihan Uddin Raaz</strong>, a researcher in Electrical and Electronic Engineering 
+                        I am <strong className="text-foreground">Raihan Raaz</strong>, a researcher in Electrical and Electronic Engineering
                         with a strong focus on <strong className="text-amber-500">power systems</strong>, <strong className="text-amber-500">artificial intelligence</strong>, 
                         and <strong className="text-amber-500">machine learning</strong>. I am currently working as a Research Assistant at 
                         <strong className="text-foreground"> BRAC University</strong> where my research concentrates on power system analysis, 
