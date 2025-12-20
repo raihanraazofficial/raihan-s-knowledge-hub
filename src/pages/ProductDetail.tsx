@@ -5,15 +5,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useCart } from '@/hooks/useCart';
 import { useToast } from '@/hooks/use-toast';
 import {
   ArrowLeft, Loader2, Star, ShoppingCart, Download, Package,
-  Truck, Shield, CheckCircle, Tag, Box, Scale
+  Truck, Shield, CheckCircle, Tag, Box, Scale, Heart, Share2, FileText, Info
 } from 'lucide-react';
 import { AnimatedSection } from '@/hooks/useScrollAnimation';
+import { ProductShare } from '@/components/product/ProductShare';
+import { ProductReviews } from '@/components/product/ProductReviews';
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -170,6 +173,12 @@ export default function ProductDetail() {
                     <Download className="h-4 w-4" />
                     <span>{product.sales_count || 0} বিক্রি</span>
                   </div>
+                  <div className="flex items-center gap-2 ml-auto">
+                    <ProductShare productTitle={product.title} productSlug={product.slug} />
+                    <Button variant="outline" size="icon">
+                      <Heart className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Price */}
@@ -283,6 +292,114 @@ export default function ProductDetail() {
               </div>
             </AnimatedSection>
           </div>
+        </div>
+      </section>
+
+      {/* Product Details Tabs */}
+      <section className="py-12">
+        <div className="container">
+          <Tabs defaultValue="description" className="w-full">
+            <TabsList className="grid w-full md:w-auto md:inline-grid grid-cols-3 gap-2">
+              <TabsTrigger value="description" className="gap-2">
+                <FileText className="h-4 w-4" /> বিবরণ
+              </TabsTrigger>
+              <TabsTrigger value="details" className="gap-2">
+                <Info className="h-4 w-4" /> বিস্তারিত
+              </TabsTrigger>
+              <TabsTrigger value="reviews" className="gap-2">
+                <Star className="h-4 w-4" /> রিভিউ
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="description" className="mt-6">
+              <Card>
+                <CardContent className="p-6 prose prose-slate dark:prose-invert max-w-none">
+                  <p className="text-lg leading-relaxed">{product.description || 'এই প্রোডাক্টের বিস্তারিত বিবরণ শীঘ্রই যুক্ত করা হবে।'}</p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            <TabsContent value="details" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="grid md:grid-cols-2 gap-6">
+                    <div className="space-y-4">
+                      <h3 className="font-semibold text-lg mb-4">প্রোডাক্ট তথ্য</h3>
+                      <div className="space-y-3">
+                        {product.sku && (
+                          <div className="flex justify-between py-2 border-b">
+                            <span className="text-muted-foreground">SKU</span>
+                            <span className="font-medium">{product.sku}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between py-2 border-b">
+                          <span className="text-muted-foreground">ক্যাটাগরি</span>
+                          <span className="font-medium">{product.category || 'সাধারণ'}</span>
+                        </div>
+                        <div className="flex justify-between py-2 border-b">
+                          <span className="text-muted-foreground">ধরন</span>
+                          <span className="font-medium">{product.is_physical ? 'ফিজিক্যাল' : 'ডিজিটাল'}</span>
+                        </div>
+                        {product.weight_kg && (
+                          <div className="flex justify-between py-2 border-b">
+                            <span className="text-muted-foreground">ওজন</span>
+                            <span className="font-medium">{product.weight_kg} কেজি</span>
+                          </div>
+                        )}
+                        {product.dimensions && (
+                          <div className="flex justify-between py-2 border-b">
+                            <span className="text-muted-foreground">মাপ</span>
+                            <span className="font-medium">{product.dimensions}</span>
+                          </div>
+                        )}
+                        {product.is_physical && (
+                          <div className="flex justify-between py-2 border-b">
+                            <span className="text-muted-foreground">স্টক</span>
+                            <span className={`font-medium ${(product.stock_quantity || 0) > 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                              {(product.stock_quantity || 0) > 0 ? `${product.stock_quantity} টি আছে` : 'স্টক শেষ'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      <h3 className="font-semibold text-lg mb-4">ডেলিভারি ও পেমেন্ট</h3>
+                      <div className="space-y-3">
+                        <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
+                          <Truck className="h-5 w-5 text-blue-500 mt-0.5" />
+                          <div>
+                            <p className="font-medium">ডেলিভারি</p>
+                            <p className="text-sm text-muted-foreground">
+                              {product.is_physical ? 'ঢাকার ভেতরে ২-৩ দিন, বাইরে ৩-৫ দিন' : 'তাৎক্ষণিক ডাউনলোড'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
+                          <Shield className="h-5 w-5 text-emerald-500 mt-0.5" />
+                          <div>
+                            <p className="font-medium">পেমেন্ট</p>
+                            <p className="text-sm text-muted-foreground">বিকাশ, নগদ, রকেট, ব্যাংক ট্রান্সফার</p>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
+                          <CheckCircle className="h-5 w-5 text-amber-500 mt-0.5" />
+                          <div>
+                            <p className="font-medium">গ্যারান্টি</p>
+                            <p className="text-sm text-muted-foreground">১০০% অরিজিনাল প্রোডাক্ট</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            <TabsContent value="reviews" className="mt-6">
+              <ProductReviews productId={product.id} />
+            </TabsContent>
+          </Tabs>
         </div>
       </section>
 

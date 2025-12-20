@@ -201,20 +201,27 @@ export function MarkdownRenderer({ content, className, showToc = true }: Markdow
 
     // Callouts: :::info, :::warning, :::tip, :::danger
     // Supports both single-line (:::info content :::) and multi-line formats
+    // Use a special marker format that ReactMarkdown preserves: [CALLOUT:type:content]
     ['info', 'warning', 'tip', 'danger'].forEach(type => {
-      // Multi-line format: :::type\ncontent\n:::
-      const multiLineRegex = new RegExp(`:::${type}[\\r\\n]+([\\s\\S]*?)[\\r\\n]*:::`, 'g');
-      processed = processed.replace(multiLineRegex, (_, content) => `<!--CALLOUT:${type}:${content.trim()}-->`);
+      // Multi-line format: :::type\ncontent\n::: (more flexible matching)
+      const multiLineRegex = new RegExp(`:::${type}\\s*\\n([\\s\\S]*?)\\n:::`, 'gm');
+      processed = processed.replace(multiLineRegex, (_, calloutText) => {
+        const encodedContent = encodeURIComponent(calloutText.trim());
+        return `\n\n[CALLOUT_${type.toUpperCase()}]${encodedContent}[/CALLOUT_${type.toUpperCase()}]\n\n`;
+      });
       
-      // Single-line format: :::type content :::
-      const singleLineRegex = new RegExp(`:::${type}\\s+([^:]+?)\\s*:::`, 'g');
-      processed = processed.replace(singleLineRegex, (_, content) => `<!--CALLOUT:${type}:${content.trim()}-->`);
+      // Single-line format: :::type content ::: (inline)
+      const singleLineRegex = new RegExp(`:::${type}\\s+([^\\n]+?)\\s*:::`, 'g');
+      processed = processed.replace(singleLineRegex, (_, calloutText) => {
+        const encodedContent = encodeURIComponent(calloutText.trim());
+        return `\n\n[CALLOUT_${type.toUpperCase()}]${encodedContent}[/CALLOUT_${type.toUpperCase()}]\n\n`;
+      });
     });
 
     // Spoiler: :::spoiler[title]...:::
     processed = processed.replace(
       /:::spoiler\[([^\]]+)\]\n([\s\S]*?)\n:::/g,
-      (_, title, content) => `<!--SPOILER:${title}:${content.trim()}-->`
+      (_, title, content) => `\n\n[SPOILER]${encodeURIComponent(title)}:${encodeURIComponent(content.trim())}[/SPOILER]\n\n`
     );
 
     return processed;
@@ -227,24 +234,65 @@ export function MarkdownRenderer({ content, className, showToc = true }: Markdow
     }
   };
 
-  // Render custom elements from comments
+  // Render custom elements from special markers
   const renderCustomElement = (text: string): React.ReactNode | null => {
-    // Figure
-    const figureMatch = text.match(/<!--FIGURE:(.+?):(.+?):(.+?):(.+?)-->/);
-    if (figureMatch) {
-      const [, url, figure, caption, alt] = figureMatch;
+    // Callouts with new marker format
+    const calloutTypes = ['INFO', 'WARNING', 'TIP', 'DANGER'];
+    for (const type of calloutTypes) {
+      const calloutRegex = new RegExp(`\\[CALLOUT_${type}\\](.+?)\\[/CALLOUT_${type}\\]`);
+      const calloutMatch = text.match(calloutRegex);
+      if (calloutMatch) {
+        const calloutContent = decodeURIComponent(calloutMatch[1]);
+        const configType = type.toLowerCase() as keyof typeof CALLOUT_CONFIG;
+        const config = CALLOUT_CONFIG[configType];
+        const Icon = config.icon;
+        return (
+          <div className={cn(
+            'my-6 p-4 rounded-xl border-l-4 shadow-sm',
+            config.bgClass, 
+            config.borderClass
+          )}>
+            <div className="flex items-start gap-3">
+              <div className={cn('p-1.5 rounded-full', config.bgClass)}>
+                <Icon className={cn('h-5 w-5 flex-shrink-0', config.iconClass)} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={cn('font-bold text-sm uppercase tracking-wide mb-1', config.iconClass)}>
+                  {config.label}
+                </p>
+                <p className={cn('text-sm leading-relaxed', config.textClass)}>
+                  {calloutContent}
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      }
+    }
+
+    // Spoiler with new marker format
+    const spoilerMatch = text.match(/\[SPOILER\](.+?):(.+?)\[\/SPOILER\]/);
+    if (spoilerMatch) {
+      const title = decodeURIComponent(spoilerMatch[1]);
+      const content = decodeURIComponent(spoilerMatch[2]);
+      const spoilerId = `spoiler-${title.replace(/\s+/g, '-')}`;
+      const isOpen = openSpoilers.has(spoilerId);
       return (
-        <figure className="my-6 text-center">
-          <img 
-            src={url} 
-            alt={alt} 
-            className="max-w-full mx-auto rounded-lg shadow-lg cursor-zoom-in hover:scale-[1.02] transition-transform" 
-            loading="lazy"
-          />
-          <figcaption className="mt-3 text-sm text-muted-foreground">
-            <span className="font-semibold">{figure}:</span> {caption}
-          </figcaption>
-        </figure>
+        <Collapsible open={isOpen} onOpenChange={() => toggleSpoiler(spoilerId)} className="my-4">
+          <Card>
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" className="w-full justify-between p-4 h-auto">
+                <span className="font-medium">{title}</span>
+                {isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <CardContent className="pt-0 pb-4">
+                <p className="text-sm">{content}</p>
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
       );
     }
 
@@ -397,10 +445,10 @@ export function MarkdownRenderer({ content, className, showToc = true }: Markdow
       );
     }
 
-    // Spoiler
-    const spoilerMatch = text.match(/<!--SPOILER:(.+?):(.+?)-->/s);
-    if (spoilerMatch) {
-      const [, title, content] = spoilerMatch;
+    // Old spoiler format (legacy - keeping for backwards compatibility but renamed)
+    const legacySpoilerMatch = text.match(/<!--SPOILER:(.+?):(.+?)-->/s);
+    if (legacySpoilerMatch) {
+      const [, title, content] = legacySpoilerMatch;
       const spoilerId = `spoiler-${title.replace(/\s+/g, '-')}`;
       const isOpen = openSpoilers.has(spoilerId);
       return (
