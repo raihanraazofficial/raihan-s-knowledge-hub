@@ -411,7 +411,11 @@ export default function Checkout() {
                   <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
                     <h4 className="text-white font-medium mb-2">Payment Instructions:</h4>
                     <ol className="list-decimal list-inside text-slate-400 space-y-1 text-sm">
-                      <li>Send ৳{finalPrice} to our {paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1)} number: <span className="text-amber-400 font-mono">01XXXXXXXXX</span></li>
+                      <li>Send ৳{finalPrice} to our {paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1)} number: 
+                        <span className="text-amber-400 font-mono ml-1">
+                          {paymentMethod === 'rocket' ? '019707369709 (Personal)' : '01970736970 (Personal)'}
+                        </span>
+                      </li>
                       <li>Use "Send Money" option</li>
                       <li>Copy the Transaction ID from your payment confirmation</li>
                       <li>Enter the Transaction ID below</li>

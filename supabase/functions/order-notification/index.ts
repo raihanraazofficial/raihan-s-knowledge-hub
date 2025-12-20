@@ -37,18 +37,22 @@ serve(async (req) => {
     const body: OrderNotificationRequest = await req.json();
     console.log("Processing order notification:", body.orderNumber);
 
-    // Generate WhatsApp message
+    // Generate WhatsApp message with complete order details
     const whatsappMessage = encodeURIComponent(
-      `🛒 *New Order Received!*\n\n` +
-      `📋 Order: ${body.orderNumber}\n` +
-      `👤 Customer: ${body.customerName}\n` +
-      `📧 Email: ${body.customerEmail}\n` +
-      `📱 Phone: ${body.customerPhone}\n\n` +
-      `📦 Product: ${body.productTitle}\n` +
-      `💰 Amount: ৳${body.amount}\n` +
-      `💳 Method: ${body.paymentMethod.toUpperCase()}\n` +
-      `🆔 TrxID: ${body.transactionId}\n\n` +
-      `Please verify and confirm the order.`
+      `🛒 *New Order - Payment Verification Request*\n\n` +
+      `📋 *Order Number:* ${body.orderNumber}\n` +
+      `👤 *Customer Name:* ${body.customerName}\n` +
+      `📧 *Email:* ${body.customerEmail}\n` +
+      `📱 *Phone:* ${body.customerPhone}\n\n` +
+      `📦 *Product:* ${body.productTitle}\n` +
+      `📂 *Type:* ${body.productType}\n` +
+      `💰 *Amount:* ৳${body.amount}\n` +
+      `💳 *Payment Method:* ${body.paymentMethod.toUpperCase()}\n` +
+      `🆔 *Transaction ID:* ${body.transactionId}\n\n` +
+      `*Payment Numbers:*\n` +
+      `bKash/Nagad: 01970736970 (Personal)\n` +
+      `Rocket: 019707369709 (Personal)\n\n` +
+      `Please verify this payment and confirm the order.`
     );
 
     const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${whatsappMessage}`;

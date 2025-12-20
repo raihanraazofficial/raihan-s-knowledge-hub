@@ -112,13 +112,24 @@ export default function Courses() {
                         <div className="flex items-center gap-2">
                           <WishlistButton courseId={course.id} />
                           <CourseShare courseTitle={course.title} courseSlug={course.slug} />
+                          <Button 
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="border-amber-500/50 text-amber-400 hover:bg-amber-500/10"
+                          >
+                            <Link to={`/checkout/course/${course.id}`}>
+                              Enroll
+                            </Link>
+                          </Button>
                           {isInCart(course.id) ? (
                             <Button 
-                              onClick={() => navigate('/cart')}
+                              onClick={() => navigate('/cart-checkout')}
+                              size="sm"
                               className="bg-green-600 hover:bg-green-700 text-white"
                             >
                               <Eye className="h-4 w-4 mr-1" />
-                              View Cart
+                              Cart
                             </Button>
                           ) : (
                             <Button 

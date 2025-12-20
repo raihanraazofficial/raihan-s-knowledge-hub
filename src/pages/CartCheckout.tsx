@@ -288,9 +288,9 @@ export default function CartCheckout() {
   };
 
   const PAYMENT_NUMBERS = {
-    bkash: '01970736970',
-    nagad: '01970736970',
-    rocket: '01970736970',
+    bkash: '01970736970 (Personal)',
+    nagad: '01970736970 (Personal)',
+    rocket: '019707369709 (Personal)',
   };
 
   const generateOrderNumber = () => {

@@ -48,6 +48,7 @@ const managementItems = [
   { title: 'Certificates', url: '/admin/certificates', icon: Award },
   { title: 'Badges', url: '/admin/badges', icon: Trophy },
   { title: 'Coupons', url: '/admin/coupons', icon: Ticket },
+  { title: 'Coupon Analytics', url: '/admin/coupon-analytics', icon: BarChart3 },
 ];
 
 const contentItems = [

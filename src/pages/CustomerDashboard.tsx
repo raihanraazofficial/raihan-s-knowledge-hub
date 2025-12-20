@@ -178,6 +178,10 @@ export default function CustomerDashboard() {
                 <Receipt className="h-4 w-4" />
                 Order History
               </TabsTrigger>
+              <TabsTrigger value="coupons" className="gap-2">
+                <FileText className="h-4 w-4" />
+                My Coupons
+              </TabsTrigger>
               <TabsTrigger value="profile" className="gap-2">
                 <User className="h-4 w-4" />
                 Profile
@@ -285,6 +289,21 @@ export default function CustomerDashboard() {
                   </CardContent>
                 </Card>
               )}
+            </TabsContent>
+
+            <TabsContent value="coupons">
+              <Card>
+                <CardContent className="py-12 text-center">
+                  <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Manage Your Coupons</h3>
+                  <p className="text-muted-foreground mb-4">
+                    View saved coupons, discover new deals, and share with friends
+                  </p>
+                  <Button asChild>
+                    <Link to="/my-coupons">Go to My Coupons</Link>
+                  </Button>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="profile">
