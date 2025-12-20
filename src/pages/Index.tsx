@@ -441,7 +441,7 @@ export default function Index() {
             <div className="text-left">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-8 animate-fade-in" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>
                 <Sparkles className="h-4 w-4" />
-                <span className="text-sm font-medium">Researcher • Educator • Innovator</span>
+                <span className="text-sm font-medium">Research Assistant, BRAC University</span>
               </div>
               
               <h1 className="text-5xl md:text-7xl font-bold mb-6 font-serif">
@@ -451,11 +451,11 @@ export default function Index() {
               </h1>
               
               <p className="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed max-w-xl animate-fade-in" style={{ animationDelay: '2.5s', animationFillMode: 'both' }}>
-                A passionate researcher and educator specializing in{' '}
-                <span className="text-amber-400 font-medium">Electrical & Electronic Engineering</span>,{' '}
+                Research Assistant at <span className="text-amber-400 font-medium">BRAC University</span>, 
+                specializing in <span className="text-amber-400 font-medium">Power Systems</span>,{' '}
                 <span className="text-amber-400 font-medium">AI/Machine Learning</span>, and{' '}
-                <span className="text-amber-400 font-medium">Power Systems</span>.{' '}
-                Dedicated to advancing knowledge and empowering the next generation of engineers.
+                <span className="text-amber-400 font-medium">DIgSILENT PowerFactory</span>.{' '}
+                M.Sc. & B.Sc. in EEE from AIUB with Dean's List Honors.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 animate-fade-in" style={{ animationDelay: '2.8s', animationFillMode: 'both' }}>
@@ -486,7 +486,7 @@ export default function Index() {
                   />
                 </div>
                 <div className="absolute -bottom-2 right-4 px-6 py-2 rounded-full bg-amber-500 text-slate-900 font-semibold text-sm shadow-lg transition-transform hover:scale-110">
-                  PhD Candidate
+                  M.Sc. in EEE
                 </div>
               </div>
             </div>

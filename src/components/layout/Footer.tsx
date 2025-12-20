@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin, Linkedin, Github, Twitter, Youtube, GraduationCap, Send } from 'lucide-react';
+import { Mail, Phone, MapPin, Linkedin, Github, Facebook, GraduationCap, Send, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 
@@ -18,24 +18,44 @@ export function Footer() {
               </div>
               <div className="flex flex-col">
                 <span className="text-xl font-bold text-white font-serif">Raihan Raaz</span>
-                <span className="text-sm text-slate-400">Researcher & Educator</span>
+                <span className="text-sm text-slate-400">Research Assistant, BRAC University</span>
               </div>
             </div>
             <p className="text-sm text-slate-400 leading-relaxed">
               Advancing knowledge in EEE, AI/ML, and Power Systems through research, education, and innovative solutions.
             </p>
             <div className="flex gap-3">
-              <a href="#" className="w-10 h-10 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 hover:text-amber-400 hover:border-amber-400 transition-colors">
+              <a 
+                href="https://www.linkedin.com/in/raihanraazofficial/" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 hover:text-amber-400 hover:border-amber-400 transition-colors"
+              >
                 <Linkedin className="h-4 w-4" />
               </a>
-              <a href="#" className="w-10 h-10 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 hover:text-amber-400 hover:border-amber-400 transition-colors">
+              <a 
+                href="https://github.com/raihanraazofficial" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 hover:text-amber-400 hover:border-amber-400 transition-colors"
+              >
                 <Github className="h-4 w-4" />
               </a>
-              <a href="#" className="w-10 h-10 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 hover:text-amber-400 hover:border-amber-400 transition-colors">
-                <Twitter className="h-4 w-4" />
+              <a 
+                href="https://www.facebook.com/raihanraaz.official" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 hover:text-amber-400 hover:border-amber-400 transition-colors"
+              >
+                <Facebook className="h-4 w-4" />
               </a>
-              <a href="#" className="w-10 h-10 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 hover:text-amber-400 hover:border-amber-400 transition-colors">
-                <Youtube className="h-4 w-4" />
+              <a 
+                href="https://scholar.google.com/citations?user=SG5fTiYAAAAJ&hl=en" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-10 h-10 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 hover:text-amber-400 hover:border-amber-400 transition-colors"
+              >
+                <GraduationCap className="h-4 w-4" />
               </a>
             </div>
           </div>
@@ -57,6 +77,15 @@ export function Footer() {
             <nav className="flex flex-col gap-3">
               <Link to="/blog" className="text-slate-400 hover:text-amber-400 transition-colors">Blog</Link>
               <Link to="/cv" className="text-slate-400 hover:text-amber-400 transition-colors">CV Download</Link>
+              <Link to="/courses" className="text-slate-400 hover:text-amber-400 transition-colors">Courses</Link>
+              <a 
+                href="https://scholar.google.com/citations?user=SG5fTiYAAAAJ&hl=en" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-slate-400 hover:text-amber-400 transition-colors"
+              >
+                Google Scholar
+              </a>
             </nav>
           </div>
 
@@ -79,20 +108,30 @@ export function Footer() {
                 Subscribe
               </Button>
             </div>
+            {/* WhatsApp Button */}
+            <a 
+              href="https://wa.me/8801970736970" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-lg bg-green-500/20 border border-green-500/30 text-green-400 hover:bg-green-500/30 hover:border-green-500/50 transition-colors"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span className="font-medium">WhatsApp</span>
+            </a>
           </div>
         </div>
 
         {/* Contact Bar */}
         <div className="mt-12 pt-8 border-t border-slate-700/50">
           <div className="flex flex-wrap justify-center lg:justify-between items-center gap-6 text-slate-400 text-sm">
-            <div className="flex items-center gap-2">
+            <a href="mailto:raihanraaz.official@gmail.com" className="flex items-center gap-2 hover:text-amber-400 transition-colors">
               <Mail className="h-4 w-4" />
-              <span>contact@raihanraaz.com</span>
-            </div>
-            <div className="flex items-center gap-2">
+              <span>raihanraaz.official@gmail.com</span>
+            </a>
+            <a href="https://wa.me/8801970736970" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-green-400 transition-colors">
               <Phone className="h-4 w-4" />
-              <span>+880 1234-567890</span>
-            </div>
+              <span>+880 1970-736970</span>
+            </a>
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4" />
               <span>Dhaka, Bangladesh</span>
