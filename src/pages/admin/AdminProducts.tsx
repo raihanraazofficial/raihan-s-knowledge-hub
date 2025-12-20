@@ -563,10 +563,10 @@ export default function AdminProducts() {
                 Breakeven Point Analysis
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                <strong>Formula:</strong> Breakeven Units = Fixed Costs ÷ (Sale Price - Cost Price)
+                <strong>Formula:</strong> Breakeven Units = Total Investment ÷ Profit Per Unit
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                When Fixed Costs = 0, every unit sold generates profit immediately
+                Total Investment = Stock Quantity × Cost Per Unit | Profit Per Unit = Sale Price - Cost Price
               </p>
             </CardHeader>
             <CardContent>
@@ -574,11 +574,12 @@ export default function AdminProducts() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Product</TableHead>
+                    <TableHead>Stock</TableHead>
                     <TableHead>Cost/Unit</TableHead>
+                    <TableHead>Total Investment</TableHead>
                     <TableHead>Sale Price</TableHead>
                     <TableHead>Profit/Unit</TableHead>
                     <TableHead>Margin %</TableHead>
-                    <TableHead>Fixed Costs</TableHead>
                     <TableHead>Breakeven Units</TableHead>
                     <TableHead>Units Sold</TableHead>
                     <TableHead>Status</TableHead>
@@ -590,39 +591,42 @@ export default function AdminProducts() {
                     ?.sort((a, b) => ((b.sales_count || 0) * (b.price - (b.cost_price || 0))) - ((a.sales_count || 0) * (a.price - (a.cost_price || 0))))
                     .map(product => {
                       const costPrice = product.cost_price || 0;
-                      const fixedCosts = (product as any).fixed_costs || 0;
+                      const stockQuantity = product.stock_quantity || 0;
+                      const totalInvestment = stockQuantity * costPrice;
                       const profitPerUnit = product.price - costPrice;
                       const marginPercent = product.price > 0 ? ((profitPerUnit / product.price) * 100).toFixed(1) : 0;
                       const unitsSold = product.sales_count || 0;
                       
-                      // Auto-calculate Breakeven: Fixed Costs / (Price - Cost)
-                      let breakevenUnits: number | string = 0;
+                      // Auto-calculate Breakeven: Total Investment / Profit Per Unit
+                      let breakevenUnits: number = 0;
                       let breakevenDisplay = '-';
                       
                       if (profitPerUnit <= 0) {
                         breakevenUnits = Infinity;
                         breakevenDisplay = '∞ (no margin)';
-                      } else if (fixedCosts === 0) {
+                      } else if (totalInvestment === 0) {
                         breakevenUnits = 0;
-                        breakevenDisplay = '0 (instant profit)';
+                        breakevenDisplay = '0 (no investment)';
                       } else {
-                        breakevenUnits = Math.ceil(fixedCosts / profitPerUnit);
+                        breakevenUnits = Math.ceil(totalInvestment / profitPerUnit);
                         breakevenDisplay = breakevenUnits.toString();
                       }
                       
                       const totalRevenue = unitsSold * product.price;
-                      const totalVariableCost = unitsSold * costPrice;
-                      const netProfit = totalRevenue - totalVariableCost - fixedCosts;
+                      const totalCostOfSold = unitsSold * costPrice;
+                      const netProfit = totalRevenue - totalInvestment;
                       
                       // Status: Loss, At Breakeven, Profitable
-                      const isProfitable = profitPerUnit > 0 && (fixedCosts === 0 || unitsSold >= (breakevenUnits as number));
+                      const isProfitable = profitPerUnit > 0 && unitsSold >= breakevenUnits;
                       const isAtLoss = netProfit < 0;
-                      const unitsToBreakeven = typeof breakevenUnits === 'number' ? breakevenUnits - unitsSold : Infinity;
+                      const unitsToBreakeven = breakevenUnits - unitsSold;
                       
                       return (
                         <TableRow key={product.id} className={isAtLoss ? 'bg-destructive/5' : isProfitable && unitsSold > 0 ? 'bg-emerald-500/5' : ''}>
                           <TableCell className="font-medium">{product.title}</TableCell>
+                          <TableCell>{stockQuantity}</TableCell>
                           <TableCell>৳{costPrice.toLocaleString()}</TableCell>
+                          <TableCell className="font-bold">৳{totalInvestment.toLocaleString()}</TableCell>
                           <TableCell>৳{product.price.toLocaleString()}</TableCell>
                           <TableCell className={profitPerUnit > 0 ? 'text-emerald-600' : 'text-destructive'}>
                             ৳{profitPerUnit.toLocaleString()}
@@ -632,26 +636,23 @@ export default function AdminProducts() {
                               {marginPercent}%
                             </Badge>
                           </TableCell>
-                          <TableCell>৳{fixedCosts.toLocaleString()}</TableCell>
-                          <TableCell className="font-mono text-xs">
+                          <TableCell className="font-mono text-sm font-bold">
                             {breakevenDisplay}
                           </TableCell>
                           <TableCell className="font-bold">{unitsSold}</TableCell>
                           <TableCell>
                             {profitPerUnit <= 0 ? (
                               <Badge variant="destructive">No Margin</Badge>
-                            ) : fixedCosts === 0 ? (
-                              unitsSold > 0 ? (
-                                <Badge className="bg-emerald-500">Profitable</Badge>
-                              ) : (
-                                <Badge variant="outline" className="text-slate-500">No sales yet</Badge>
-                              )
+                            ) : totalInvestment === 0 ? (
+                              <Badge variant="outline" className="text-muted-foreground">No stock</Badge>
                             ) : isProfitable ? (
                               <Badge className="bg-emerald-500">Profitable</Badge>
-                            ) : (
+                            ) : unitsToBreakeven > 0 ? (
                               <Badge variant="outline" className="text-amber-600 border-amber-500">
-                                {unitsToBreakeven > 0 ? `${unitsToBreakeven} more to breakeven` : 'At breakeven'}
+                                {unitsToBreakeven} more to breakeven
                               </Badge>
+                            ) : (
+                              <Badge variant="outline" className="text-muted-foreground">No sales yet</Badge>
                             )}
                           </TableCell>
                           <TableCell className={netProfit >= 0 ? 'text-emerald-600 font-bold' : 'text-destructive font-bold'}>
@@ -666,38 +667,45 @@ export default function AdminProducts() {
           </Card>
 
           {/* Loss Products Alert */}
-          {products?.some(p => ((p.sales_count || 0) * (p.price - (p.cost_price || 0)) - ((p as any).fixed_costs || 0)) < 0) && (
+          {products?.some(p => {
+            const totalInvestment = (p.stock_quantity || 0) * (p.cost_price || 0);
+            const totalRevenue = (p.sales_count || 0) * p.price;
+            return totalRevenue < totalInvestment;
+          }) && (
             <Card className="border-destructive">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-destructive">
                   <AlertTriangle className="h-5 w-5" />
-                  Products Running at Loss
+                  Products Not Yet at Breakeven
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {products
                     ?.filter(p => {
-                      const profit = (p.sales_count || 0) * (p.price - (p.cost_price || 0)) - ((p as any).fixed_costs || 0);
-                      return profit < 0;
+                      const totalInvestment = (p.stock_quantity || 0) * (p.cost_price || 0);
+                      const totalRevenue = (p.sales_count || 0) * p.price;
+                      return totalRevenue < totalInvestment && totalInvestment > 0;
                     })
                     .map(p => {
-                      const loss = Math.abs((p.sales_count || 0) * (p.price - (p.cost_price || 0)) - ((p as any).fixed_costs || 0));
+                      const totalInvestment = (p.stock_quantity || 0) * (p.cost_price || 0);
+                      const totalRevenue = (p.sales_count || 0) * p.price;
+                      const remaining = totalInvestment - totalRevenue;
                       const profitPerUnit = p.price - (p.cost_price || 0);
                       const unitsNeeded = profitPerUnit > 0 
-                        ? Math.ceil((loss) / profitPerUnit)
+                        ? Math.ceil(remaining / profitPerUnit)
                         : 'N/A (no margin)';
                       return (
                         <div key={p.id} className="flex items-center justify-between p-3 bg-destructive/10 rounded-lg">
                           <div>
                             <p className="font-medium">{p.title}</p>
                             <p className="text-sm text-muted-foreground">
-                              Sold: {p.sales_count || 0} | Need {typeof unitsNeeded === 'number' ? `${unitsNeeded} more units` : unitsNeeded}
+                              Investment: ৳{totalInvestment.toLocaleString()} | Sold: {p.sales_count || 0} | Need {typeof unitsNeeded === 'number' ? `${unitsNeeded} more units` : unitsNeeded}
                             </p>
                           </div>
                           <div className="text-right">
-                            <p className="text-destructive font-bold">-৳{loss.toLocaleString()}</p>
-                            <p className="text-xs text-muted-foreground">Current Loss</p>
+                            <p className="text-destructive font-bold">৳{remaining.toLocaleString()} to recover</p>
+                            <p className="text-xs text-muted-foreground">Revenue: ৳{totalRevenue.toLocaleString()}</p>
                           </div>
                         </div>
                       );
