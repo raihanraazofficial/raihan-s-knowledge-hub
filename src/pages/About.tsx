@@ -101,7 +101,7 @@ export default function About() {
     },
     {
       title: 'Instructor',
-      organization: '8-Weeks Skill Development Program in Advanced Power System Analysis',
+      organization: '8-Weeks Skill Development Program in Advanced Power System Analysis using DIgSILENT PowerFactory',
       period: '2025 - Present',
       description: 'Teaching Advanced Power System Analysis using DIgSILENT PowerFactory. Empowering students with industry-standard simulation tools.',
       current: true,
