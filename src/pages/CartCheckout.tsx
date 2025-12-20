@@ -511,19 +511,17 @@ export default function CartCheckout() {
                   Your order <span className="text-amber-400 font-mono">{orderNumber}</span> has been submitted for verification.
                 </p>
                 
-                {whatsappUrl && (
-                  <div className="mb-6">
-                    <Button asChild className="bg-emerald-500 hover:bg-emerald-600 text-white">
-                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                        <MessageCircle className="h-5 w-5 mr-2" />
-                        Notify via WhatsApp
-                      </a>
-                    </Button>
-                    <p className="text-sm text-slate-400 mt-2">
-                      Click to send order details to our WhatsApp for faster verification
-                    </p>
-                  </div>
-                )}
+                <div className="mb-6">
+                  <Button asChild className="bg-emerald-500 hover:bg-emerald-600 text-white">
+                    <a href={`https://wa.me/8801970736970?text=${encodeURIComponent(`🛒 *Order Verification Request*\n\n📋 *Order Number:* ${orderNumber}\n👤 *Name:* ${customerName}\n📧 *Email:* ${customerEmail}\n📱 *Phone:* ${customerPhone}\n\nPlease verify this payment.`)}`} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="h-5 w-5 mr-2" />
+                      Notify via WhatsApp
+                    </a>
+                  </Button>
+                  <p className="text-sm text-slate-400 mt-2">
+                    Click to send order details to our WhatsApp for faster verification
+                  </p>
+                </div>
 
                 <div className="bg-slate-900/50 p-6 rounded-lg mb-6 text-left">
                   <h3 className="text-lg font-semibold text-white mb-3">What happens next?</h3>
@@ -534,7 +532,7 @@ export default function CartCheckout() {
                   </ol>
                 </div>
                 <div className="flex gap-4 justify-center">
-                  <Button asChild variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700">
+                  <Button asChild className="bg-slate-600 hover:bg-slate-500 text-white">
                     <Link to="/">Go Home</Link>
                   </Button>
                   <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
