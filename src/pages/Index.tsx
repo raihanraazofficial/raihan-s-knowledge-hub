@@ -9,6 +9,7 @@ import { AnimatedSection, useStaggeredAnimation } from '@/hooks/useScrollAnimati
 import { TypingText } from '@/hooks/useTypingAnimation';
 import { useEffect, useState, useCallback } from 'react';
 import graduationPhoto from '@/assets/graduation-photo.jpg';
+import { useCart } from '@/hooks/useCart';
 
 const rotatingTexts = [
   { text: 'Raihan Raaz', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },    // amber
@@ -162,6 +163,7 @@ function NewsletterSection() {
 
 export default function Index() {
   const queryClient = useQueryClient();
+  const { addItem, isInCart } = useCart();
 
   // Fetch latest 5 publications with realtime
   const { data: publications = [] } = useQuery({
@@ -903,8 +905,20 @@ export default function Index() {
                           <span className="text-muted-foreground line-through ml-2">৳{Number(course.original_price).toLocaleString()}</span>
                         )}
                       </div>
-                      <Button className="bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-full transition-transform hover:scale-105">
-                        Enroll
+                      <Button 
+                        className="bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-full transition-transform hover:scale-105"
+                        onClick={() => addItem({
+                          id: course.id,
+                          type: 'course',
+                          title: course.title,
+                          price: Number(course.price),
+                          originalPrice: course.original_price ? Number(course.original_price) : undefined,
+                          image: course.featured_image,
+                          slug: course.slug,
+                        })}
+                        disabled={isInCart(course.id)}
+                      >
+                        {isInCart(course.id) ? 'In Cart' : 'Enroll'}
                       </Button>
                     </div>
                   </div>
@@ -939,7 +953,7 @@ export default function Index() {
                 </p>
               </div>
               <Button asChild variant="outline" className="rounded-full transition-transform hover:scale-105">
-                <Link to="/shop">
+                <Link to="/products">
                   Visit Shop
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
@@ -983,9 +997,21 @@ export default function Index() {
                           <span className="text-muted-foreground line-through ml-2">৳{Number(resource.original_price).toLocaleString()}</span>
                         )}
                       </div>
-                      <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full transition-transform hover:scale-105">
+                      <Button 
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full transition-transform hover:scale-105"
+                        onClick={() => addItem({
+                          id: resource.id,
+                          type: 'product',
+                          title: resource.title,
+                          price: Number(resource.price),
+                          originalPrice: resource.original_price ? Number(resource.original_price) : undefined,
+                          image: resource.featured_image,
+                          slug: resource.slug,
+                        })}
+                        disabled={isInCart(resource.id)}
+                      >
                         <ShoppingCart className="h-4 w-4 mr-2" />
-                        Add
+                        {isInCart(resource.id) ? 'In Cart' : 'Add'}
                       </Button>
                     </div>
                   </div>

@@ -2,9 +2,49 @@ import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Linkedin, Github, Facebook, GraduationCap, Send, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 export function Footer() {
   const [email, setEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleSubscribe = async () => {
+    if (!email.trim()) {
+      toast({ title: 'Please enter your email', variant: 'destructive' });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await fetch(
+        `https://fwtmnqbugpqgbpetmgyg.supabase.co/functions/v1/subscribe-newsletter`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.alreadySubscribed) {
+          toast({ title: 'Already subscribed!', description: 'You are already on our mailing list.' });
+        } else {
+          throw new Error(data.error || 'Failed to subscribe');
+        }
+        return;
+      }
+
+      toast({ title: 'Subscribed!', description: 'Thank you for subscribing to our newsletter.' });
+      setEmail('');
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message || 'Failed to subscribe', variant: 'destructive' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <footer style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)' }}>
@@ -103,9 +143,13 @@ export function Footer() {
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
               />
-              <Button className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-medium">
+              <Button 
+                className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-medium"
+                onClick={handleSubscribe}
+                disabled={isLoading}
+              >
                 <Send className="h-4 w-4 mr-2" />
-                Subscribe
+                {isLoading ? 'Subscribing...' : 'Subscribe'}
               </Button>
             </div>
             {/* WhatsApp Button */}

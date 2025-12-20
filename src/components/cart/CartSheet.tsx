@@ -4,10 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { ShoppingCart, Trash2, X } from 'lucide-react';
+import { ShoppingCart, Trash2, X, Plus, Minus } from 'lucide-react';
 
 export function CartSheet() {
-  const { items, removeItem, totalPrice, itemCount, clearCart } = useCart();
+  const { items, removeItem, updateQuantity, totalPrice, itemCount, clearCart } = useCart();
 
   return (
     <Sheet>
@@ -34,17 +34,17 @@ export function CartSheet() {
             <ShoppingCart className="h-12 w-12 mb-4 opacity-50" />
             <p>Your cart is empty</p>
             <div className="flex gap-2 mt-2">
-              <Link to="/courses">
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">Browse Courses</Button>
-              </Link>
-              <Link to="/products">
-                <Button variant="outline">Browse Products</Button>
-              </Link>
+              <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
+                <Link to="/courses">Browse Courses</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/products">Browse Products</Link>
+              </Button>
             </div>
           </div>
         ) : (
           <>
-            <ScrollArea className="flex-1 mt-4 -mx-6 px-6" style={{ height: 'calc(100vh - 250px)' }}>
+            <ScrollArea className="flex-1 mt-4 -mx-6 px-6" style={{ height: 'calc(100vh - 320px)' }}>
               <div className="space-y-4">
                 {items.map(item => (
                   <div key={item.id} className="flex gap-4 p-3 bg-muted/50 rounded-lg">
@@ -59,16 +59,38 @@ export function CartSheet() {
                         {item.type === 'course' ? 'Course' : 'Product'}
                       </Badge>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-amber-500 font-bold">৳{item.price}</span>
+                        <span className="text-amber-500 font-bold">৳{(item.price * item.quantity).toLocaleString()}</span>
                         {item.originalPrice && item.originalPrice > item.price && (
-                          <span className="text-xs text-muted-foreground line-through">৳{item.originalPrice}</span>
+                          <span className="text-xs text-muted-foreground line-through">৳{(item.originalPrice * item.quantity).toLocaleString()}</span>
                         )}
                       </div>
+                      {/* Quantity Controls - Only for products */}
+                      {item.type === 'product' && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span className="w-6 text-center text-sm font-medium">{item.quantity}</span>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
                     </div>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-destructive"
+                      className="h-8 w-8 text-destructive shrink-0"
                       onClick={() => removeItem(item.id)}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -78,15 +100,25 @@ export function CartSheet() {
               </div>
             </ScrollArea>
 
+            {/* More Courses/Products */}
+            <div className="flex gap-2 mt-4 pt-4 border-t">
+              <Button asChild variant="outline" size="sm" className="flex-1">
+                <Link to="/courses">More Courses</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="flex-1">
+                <Link to="/products">More Products</Link>
+              </Button>
+            </div>
+
             <div className="border-t pt-4 mt-4 space-y-4">
               <div className="flex justify-between items-center text-lg font-bold">
                 <span>Total</span>
-                <span className="text-amber-500">৳{totalPrice}</span>
+                <span className="text-amber-500">৳{totalPrice.toLocaleString()}</span>
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" className="flex-1" onClick={clearCart}>
                   <X className="h-4 w-4 mr-2" />
-                  Clear Cart
+                  Clear
                 </Button>
                 <Button asChild className="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-900">
                   <Link to="/cart-checkout">Checkout</Link>

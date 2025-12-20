@@ -9,12 +9,14 @@ interface CartItem {
   originalPrice?: number;
   image?: string;
   slug: string;
+  quantity: number;
 }
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (item: CartItem) => void;
+  addItem: (item: Omit<CartItem, 'quantity'>) => void;
   removeItem: (id: string) => void;
+  updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
   isInCart: (id: string) => boolean;
   totalPrice: number;
@@ -44,12 +46,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('shopping_cart', JSON.stringify(items));
   }, [items]);
 
-  const addItem = (item: CartItem) => {
+  const addItem = (item: Omit<CartItem, 'quantity'>) => {
     if (items.some(i => i.id === item.id)) {
       toast({ title: 'Already in cart', description: 'This item is already in your cart.' });
       return;
     }
-    setItems(prev => [...prev, item]);
+    setItems(prev => [...prev, { ...item, quantity: 1 }]);
     toast({ title: 'Added to cart', description: `${item.title} has been added to your cart.` });
   };
 
@@ -58,17 +60,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
     toast({ title: 'Removed from cart' });
   };
 
+  const updateQuantity = (id: string, quantity: number) => {
+    if (quantity < 1) {
+      removeItem(id);
+      return;
+    }
+    setItems(prev => prev.map(item => 
+      item.id === id ? { ...item, quantity } : item
+    ));
+  };
+
   const clearCart = () => {
     setItems([]);
   };
 
   const isInCart = (id: string) => items.some(item => item.id === id);
 
-  const totalPrice = items.reduce((sum, item) => sum + item.price, 0);
-  const itemCount = items.length;
+  const totalPrice = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, clearCart, isInCart, totalPrice, itemCount }}>
+    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, isInCart, totalPrice, itemCount }}>
       {children}
     </CartContext.Provider>
   );

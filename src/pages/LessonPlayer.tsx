@@ -247,8 +247,10 @@ export default function LessonPlayer() {
   };
 
   const currentLesson = lessons?.[currentLessonIndex];
-  const completedLessons = Object.values(lessonProgress || {}).filter(Boolean).length;
-  const progressPercent = lessons?.length ? Math.round((completedLessons / lessons.length) * 100) : 0;
+  // Exclude sections from lesson count for progress
+  const actualLessons = lessons?.filter(l => (l as any).lesson_type !== 'section') || [];
+  const completedLessons = actualLessons.filter(l => lessonProgress?.[l.id]).length;
+  const progressPercent = actualLessons.length ? Math.round((completedLessons / actualLessons.length) * 100) : 0;
 
   // Fetch quiz questions for current lesson
   const { data: quizQuestions } = useQuery({

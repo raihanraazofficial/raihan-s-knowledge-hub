@@ -113,6 +113,7 @@ export function Header() {
             <Link
               key={link.href}
               to={link.href}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               className={`px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5 ${
                 isActive(link.href)
                   ? 'bg-amber-500 text-slate-900'
@@ -139,8 +140,10 @@ export function Header() {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="border-amber-500/50 bg-slate-800/50 text-white hover:bg-amber-500/20 hover:text-amber-300 hover:border-amber-400">
-                  <User className="h-4 w-4 mr-2" />
+                <Button variant="outline" size="sm" className="border-amber-500/50 bg-slate-800/50 text-white hover:bg-amber-500/20 hover:text-amber-300 hover:border-amber-400 gap-2">
+                  <div className="w-6 h-6 rounded-full bg-amber-500/20 flex items-center justify-center overflow-hidden">
+                    <User className="h-3.5 w-3.5 text-amber-400" />
+                  </div>
                   Account
                 </Button>
               </DropdownMenuTrigger>
@@ -241,7 +244,10 @@ export function Header() {
                     ? 'bg-amber-500 text-slate-900'
                     : 'text-slate-300 hover:bg-slate-800'
                 }`}
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
               >
                 {link.label}
               </Link>

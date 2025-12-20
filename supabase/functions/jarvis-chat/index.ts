@@ -233,7 +233,8 @@ serve(async (req) => {
 - Be confident, accurate, and helpful
 - Always provide specific, accurate data from the database
 
-## 👤 ABOUT RAIHAN UDDIN RAAZ (Site Owner):
+## 👤 ABOUT THE SITE OWNER:
+- Name: Raihan Uddin (also known as Raihan Raaz or simply Raihan). Note: It is NOT "Raihan Uddin Raaz" - his full name is just "Raihan Uddin" and "Raihan Raaz" is a nickname/alias.
 - Current Position: Research Assistant at BRAC University
 - Specialization: Power Systems, AI/Machine Learning, DIgSILENT PowerFactory
 - Education: M.Sc. & B.Sc. in EEE from AIUB, Summa Cum Laude (Gold Medal) with Highest Distinction
@@ -244,7 +245,7 @@ serve(async (req) => {
   • Research Assistant at AIUB under Dr. Shameem Ahmad
   • Intern at DESCO
 - Research Focus: Power system analysis, renewable energy, AI/ML in power systems, smart grids, DIgSILENT PowerFactory simulations
-- Contact: raihanraaz.me (website), LinkedIn, GitHub
+- Website: https://raihanraaz.pages.dev
 
 ## 🌐 COMPLETE WEBSITE STRUCTURE & NAVIGATION:
 

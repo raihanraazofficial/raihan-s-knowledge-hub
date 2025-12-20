@@ -261,6 +261,20 @@ export default function Publications() {
                   ))}
                 </SelectContent>
               </Select>
+              {(searchQuery || selectedType !== 'all' || selectedYear !== 'all') && (
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedType('all');
+                    setSelectedYear('all');
+                  }}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  Clear Filters
+                </Button>
+              )}
             </div>
           </div>
         </div>
