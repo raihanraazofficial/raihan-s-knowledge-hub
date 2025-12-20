@@ -49,12 +49,15 @@ export default function DigitalProducts() {
               {products.map((product, index) => (
                 <AnimatedSection key={product.id} animation="fade-up" delay={index * 100}>
                   <Card className="bg-slate-800/50 border-slate-700 overflow-hidden hover:border-amber-500/50 transition-all duration-300 h-full flex flex-col">
-                    <div className="relative">
+                    <Link to={`/products/${product.slug}`} className="relative block group">
                       <img
                         src={product.featured_image || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=400&fit=crop'}
                         alt={product.title}
-                        className="w-full h-48 object-cover"
+                        className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
                       />
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                        <span className="text-white font-medium">View Details →</span>
+                      </div>
                       {product.is_featured && (
                         <Badge className="absolute top-4 left-4 bg-emerald-500 text-white">
                           Featured
@@ -68,9 +71,13 @@ export default function DigitalProducts() {
                       <Badge className="absolute top-4 right-4 bg-slate-700 text-slate-300">
                         {product.resource_type || 'Digital'}
                       </Badge>
-                    </div>
+                    </Link>
                     <CardHeader className="pb-2">
-                      <h3 className="text-xl font-semibold text-white line-clamp-2">{product.title}</h3>
+                      <Link to={`/products/${product.slug}`}>
+                        <h3 className="text-xl font-semibold text-white line-clamp-2 hover:text-amber-400 transition-colors">
+                          {product.title}
+                        </h3>
+                      </Link>
                     </CardHeader>
                     <CardContent className="flex-1">
                       <p className="text-slate-400 text-sm line-clamp-2 mb-4">{product.description}</p>
