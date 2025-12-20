@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return !!data;
   }, []);
 
-  // Check session validity for students
+  // Check session validity for students (allow up to 2 devices)
   const checkSessionValidity = useCallback(async (): Promise<boolean> => {
     if (!user) return true;
 
@@ -109,9 +109,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .from('student_sessions')
       .select('session_token, is_active')
       .eq('user_id', user.id)
-      .maybeSingle();
+      .eq('is_active', true)
+      .order('last_active_at', { ascending: false })
+      .limit(2);
 
-    if (data && data.session_token !== sessionToken) {
+    // Check if current session is among the 2 most recent active sessions
+    const isValidSession = data?.some(s => s.session_token === sessionToken);
+    
+    if (data && data.length > 0 && !isValidSession) {
       setIsSessionValid(false);
       return false;
     }
@@ -120,23 +125,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return true;
   }, [user, checkIfStudent]);
 
-  // Register session for students
+  // Register session for students (allow up to 2 devices)
   const registerStudentSession = useCallback(async (userId: string) => {
     const isStudent = await checkIfStudent(userId);
     if (!isStudent) return;
 
     const sessionToken = getSessionToken();
     
-    // Upsert session - this will invalidate any existing session
-    await supabase
+    // Check if this session already exists
+    const { data: existingSession } = await supabase
       .from('student_sessions')
-      .upsert({
-        user_id: userId,
-        session_token: sessionToken,
-        device_info: navigator.userAgent,
-        is_active: true,
-        last_active_at: new Date().toISOString()
-      }, { onConflict: 'user_id' });
+      .select('id')
+      .eq('user_id', userId)
+      .eq('session_token', sessionToken)
+      .maybeSingle();
+
+    if (existingSession) {
+      // Update existing session
+      await supabase
+        .from('student_sessions')
+        .update({ is_active: true, last_active_at: new Date().toISOString() })
+        .eq('id', existingSession.id);
+    } else {
+      // Get all active sessions for user
+      const { data: activeSessions } = await supabase
+        .from('student_sessions')
+        .select('id, last_active_at')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .order('last_active_at', { ascending: true });
+
+      // If already 2 sessions, deactivate the oldest one
+      if (activeSessions && activeSessions.length >= 2) {
+        await supabase
+          .from('student_sessions')
+          .update({ is_active: false })
+          .eq('id', activeSessions[0].id);
+      }
+
+      // Insert new session
+      await supabase
+        .from('student_sessions')
+        .insert({
+          user_id: userId,
+          session_token: sessionToken,
+          device_info: navigator.userAgent,
+          is_active: true,
+          last_active_at: new Date().toISOString()
+        });
+    }
   }, [checkIfStudent]);
 
   useEffect(() => {

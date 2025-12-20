@@ -60,6 +60,11 @@ export default function DigitalProducts() {
                           Featured
                         </Badge>
                       )}
+                      {product.original_price && product.original_price > product.price && (
+                        <Badge className="absolute top-4 left-4 bg-red-500 text-white" style={{ left: product.is_featured ? '100px' : '16px' }}>
+                          {Math.round(((product.original_price - product.price) / product.original_price) * 100)}% OFF
+                        </Badge>
+                      )}
                       <Badge className="absolute top-4 right-4 bg-slate-700 text-slate-300">
                         {product.resource_type || 'Digital'}
                       </Badge>
