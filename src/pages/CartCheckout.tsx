@@ -1,0 +1,389 @@
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Layout } from '@/components/layout/Layout';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
+import { useCart } from '@/hooks/useCart';
+import { supabase } from '@/integrations/supabase/client';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Trash2, Tag, X, MessageCircle } from 'lucide-react';
+
+export default function CartCheckout() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const { items, removeItem, clearCart, totalPrice } = useCart();
+  const [loading, setLoading] = useState(false);
+  const [orderComplete, setOrderComplete] = useState(false);
+  const [orderNumber, setOrderNumber] = useState('');
+  const [whatsappUrl, setWhatsappUrl] = useState('');
+
+  const [paymentMethod, setPaymentMethod] = useState('bkash');
+  const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [transactionId, setTransactionId] = useState('');
+  const [paymentPhone, setPaymentPhone] = useState('');
+  const [notes, setNotes] = useState('');
+
+  // Coupon state
+  const [couponCode, setCouponCode] = useState('');
+  const [discountAmount, setDiscountAmount] = useState(0);
+  const [couponLoading, setCouponLoading] = useState(false);
+
+  const finalPrice = Math.max(0, totalPrice - discountAmount);
+
+  const PAYMENT_NUMBERS = {
+    bkash: '01970736970',
+    nagad: '01970736970',
+    rocket: '01970736970',
+  };
+
+  const generateOrderNumber = () => {
+    const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const random = Math.random().toString(36).substring(2, 8).toUpperCase();
+    return `ORD-${date}-${random}`;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (items.length === 0) {
+      toast({ title: 'Cart is empty', variant: 'destructive' });
+      return;
+    }
+
+    if (!transactionId || !paymentPhone) {
+      toast({
+        title: 'Error',
+        description: 'Please provide transaction ID and payment phone number.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setLoading(true);
+    const newOrderNumber = generateOrderNumber();
+
+    try {
+      // Create orders for each item in cart
+      for (const item of items) {
+        const { error } = await supabase.from('orders').insert({
+          order_number: newOrderNumber,
+          user_id: user?.id || null,
+          product_type: item.type,
+          product_id: item.id,
+          amount: item.price,
+          currency: 'BDT',
+          payment_method: paymentMethod,
+          payment_phone: paymentPhone,
+          transaction_id: transactionId,
+          status: 'pending',
+          customer_name: customerName,
+          customer_email: customerEmail,
+          customer_phone: customerPhone,
+          notes: notes,
+        });
+
+        if (error) throw error;
+      }
+
+      // Send notification via edge function
+      const productTitles = items.map(i => i.title).join(', ');
+      const { data: notificationData } = await supabase.functions.invoke('order-notification', {
+        body: {
+          orderId: newOrderNumber,
+          orderNumber: newOrderNumber,
+          customerName,
+          customerEmail,
+          customerPhone,
+          productTitle: productTitles,
+          productType: items.length > 1 ? 'multiple' : items[0].type,
+          amount: finalPrice,
+          paymentMethod,
+          transactionId,
+        },
+      });
+
+      setOrderNumber(newOrderNumber);
+      setWhatsappUrl(notificationData?.whatsappUrl || '');
+      setOrderComplete(true);
+      clearCart();
+      
+      toast({
+        title: 'Order Placed!',
+        description: 'Your order has been submitted for verification.',
+      });
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to place order.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (orderComplete) {
+    return (
+      <Layout>
+        <section className="py-20 bg-gradient-to-b from-slate-900 to-slate-800 min-h-screen">
+          <div className="container max-w-2xl">
+            <Card className="bg-slate-800/50 border-slate-700 text-center">
+              <CardContent className="py-12">
+                <CheckCircle className="h-20 w-20 text-emerald-500 mx-auto mb-6" />
+                <h1 className="text-3xl font-bold text-white mb-4">Order Submitted!</h1>
+                <p className="text-slate-300 mb-6">
+                  Your order <span className="text-amber-400 font-mono">{orderNumber}</span> has been submitted for verification.
+                </p>
+                
+                {whatsappUrl && (
+                  <div className="mb-6">
+                    <Button asChild className="bg-emerald-500 hover:bg-emerald-600 text-white">
+                      <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle className="h-5 w-5 mr-2" />
+                        Notify via WhatsApp
+                      </a>
+                    </Button>
+                    <p className="text-sm text-slate-400 mt-2">
+                      Click to send order details to our WhatsApp for faster verification
+                    </p>
+                  </div>
+                )}
+
+                <div className="bg-slate-900/50 p-6 rounded-lg mb-6 text-left">
+                  <h3 className="text-lg font-semibold text-white mb-3">What happens next?</h3>
+                  <ol className="list-decimal list-inside text-slate-400 space-y-2">
+                    <li>Send us a WhatsApp message with your order details for faster processing</li>
+                    <li>We will verify your payment within 24 hours</li>
+                    <li>You'll receive products via email once verified</li>
+                  </ol>
+                </div>
+                <div className="flex gap-4 justify-center">
+                  <Button asChild variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700">
+                    <Link to="/">Go Home</Link>
+                  </Button>
+                  <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+                    <Link to="/courses">Browse More</Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      </Layout>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <Layout>
+        <section className="py-20 bg-gradient-to-b from-slate-900 to-slate-800 min-h-screen">
+          <div className="container max-w-2xl text-center">
+            <h1 className="text-3xl font-bold text-white mb-4">Your Cart is Empty</h1>
+            <p className="text-slate-400 mb-6">Add some courses or products to your cart.</p>
+            <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+              <Link to="/courses">Browse Courses</Link>
+            </Button>
+          </div>
+        </section>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout>
+      <section className="py-20 bg-gradient-to-b from-slate-900 to-slate-800 min-h-screen">
+        <div className="container max-w-4xl">
+          <Button asChild variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-white/10 mb-6">
+            <Link to="/courses">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Continue Shopping
+            </Link>
+          </Button>
+
+          <div className="grid lg:grid-cols-3 gap-8">
+            {/* Cart Items */}
+            <Card className="lg:col-span-1 bg-slate-800/50 border-slate-700 h-fit">
+              <CardHeader>
+                <CardTitle className="text-white">Cart Items ({items.length})</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {items.map(item => (
+                  <div key={item.id} className="flex gap-3 p-3 bg-slate-900/50 rounded-lg">
+                    <img
+                      src={item.image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=100&h=100&fit=crop'}
+                      alt={item.title}
+                      className="w-16 h-16 object-cover rounded"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-sm font-medium text-white line-clamp-2">{item.title}</h4>
+                      <Badge variant="outline" className="mt-1 text-xs border-slate-600 text-slate-400">
+                        {item.type === 'course' ? 'Course' : 'Product'}
+                      </Badge>
+                      <p className="text-amber-400 font-bold mt-1">৳{item.price}</p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-red-400 hover:text-red-300"
+                      onClick={() => removeItem(item.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+
+                <div className="border-t border-slate-700 pt-4">
+                  <div className="flex justify-between text-xl font-bold">
+                    <span className="text-white">Total</span>
+                    <span className="text-amber-400">৳{finalPrice}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Payment Form */}
+            <Card className="lg:col-span-2 bg-slate-800/50 border-slate-700">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <CreditCard className="h-5 w-5 text-amber-400" />
+                  Payment Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Full Name *</Label>
+                      <Input
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="Your full name"
+                        className="bg-slate-900 border-slate-700 text-white"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Email *</Label>
+                      <Input
+                        type="email"
+                        value={customerEmail}
+                        onChange={(e) => setCustomerEmail(e.target.value)}
+                        placeholder="your@email.com"
+                        className="bg-slate-900 border-slate-700 text-white"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">Phone Number *</Label>
+                    <Input
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="01XXXXXXXXX"
+                      className="bg-slate-900 border-slate-700 text-white"
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-4">
+                    <Label className="text-slate-300">Payment Method *</Label>
+                    <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="grid grid-cols-3 gap-4">
+                      <div>
+                        <RadioGroupItem value="bkash" id="bkash" className="peer sr-only" />
+                        <Label
+                          htmlFor="bkash"
+                          className="flex flex-col items-center justify-center rounded-lg border-2 border-slate-700 bg-slate-900 p-4 hover:bg-slate-800 hover:border-pink-500 peer-data-[state=checked]:border-pink-500 peer-data-[state=checked]:bg-pink-500/10 cursor-pointer"
+                        >
+                          <Smartphone className="h-6 w-6 mb-2 text-pink-500" />
+                          <span className="text-white font-medium">bKash</span>
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem value="nagad" id="nagad" className="peer sr-only" />
+                        <Label
+                          htmlFor="nagad"
+                          className="flex flex-col items-center justify-center rounded-lg border-2 border-slate-700 bg-slate-900 p-4 hover:bg-slate-800 hover:border-orange-500 peer-data-[state=checked]:border-orange-500 peer-data-[state=checked]:bg-orange-500/10 cursor-pointer"
+                        >
+                          <Smartphone className="h-6 w-6 mb-2 text-orange-500" />
+                          <span className="text-white font-medium">Nagad</span>
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem value="rocket" id="rocket" className="peer sr-only" />
+                        <Label
+                          htmlFor="rocket"
+                          className="flex flex-col items-center justify-center rounded-lg border-2 border-slate-700 bg-slate-900 p-4 hover:bg-slate-800 hover:border-purple-500 peer-data-[state=checked]:border-purple-500 peer-data-[state=checked]:bg-purple-500/10 cursor-pointer"
+                        >
+                          <Smartphone className="h-6 w-6 mb-2 text-purple-500" />
+                          <span className="text-white font-medium">Rocket</span>
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
+                  <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+                    <h4 className="text-white font-medium mb-2">Payment Instructions:</h4>
+                    <ol className="list-decimal list-inside text-slate-400 space-y-1 text-sm">
+                      <li>Send ৳{finalPrice} to our {paymentMethod.charAt(0).toUpperCase() + paymentMethod.slice(1)} number: <span className="text-amber-400 font-mono">{PAYMENT_NUMBERS[paymentMethod as keyof typeof PAYMENT_NUMBERS]}</span></li>
+                      <li>Use "Send Money" option</li>
+                      <li>Copy the Transaction ID from your payment confirmation</li>
+                      <li>Enter the Transaction ID below</li>
+                    </ol>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Transaction ID *</Label>
+                      <Input
+                        value={transactionId}
+                        onChange={(e) => setTransactionId(e.target.value)}
+                        placeholder="Enter TrxID from payment"
+                        className="bg-slate-900 border-slate-700 text-white font-mono"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-slate-300">Payment Phone Number *</Label>
+                      <Input
+                        value={paymentPhone}
+                        onChange={(e) => setPaymentPhone(e.target.value)}
+                        placeholder="Phone used for payment"
+                        className="bg-slate-900 border-slate-700 text-white"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">Notes (Optional)</Label>
+                    <Textarea
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Any additional information..."
+                      className="bg-slate-900 border-slate-700 text-white"
+                    />
+                  </div>
+
+                  <Button type="submit" className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                    Submit Order
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+    </Layout>
+  );
+}

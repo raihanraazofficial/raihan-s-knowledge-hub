@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
+import { CartSheet } from '@/components/cart/CartSheet';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -100,8 +101,9 @@ export function Header() {
           ))}
         </nav>
 
-        {/* Auth Buttons */}
+        {/* Auth & Cart Buttons */}
         <div className="hidden md:flex items-center gap-3">
+          <CartSheet />
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
