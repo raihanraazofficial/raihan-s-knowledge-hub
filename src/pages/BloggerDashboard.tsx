@@ -37,6 +37,7 @@ import {
   TrendingUp,
   Trash2,
 } from 'lucide-react';
+import { MarkdownGuide } from '@/components/blog/MarkdownGuide';
 
 export default function BloggerDashboard() {
   const { user, loading: authLoading } = useAuth();
@@ -245,6 +246,11 @@ export default function BloggerDashboard() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+
+          {/* Markdown Writing Guide */}
+          <div className="mb-6">
+            <MarkdownGuide />
           </div>
 
           <Tabs defaultValue="all" className="space-y-6">
