@@ -56,8 +56,8 @@ export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProp
 
   if (isLoading) {
     return (
-      <div className="mt-6 pt-6 border-t border-slate-700">
-        <Skeleton className="h-16 w-full bg-slate-700" />
+      <div className="mt-6 pt-6 border-t border-border">
+        <Skeleton className="h-16 w-full" />
       </div>
     );
   }
@@ -74,9 +74,9 @@ export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProp
   if (allInstructors.length === 0) return null;
 
   return (
-    <div className="mt-6 pt-6 border-t border-slate-700">
-      <h4 className="text-white font-semibold flex items-center gap-2 mb-4">
-        <User className="h-4 w-4 text-amber-400" />
+    <div className="mt-6 pt-6 border-t border-border">
+      <h4 className="text-foreground font-semibold flex items-center gap-2 mb-4">
+        <User className="h-4 w-4 text-primary" />
         Instructors
       </h4>
       <div className="space-y-3">
@@ -84,19 +84,19 @@ export function CourseInstructors({ teacherId, courseId }: CourseInstructorsProp
           <div key={instructor.id} className="flex items-center gap-3">
             <Avatar className="h-10 w-10">
               <AvatarImage src={instructor.avatar_url || undefined} />
-              <AvatarFallback className="bg-amber-500/20 text-amber-400 text-sm">
+              <AvatarFallback className="bg-primary/20 text-primary text-sm">
                 {instructor.full_name?.charAt(0) || 'I'}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-white text-sm">{instructor.full_name || 'Instructor'}</span>
+                <span className="font-medium text-foreground text-sm">{instructor.full_name || 'Instructor'}</span>
                 {instructor.role === 'primary' && (
-                  <Badge className="bg-amber-500 text-slate-900 text-xs">Lead</Badge>
+                  <Badge className="bg-primary text-primary-foreground text-xs">Lead</Badge>
                 )}
               </div>
               {instructor.bio && (
-                <p className="text-xs text-slate-400 truncate">{instructor.bio}</p>
+                <p className="text-xs text-muted-foreground truncate">{instructor.bio}</p>
               )}
             </div>
           </div>
