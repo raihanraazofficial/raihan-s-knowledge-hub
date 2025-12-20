@@ -29,6 +29,13 @@ import {
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { QuizPlayer } from '@/components/quiz/QuizPlayer';
+import { LessonMaterialsDisplay } from '@/components/lesson/LessonMaterialsDisplay';
+
+interface Material {
+  type: string;
+  name: string;
+  url: string;
+}
 
 interface Lesson {
   id: string;
@@ -41,6 +48,7 @@ interface Lesson {
   is_free: boolean | null;
   parent_id: string | null;
   lesson_type: 'section' | 'lesson' | 'quiz';
+  materials?: Material[];
 }
 
 export default function LessonPlayer() {
@@ -74,11 +82,14 @@ export default function LessonPlayer() {
       if (!course) return [];
       const { data, error } = await supabase
         .from('course_lessons')
-        .select('*')
+        .select('*, materials')
         .eq('course_id', course.id)
         .order('order_index');
       if (error) throw error;
-      return data as Lesson[];
+      return (data || []).map(l => ({
+        ...l,
+        materials: Array.isArray(l.materials) ? (l.materials as unknown as Material[]) : [],
+      })) as Lesson[];
     },
     enabled: !!course,
   });
@@ -497,13 +508,16 @@ export default function LessonPlayer() {
                     )}
                   </TabsTrigger>
                 </TabsList>
-                <TabsContent value="content" className="mt-4">
+                <TabsContent value="content" className="mt-4 space-y-4">
                   {currentLesson?.content && (
                     <Card>
                       <CardContent className="pt-6 prose dark:prose-invert max-w-none">
                         <ReactMarkdown>{currentLesson.content}</ReactMarkdown>
                       </CardContent>
                     </Card>
+                  )}
+                  {currentLesson?.materials && currentLesson.materials.length > 0 && (
+                    <LessonMaterialsDisplay materials={currentLesson.materials} />
                   )}
                 </TabsContent>
                 <TabsContent value="quiz" className="mt-4">
@@ -554,13 +568,18 @@ export default function LessonPlayer() {
                 </TabsContent>
               </Tabs>
             ) : (
-              currentLesson?.content && (
-                <Card className="mb-6">
-                  <CardContent className="pt-6 prose dark:prose-invert max-w-none">
-                    <ReactMarkdown>{currentLesson.content}</ReactMarkdown>
-                  </CardContent>
-                </Card>
-              )
+              <div className="space-y-4 mb-6">
+                {currentLesson?.content && (
+                  <Card>
+                    <CardContent className="pt-6 prose dark:prose-invert max-w-none">
+                      <ReactMarkdown>{currentLesson.content}</ReactMarkdown>
+                    </CardContent>
+                  </Card>
+                )}
+                {currentLesson?.materials && currentLesson.materials.length > 0 && (
+                  <LessonMaterialsDisplay materials={currentLesson.materials} />
+                )}
+              </div>
             )}
 
             {/* Navigation */}
