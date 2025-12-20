@@ -531,23 +531,23 @@ serve(async (req) => {
       color: grayColor,
     });
 
+    // Verification URL - positioned right below signatures
+    const verifyUrl = `Verify: https://raihanraaz.pages.dev/verify-certificate?id=${certificateNumber}`;
+    const verifyWidth = helvetica.widthOfTextAtSize(verifyUrl, 8);
+    page.drawText(verifyUrl, {
+      x: (width - verifyWidth) / 2,
+      y: signatureY - 55,
+      size: 8,
+      font: helvetica,
+      color: accentColor,
+    });
+
     // Bottom decorative divider
     page.drawLine({
       start: { x: margin + 50, y: margin + 25 },
       end: { x: width - margin - 50, y: margin + 25 },
       thickness: 1,
       color: primaryColor,
-    });
-
-    // Verification URL at bottom
-    const verifyUrl = `Verify: https://fwtmpqbuqpqgbpetmqvq.lovable.app/verify-certificate?id=${certificateNumber}`;
-    const verifyWidth = helvetica.widthOfTextAtSize(verifyUrl, 7);
-    page.drawText(verifyUrl, {
-      x: (width - verifyWidth) / 2,
-      y: margin + 10,
-      size: 7,
-      font: helvetica,
-      color: accentColor,
     });
 
     // Generate PDF bytes
