@@ -105,6 +105,8 @@ export default function Checkout() {
   const originalPrice = product?.price || 0;
   const isPhysical = productType === 'product' && (product as any)?.is_physical === true;
   const productWeight = (product as any)?.weight_kg || 0.5;
+  const insideDhakaDeliveryPerKg = (product as any)?.inside_dhaka_delivery_per_kg || 20;
+  const outsideDhakaDeliveryPerKg = (product as any)?.outside_dhaka_delivery_per_kg || 40;
   const discountAmount = appliedCoupon
     ? appliedCoupon.discount_type === 'percentage'
       ? (originalPrice * appliedCoupon.discount_value) / 100
@@ -608,6 +610,8 @@ export default function Checkout() {
                   {isPhysical && (
                     <DeliveryLocationSelector
                       productWeight={productWeight}
+                      insideDhakaPerKg={insideDhakaDeliveryPerKg}
+                      outsideDhakaPerKg={outsideDhakaDeliveryPerKg}
                       onLocationChange={handleLocationChange}
                       onCourierChange={handleCourierChange}
                       onDeliveryChargeChange={handleDeliveryChargeChange}

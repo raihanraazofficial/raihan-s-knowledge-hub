@@ -23,6 +23,7 @@ import {
   Truck,
   MapPin,
   RotateCcw,
+  RefreshCw,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { StudentProfileEditor } from '@/components/student/StudentProfileEditor';
@@ -53,6 +54,8 @@ interface Order {
   tracking_number: string | null;
   shipped_at: string | null;
   delivered_at: string | null;
+  is_replacement: boolean | null;
+  replaced_at: string | null;
   digital_resources?: {
     title: string;
     slug: string;
@@ -547,40 +550,68 @@ export default function CustomerDashboard() {
                                   />
                                 </div>
                                 
-                                {[
-                                  { key: 'pending', label: 'Order Placed', icon: Package },
-                                  { key: 'processing', label: 'Processing', icon: Clock },
-                                  { key: 'shipped', label: 'Shipped', icon: Truck },
-                                  { key: 'in_transit', label: 'In Transit', icon: MapPin },
-                                  { key: 'delivered', label: 'Delivered', icon: CheckCircle },
-                                  ...(order.status === 'returned' ? [{ key: 'returned', label: 'Returned', icon: RotateCcw }] : []),
-                                ].map((step, idx) => {
-                                  const statusOrder = ['pending', 'processing', 'shipped', 'in_transit', 'delivered', 'returned'];
-                                  const currentIdx = statusOrder.indexOf(order.shipment_status || 'pending');
-                                  const isReturned = order.status === 'returned';
-                                  const isActive = isReturned 
-                                    ? true // All steps active for returned
-                                    : currentIdx >= idx;
-                                  const Icon = step.icon;
-                                  return (
-                                    <div key={step.key} className="flex flex-col items-center z-10">
-                                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                                        step.key === 'returned' 
-                                          ? 'bg-destructive text-destructive-foreground'
-                                          : isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-                                      }`}>
-                                        <Icon className="h-4 w-4" />
+                                {(() => {
+                                  // Build timeline steps dynamically based on order state
+                                  const baseSteps = [
+                                    { key: 'pending', label: 'Order Placed', icon: Package },
+                                    { key: 'processing', label: 'Processing', icon: Clock },
+                                    { key: 'shipped', label: 'Shipped', icon: Truck },
+                                    { key: 'in_transit', label: 'In Transit', icon: MapPin },
+                                    { key: 'delivered', label: 'Delivered', icon: CheckCircle },
+                                  ];
+                                  
+                                  // Add Returned step if order was returned
+                                  if (order.status === 'returned') {
+                                    baseSteps.push({ key: 'returned', label: 'Returned', icon: RotateCcw });
+                                  }
+                                  
+                                  // Add Replaced step if order was replaced (now back to processing)
+                                  if (order.is_replacement) {
+                                    baseSteps.push({ key: 'replaced', label: 'Replaced', icon: RefreshCw });
+                                  }
+                                  
+                                  return baseSteps.map((step, idx) => {
+                                    const statusOrder = ['pending', 'processing', 'shipped', 'in_transit', 'delivered'];
+                                    const currentIdx = statusOrder.indexOf(order.shipment_status || 'pending');
+                                    const isReturned = order.status === 'returned';
+                                    const isReplacement = order.is_replacement;
+                                    
+                                    let isActive = false;
+                                    if (step.key === 'returned') {
+                                      isActive = isReturned;
+                                    } else if (step.key === 'replaced') {
+                                      isActive = isReplacement === true;
+                                    } else if (isReturned) {
+                                      isActive = true; // All base steps active for returned
+                                    } else {
+                                      isActive = currentIdx >= idx;
+                                    }
+                                    
+                                    const Icon = step.icon;
+                                    return (
+                                      <div key={step.key} className="flex flex-col items-center z-10">
+                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                                          step.key === 'returned' 
+                                            ? 'bg-destructive text-destructive-foreground'
+                                            : step.key === 'replaced'
+                                              ? 'bg-emerald-500 text-white'
+                                              : isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                                        }`}>
+                                          <Icon className="h-4 w-4" />
+                                        </div>
+                                        <span className={`text-xs mt-1 ${
+                                          step.key === 'returned'
+                                            ? 'text-destructive font-medium'
+                                            : step.key === 'replaced'
+                                              ? 'text-emerald-600 font-medium'
+                                              : isActive ? 'text-foreground font-medium' : 'text-muted-foreground'
+                                        }`}>
+                                          {step.label}
+                                        </span>
                                       </div>
-                                      <span className={`text-xs mt-1 ${
-                                        step.key === 'returned'
-                                          ? 'text-destructive font-medium'
-                                          : isActive ? 'text-foreground font-medium' : 'text-muted-foreground'
-                                      }`}>
-                                        {step.label}
-                                      </span>
-                                    </div>
-                                  );
-                                })}
+                                    );
+                                  });
+                                })()}
                               </div>
 
                               {/* Additional tracking info */}

@@ -14,6 +14,8 @@ import { MapPin, Truck } from 'lucide-react';
 
 interface DeliveryLocationSelectorProps {
   productWeight: number;
+  insideDhakaPerKg: number;
+  outsideDhakaPerKg: number;
   onLocationChange: (location: {
     zoneType: 'inside_dhaka' | 'outside_dhaka';
     area?: string;
@@ -27,6 +29,8 @@ interface DeliveryLocationSelectorProps {
 
 export function DeliveryLocationSelector({
   productWeight,
+  insideDhakaPerKg,
+  outsideDhakaPerKg,
   onLocationChange,
   onCourierChange,
   onDeliveryChargeChange,
@@ -92,31 +96,18 @@ export function DeliveryLocationSelector({
     zoneType === 'inside_dhaka' ? c.supports_inside_dhaka : c.supports_outside_dhaka
   ) || [];
 
-  // Calculate delivery charge
+  // Calculate delivery charge using per-product rates
   useEffect(() => {
-    if (!selectedCourier || !shippingRates) {
+    if (!selectedCourier) {
       onDeliveryChargeChange(0);
       return;
     }
 
-    const applicableRate = shippingRates.find(rate => 
-      rate.courier_id === selectedCourier &&
-      rate.zone_type === zoneType &&
-      productWeight >= Number(rate.min_weight_kg) &&
-      productWeight <= Number(rate.max_weight_kg)
-    );
-
-    if (applicableRate) {
-      const baseRate = Number(applicableRate.base_rate);
-      const perKgRate = Number(applicableRate.per_kg_rate);
-      const totalCharge = baseRate + (productWeight * perKgRate);
-      onDeliveryChargeChange(Math.round(totalCharge));
-    } else {
-      // Fallback rate
-      const fallbackRate = zoneType === 'inside_dhaka' ? 60 : 120;
-      onDeliveryChargeChange(fallbackRate);
-    }
-  }, [selectedCourier, zoneType, productWeight, shippingRates, onDeliveryChargeChange]);
+    // Use per-product delivery rates
+    const perKgRate = zoneType === 'inside_dhaka' ? insideDhakaPerKg : outsideDhakaPerKg;
+    const totalCharge = Math.max(productWeight, 0.5) * perKgRate; // Minimum 0.5kg charge
+    onDeliveryChargeChange(Math.round(totalCharge));
+  }, [selectedCourier, zoneType, productWeight, insideDhakaPerKg, outsideDhakaPerKg, onDeliveryChargeChange]);
 
   // Update location when selections change
   useEffect(() => {
