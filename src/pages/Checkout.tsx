@@ -259,7 +259,7 @@ export default function Checkout() {
 
   // Generate WhatsApp URL for order notification
   const generateWhatsAppUrl = () => {
-    const message = encodeURIComponent(
+    const message = 
       `🛒 *New Order - Payment Verification Request*\n\n` +
       `📋 *Order Number:* ${orderNumber}\n` +
       `👤 *Customer Name:* ${customerName}\n` +
@@ -273,9 +273,8 @@ export default function Checkout() {
       `*Payment Numbers:*\n` +
       `bKash/Nagad: 01970736970 (Personal)\n` +
       `Rocket: 019707369709 (Personal)\n\n` +
-      `Please verify this payment and confirm the order.`
-    );
-    return `https://wa.me/8801970736970?text=${message}`;
+      `Please verify this payment and confirm the order.`;
+    return `https://wa.me/8801970736970?text=${encodeURIComponent(message)}`;
   };
 
   // Download invoice

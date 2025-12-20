@@ -425,6 +425,15 @@ const handler = async (req: Request): Promise<Response> => {
           </div>
         `;
         break;
+
+      default:
+        console.error("Unknown notification type:", type);
+        throw new Error(`Unknown notification type: ${type}`);
+    }
+
+    if (!html || !subject) {
+      console.error("Missing html or subject for notification type:", type);
+      throw new Error(`Missing html or subject for notification type: ${type}`);
     }
 
     const emailResponse = await resend.emails.send({

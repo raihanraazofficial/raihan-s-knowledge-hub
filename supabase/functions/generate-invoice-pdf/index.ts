@@ -54,13 +54,13 @@ const handler = async (req: Request): Promise<Response> => {
     const subtotal = invoiceData.originalAmount || (invoiceData.amount - deliveryCharge + (invoiceData.discountAmount || 0));
     const discount = invoiceData.discountAmount || 0;
     const total = invoiceData.amount;
-    const isPending = invoiceData.status === 'pending';
+    const isPending = invoiceData.status === 'pending' || !invoiceData.status;
     const isVerified = invoiceData.status === 'verified';
 
-    // Status styling
-    const statusColor = isPending ? '#f59e0b' : isVerified ? '#22c55e' : '#ef4444';
-    const statusText = isPending ? 'PENDING PAYMENT' : isVerified ? 'PAYMENT COMPLETED & VERIFIED' : 'REJECTED';
-    const statusBg = isPending ? '#fef3c7' : isVerified ? '#dcfce7' : '#fee2e2';
+    // Status styling - default to pending if status is undefined
+    const statusColor = isVerified ? '#22c55e' : isPending ? '#f59e0b' : '#ef4444';
+    const statusText = isVerified ? 'PAYMENT COMPLETED & VERIFIED' : isPending ? 'PENDING PAYMENT' : 'REJECTED';
+    const statusBg = isVerified ? '#dcfce7' : isPending ? '#fef3c7' : '#fee2e2';
 
     // Generate HTML invoice
     const invoiceHtml = `
