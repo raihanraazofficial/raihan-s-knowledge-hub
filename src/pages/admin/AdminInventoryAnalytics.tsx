@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -18,7 +18,8 @@ import {
   ShoppingCart,
   Download,
   FileText,
-  Calendar
+  Calendar,
+  RefreshCw
 } from 'lucide-react';
 import {
   Table,
@@ -47,6 +48,7 @@ const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3
 
 export default function AdminInventoryAnalytics() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [startDate, setStartDate] = useState(() => {
     const d = new Date();
@@ -54,6 +56,44 @@ export default function AdminInventoryAnalytics() {
     return d.toISOString().split('T')[0];
   });
   const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+
+  // Sync sales counts from verified orders
+  const syncSalesMutation = useMutation({
+    mutationFn: async () => {
+      // Get all verified orders for products
+      const { data: verifiedOrders, error: ordersError } = await supabase
+        .from('orders')
+        .select('product_id, product_type')
+        .eq('status', 'verified')
+        .in('product_type', ['product', 'digital']);
+
+      if (ordersError) throw ordersError;
+
+      // Count orders per product
+      const salesCounts: Record<string, number> = {};
+      (verifiedOrders || []).forEach(order => {
+        salesCounts[order.product_id] = (salesCounts[order.product_id] || 0) + 1;
+      });
+
+      // Update each product's sales_count
+      for (const [productId, count] of Object.entries(salesCounts)) {
+        await supabase
+          .from('digital_resources')
+          .update({ sales_count: count })
+          .eq('id', productId);
+      }
+
+      return Object.keys(salesCounts).length;
+    },
+    onSuccess: (count) => {
+      queryClient.invalidateQueries({ queryKey: ['inventory-analytics-products'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+      toast({ title: 'Sales synced', description: `Updated sales counts for ${count} products.` });
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Sync failed', description: error.message, variant: 'destructive' });
+    },
+  });
 
   const { data: products, isLoading } = useQuery({
     queryKey: ['inventory-analytics-products'],
@@ -95,32 +135,51 @@ export default function AdminInventoryAnalytics() {
 
   const handleExportCSV = async () => {
     try {
-      const { data: filteredLogs, error } = await supabase
-        .from('inventory_logs')
-        .select('*, digital_resources(title)')
-        .gte('created_at', startDate)
-        .lte('created_at', endDate + 'T23:59:59')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        toast({ title: 'Export failed', description: error.message, variant: 'destructive' });
+      if (!products || products.length === 0) {
+        toast({ title: 'No data', description: 'No products found.', variant: 'destructive' });
         return;
       }
 
-      if (!filteredLogs || filteredLogs.length === 0) {
-        toast({ title: 'No data', description: 'No inventory logs found for the selected date range.', variant: 'destructive' });
-        return;
-      }
+      // Filter products by created date if needed
+      const filteredProducts = products.filter(p => {
+        const createdAt = new Date(p.created_at || '');
+        return createdAt >= new Date(startDate) && createdAt <= new Date(endDate + 'T23:59:59');
+      });
 
-      const csvData = filteredLogs.map((log: any) => ({
-        'Date': new Date(log.created_at).toLocaleDateString(),
-        'Product': log.digital_resources?.title || 'Unknown',
-        'Change Type': log.change_type,
-        'Quantity Change': log.quantity_change,
-        'Previous Stock': log.previous_quantity,
-        'New Stock': log.new_quantity,
-        'Notes': log.notes || '',
-      }));
+      // Comprehensive CSV data with all metrics
+      const csvData = (filteredProducts.length > 0 ? filteredProducts : products).map((p: any) => {
+        const totalInvestment = ((p.stock_quantity || 0) + (p.sales_count || 0)) * (p.cost_price || 0);
+        const revenue = (p.sales_count || 0) * p.price;
+        const cost = (p.sales_count || 0) * (p.cost_price || 0);
+        const profit = revenue - cost;
+        const margin = revenue > 0 ? (profit / revenue * 100) : 0;
+        const unitsToBreakeven = (p.cost_price || 0) > 0 
+          ? Math.max(0, Math.ceil(totalInvestment / (p.price - (p.cost_price || 0))) - (p.sales_count || 0))
+          : 0;
+        const hasReachedBreakeven = (p.sales_count || 0) * (p.price - (p.cost_price || 0)) >= totalInvestment;
+        
+        return {
+          'Product Name': p.title,
+          'SKU': p.sku || '-',
+          'Category': p.category || 'Uncategorized',
+          'Type': p.is_physical ? 'Physical' : 'Digital',
+          'Price': p.price,
+          'Cost Price': p.cost_price || 0,
+          'Stock Quantity': p.stock_quantity || 0,
+          'Low Stock Threshold': p.low_stock_threshold || 5,
+          'Units Sold': p.sales_count || 0,
+          'Total Revenue': revenue,
+          'Total Cost': cost,
+          'Total Profit': profit,
+          'Profit Margin %': margin.toFixed(2),
+          'Total Investment': totalInvestment,
+          'Units to Breakeven': unitsToBreakeven,
+          'Reached Breakeven': hasReachedBreakeven ? 'Yes' : 'No',
+          'Stock Status': (p.stock_quantity || 0) === 0 ? 'Out of Stock' : 
+                          (p.stock_quantity || 0) <= (p.low_stock_threshold || 5) ? 'Low Stock' : 'In Stock',
+          'Created At': p.created_at ? new Date(p.created_at).toLocaleDateString() : '-',
+        };
+      });
 
       exportToCSV(csvData, `inventory-report-${startDate}-to-${endDate}`);
       toast({ title: 'CSV exported successfully' });
@@ -131,76 +190,264 @@ export default function AdminInventoryAnalytics() {
   };
 
   const handleExportPDF = async () => {
-    const { data: filteredLogs, error } = await supabase
-      .from('inventory_logs')
-      .select('*, digital_resources(title)')
-      .gte('created_at', startDate)
-      .lte('created_at', endDate + 'T23:59:59')
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      toast({ title: 'Export failed', description: error.message, variant: 'destructive' });
+    if (!products || products.length === 0) {
+      toast({ title: 'No data', description: 'No products found.', variant: 'destructive' });
       return;
     }
 
-    // Generate PDF-style HTML
+    // Calculate summary metrics
+    const totalProductsCount = products.length;
+    const physicalCount = products.filter(p => p.is_physical).length;
+    const digitalCount = totalProductsCount - physicalCount;
+    const totalStockValue = products.reduce((sum, p) => sum + (p.stock_quantity || 0), 0);
+    const totalSalesValue = products.reduce((sum, p) => sum + (p.sales_count || 0), 0);
+    const totalRevenueValue = products.reduce((sum, p) => sum + ((p.sales_count || 0) * p.price), 0);
+    const totalCostValue = products.reduce((sum, p) => sum + ((p.sales_count || 0) * (p.cost_price || 0)), 0);
+    const totalProfitValue = totalRevenueValue - totalCostValue;
+    const outOfStock = products.filter(p => p.is_physical && (p.stock_quantity || 0) === 0).length;
+    const lowStock = products.filter(p => p.is_physical && (p.stock_quantity || 0) > 0 && (p.stock_quantity || 0) <= (p.low_stock_threshold || 5)).length;
+
+    // Best and worst
+    const bestSellingProducts = [...products].sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0)).slice(0, 5);
+    const worstSellingProducts = [...products].sort((a, b) => (a.sales_count || 0) - (b.sales_count || 0)).slice(0, 5);
+    const mostProfitableProducts = [...products]
+      .sort((a, b) => ((b.sales_count || 0) * (b.price - (b.cost_price || 0))) - ((a.sales_count || 0) * (a.price - (a.cost_price || 0))))
+      .slice(0, 5);
+
+    // Category data
+    const categoryDataMap = products.reduce((acc, p) => {
+      const cat = p.category || 'Uncategorized';
+      if (!acc[cat]) acc[cat] = { name: cat, sales: 0, revenue: 0, cost: 0, profit: 0 };
+      acc[cat].sales += p.sales_count || 0;
+      acc[cat].revenue += (p.sales_count || 0) * p.price;
+      acc[cat].cost += (p.sales_count || 0) * (p.cost_price || 0);
+      acc[cat].profit += (p.sales_count || 0) * (p.price - (p.cost_price || 0));
+      return acc;
+    }, {} as Record<string, { name: string; sales: number; revenue: number; cost: number; profit: number }>);
+    const categoryArray = Object.values(categoryDataMap);
+
+    // Generate comprehensive PDF HTML
     const htmlContent = `
       <!DOCTYPE html>
       <html>
       <head>
         <title>Inventory Report ${startDate} to ${endDate}</title>
         <style>
-          body { font-family: Arial, sans-serif; padding: 20px; }
-          h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
+          body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
+          h1 { color: #1a1a2e; border-bottom: 3px solid #4a90d9; padding-bottom: 10px; }
+          h2 { color: #4a90d9; margin-top: 30px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
           .meta { color: #666; margin-bottom: 20px; }
-          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-          th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-          th { background-color: #f5f5f5; font-weight: bold; }
-          tr:nth-child(even) { background-color: #fafafa; }
-          .positive { color: green; }
-          .negative { color: red; }
-          .summary { margin-top: 30px; padding: 15px; background: #f0f0f0; border-radius: 8px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px; }
+          th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+          th { background-color: #4a90d9; color: white; font-weight: bold; }
+          tr:nth-child(even) { background-color: #f9f9f9; }
+          .positive { color: #22c55e; font-weight: bold; }
+          .negative { color: #ef4444; font-weight: bold; }
+          .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 30px; }
+          .summary-card { background: #f5f5f5; padding: 15px; border-radius: 8px; text-align: center; }
+          .summary-card h3 { margin: 0 0 10px 0; font-size: 14px; color: #666; }
+          .summary-card .value { font-size: 24px; font-weight: bold; color: #1a1a2e; }
+          .summary-card .subtext { font-size: 11px; color: #888; }
+          .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 20px; }
+          .chart-box { background: #fafafa; padding: 15px; border-radius: 8px; border: 1px solid #ddd; }
+          .bar { height: 20px; background: #4a90d9; border-radius: 4px; margin: 5px 0; }
+          @media print { .summary-grid { display: block; } .summary-card { display: inline-block; width: 22%; margin: 1%; } }
         </style>
       </head>
       <body>
-        <h1>Inventory Report</h1>
+        <h1>📊 Inventory Analytics Report</h1>
         <div class="meta">
           <p><strong>Period:</strong> ${startDate} to ${endDate}</p>
           <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
-          <p><strong>Total Records:</strong> ${filteredLogs?.length || 0}</p>
         </div>
         
+        <h2>📈 Summary Overview</h2>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <h3>Total Products</h3>
+            <div class="value">${totalProductsCount}</div>
+            <div class="subtext">${physicalCount} physical, ${digitalCount} digital</div>
+          </div>
+          <div class="summary-card">
+            <h3>Total Revenue</h3>
+            <div class="value positive">৳${totalRevenueValue.toLocaleString()}</div>
+            <div class="subtext">from ${totalSalesValue} units sold</div>
+          </div>
+          <div class="summary-card">
+            <h3>Total Cost</h3>
+            <div class="value">৳${totalCostValue.toLocaleString()}</div>
+            <div class="subtext">cost of goods sold</div>
+          </div>
+          <div class="summary-card">
+            <h3>Total Profit</h3>
+            <div class="value ${totalProfitValue >= 0 ? 'positive' : 'negative'}">৳${totalProfitValue.toLocaleString()}</div>
+            <div class="subtext">${totalRevenueValue > 0 ? (totalProfitValue / totalRevenueValue * 100).toFixed(1) : 0}% margin</div>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <h3>Stock on Hand</h3>
+            <div class="value">${totalStockValue}</div>
+            <div class="subtext">units in inventory</div>
+          </div>
+          <div class="summary-card">
+            <h3>Out of Stock</h3>
+            <div class="value ${outOfStock > 0 ? 'negative' : ''}">${outOfStock}</div>
+            <div class="subtext">products unavailable</div>
+          </div>
+          <div class="summary-card">
+            <h3>Low Stock</h3>
+            <div class="value" style="color: #f59e0b">${lowStock}</div>
+            <div class="subtext">needs restock</div>
+          </div>
+          <div class="summary-card">
+            <h3>Avg Margin</h3>
+            <div class="value">${products.length ? (products.reduce((sum, p) => sum + (p.price > 0 ? ((p.price - (p.cost_price || 0)) / p.price) * 100 : 0), 0) / products.length).toFixed(1) : 0}%</div>
+            <div class="subtext">profit margin</div>
+          </div>
+        </div>
+
+        <h2>🏆 Top 5 Best Selling Products</h2>
         <table>
           <thead>
-            <tr>
-              <th>Date</th>
-              <th>Product</th>
-              <th>Type</th>
-              <th>Change</th>
-              <th>Previous</th>
-              <th>New Stock</th>
-              <th>Notes</th>
-            </tr>
+            <tr><th>#</th><th>Product</th><th>Units Sold</th><th>Revenue</th><th>Profit</th></tr>
           </thead>
           <tbody>
-            ${(filteredLogs || []).map((log: any) => `
+            ${bestSellingProducts.map((p, i) => `
               <tr>
-                <td>${new Date(log.created_at).toLocaleDateString()}</td>
-                <td>${log.digital_resources?.title || 'Unknown'}</td>
-                <td>${log.change_type}</td>
-                <td class="${log.quantity_change > 0 ? 'positive' : 'negative'}">${log.quantity_change > 0 ? '+' : ''}${log.quantity_change}</td>
-                <td>${log.previous_quantity}</td>
-                <td>${log.new_quantity}</td>
-                <td>${log.notes || '-'}</td>
+                <td>${i + 1}</td>
+                <td>${p.title}</td>
+                <td>${p.sales_count || 0}</td>
+                <td>৳${((p.sales_count || 0) * p.price).toLocaleString()}</td>
+                <td class="${(p.sales_count || 0) * (p.price - (p.cost_price || 0)) >= 0 ? 'positive' : 'negative'}">৳${((p.sales_count || 0) * (p.price - (p.cost_price || 0))).toLocaleString()}</td>
               </tr>
             `).join('')}
           </tbody>
         </table>
 
-        <div class="summary">
-          <h3>Summary</h3>
-          <p><strong>Total Stock In:</strong> ${(filteredLogs || []).filter((l: any) => l.quantity_change > 0).reduce((sum: number, l: any) => sum + l.quantity_change, 0)}</p>
-          <p><strong>Total Stock Out:</strong> ${Math.abs((filteredLogs || []).filter((l: any) => l.quantity_change < 0).reduce((sum: number, l: any) => sum + l.quantity_change, 0))}</p>
+        <h2>⚠️ Top 5 Worst Selling Products</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Product</th><th>Units Sold</th><th>Stock</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            ${worstSellingProducts.map((p, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td>${p.title}</td>
+                <td>${p.sales_count || 0}</td>
+                <td>${p.stock_quantity || 0}</td>
+                <td>Needs promotion</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <h2>💰 Top 5 Most Profitable Products</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Product</th><th>Unit Profit</th><th>Total Profit</th><th>Margin</th></tr>
+          </thead>
+          <tbody>
+            ${mostProfitableProducts.map((p, i) => {
+              const unitProfit = p.price - (p.cost_price || 0);
+              const totalProfit = (p.sales_count || 0) * unitProfit;
+              const margin = p.price > 0 ? (unitProfit / p.price * 100) : 0;
+              return `
+              <tr>
+                <td>${i + 1}</td>
+                <td>${p.title}</td>
+                <td>৳${unitProfit.toLocaleString()}</td>
+                <td class="positive">৳${totalProfit.toLocaleString()}</td>
+                <td>${margin.toFixed(1)}%</td>
+              </tr>
+            `;}).join('')}
+          </tbody>
+        </table>
+
+        <h2>📂 Sales by Category</h2>
+        <table>
+          <thead>
+            <tr><th>Category</th><th>Units Sold</th><th>Revenue</th><th>Cost</th><th>Profit</th><th>Margin</th></tr>
+          </thead>
+          <tbody>
+            ${categoryArray.sort((a, b) => b.profit - a.profit).map(cat => `
+              <tr>
+                <td>${cat.name}</td>
+                <td>${cat.sales}</td>
+                <td>৳${cat.revenue.toLocaleString()}</td>
+                <td>৳${cat.cost.toLocaleString()}</td>
+                <td class="${cat.profit >= 0 ? 'positive' : 'negative'}">৳${cat.profit.toLocaleString()}</td>
+                <td>${cat.revenue > 0 ? (cat.profit / cat.revenue * 100).toFixed(1) : 0}%</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <h2>📦 Complete Product Inventory</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Category</th>
+              <th>Type</th>
+              <th>Price</th>
+              <th>Cost</th>
+              <th>Stock</th>
+              <th>Sold</th>
+              <th>Revenue</th>
+              <th>Profit</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${products.map(p => {
+              const revenue = (p.sales_count || 0) * p.price;
+              const cost = (p.sales_count || 0) * (p.cost_price || 0);
+              const profit = revenue - cost;
+              const status = (p.stock_quantity || 0) === 0 ? 'Out of Stock' : 
+                            (p.stock_quantity || 0) <= (p.low_stock_threshold || 5) ? 'Low Stock' : 'In Stock';
+              return `
+              <tr>
+                <td>${p.title}</td>
+                <td>${p.category || 'Uncategorized'}</td>
+                <td>${p.is_physical ? 'Physical' : 'Digital'}</td>
+                <td>৳${p.price.toLocaleString()}</td>
+                <td>৳${(p.cost_price || 0).toLocaleString()}</td>
+                <td>${p.stock_quantity || 0}</td>
+                <td>${p.sales_count || 0}</td>
+                <td>৳${revenue.toLocaleString()}</td>
+                <td class="${profit >= 0 ? 'positive' : 'negative'}">৳${profit.toLocaleString()}</td>
+                <td>${status}</td>
+              </tr>
+            `;}).join('')}
+          </tbody>
+        </table>
+
+        ${inventoryLogs && inventoryLogs.length > 0 ? `
+        <h2>📋 Recent Inventory Activity</h2>
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Product</th><th>Type</th><th>Change</th><th>Stock</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            ${inventoryLogs.slice(0, 20).map((log: any) => `
+              <tr>
+                <td>${new Date(log.created_at).toLocaleDateString()}</td>
+                <td>${log.digital_resources?.title || 'Unknown'}</td>
+                <td>${log.change_type}</td>
+                <td class="${log.quantity_change > 0 ? 'positive' : 'negative'}">${log.quantity_change > 0 ? '+' : ''}${log.quantity_change}</td>
+                <td>${log.previous_quantity} → ${log.new_quantity}</td>
+                <td>${log.notes || '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        ` : ''}
+
+        <div style="margin-top: 40px; text-align: center; color: #999; font-size: 11px;">
+          <p>Generated by Inventory Analytics System • ${new Date().toLocaleString()}</p>
         </div>
       </body>
       </html>
@@ -214,6 +461,7 @@ export default function AdminInventoryAnalytics() {
       setTimeout(() => printWindow.print(), 500);
     }
     toast({ title: 'PDF generated - use print dialog to save' });
+    setExportDialogOpen(false);
   };
 
   if (isLoading) {
@@ -270,59 +518,69 @@ export default function AdminInventoryAnalytics() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-start">
+      <div className="flex justify-between items-start flex-wrap gap-4">
         <div>
           <h2 className="text-2xl font-bold">Inventory Analytics</h2>
           <p className="text-muted-foreground">Track inventory, sales performance, and product insights</p>
         </div>
-        <Dialog open={exportDialogOpen} onOpenChange={setExportDialogOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline">
-              <Download className="h-4 w-4 mr-2" />
-              Export Report
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                Export Inventory Report
-              </DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="start-date">Start Date</Label>
-                  <Input
-                    id="start-date"
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                  />
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={() => syncSalesMutation.mutate()}
+            disabled={syncSalesMutation.isPending}
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${syncSalesMutation.isPending ? 'animate-spin' : ''}`} />
+            Sync Sales
+          </Button>
+          <Dialog open={exportDialogOpen} onOpenChange={setExportDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Download className="h-4 w-4 mr-2" />
+                Export Report
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  Export Inventory Report
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="start-date">Start Date</Label>
+                    <Input
+                      id="start-date"
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="end-date">End Date</Label>
+                    <Input
+                      id="end-date"
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="end-date">End Date</Label>
-                  <Input
-                    id="end-date"
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                  />
+                <div className="flex gap-2">
+                  <Button onClick={handleExportCSV} className="flex-1">
+                    <Download className="h-4 w-4 mr-2" />
+                    Export CSV
+                  </Button>
+                  <Button onClick={handleExportPDF} variant="outline" className="flex-1">
+                    <FileText className="h-4 w-4 mr-2" />
+                    Export PDF
+                  </Button>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button onClick={handleExportCSV} className="flex-1">
-                  <Download className="h-4 w-4 mr-2" />
-                  Export CSV
-                </Button>
-                <Button onClick={handleExportPDF} variant="outline" className="flex-1">
-                  <FileText className="h-4 w-4 mr-2" />
-                  Export PDF
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {/* Stats Cards */}
