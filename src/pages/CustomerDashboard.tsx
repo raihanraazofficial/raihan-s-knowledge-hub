@@ -40,6 +40,10 @@ interface Order {
   transaction_id: string | null;
   payment_phone: string | null;
   discount_amount: number | null;
+  shipping_address: string | null;
+  billing_address: string | null;
+  billing_name: string | null;
+  billing_phone: string | null;
   digital_resources?: {
     title: string;
     slug: string;
@@ -135,6 +139,10 @@ export default function CustomerDashboard() {
           status: order.status === 'verified' ? 'verified' : 'pending',
           verifiedAt: order.verified_at,
           discountAmount: order.discount_amount,
+          shippingAddress: order.shipping_address,
+          billingAddress: order.billing_address,
+          billingName: order.billing_name,
+          billingPhone: order.billing_phone,
         },
       });
 

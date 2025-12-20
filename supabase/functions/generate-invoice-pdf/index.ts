@@ -23,6 +23,10 @@ interface InvoiceData {
   verifiedAt?: string;
   discountAmount?: number;
   couponCode?: string;
+  shippingAddress?: string;
+  billingAddress?: string;
+  billingName?: string;
+  billingPhone?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -316,10 +320,19 @@ const handler = async (req: Request): Promise<Response> => {
   <div class="invoice-info">
     <div class="invoice-info-block">
       <h3>Bill To</h3>
-      <p><strong>${invoiceData.customerName}</strong></p>
+      <p><strong>${invoiceData.billingName || invoiceData.customerName}</strong></p>
       <p>${invoiceData.customerEmail}</p>
-      <p>${invoiceData.customerPhone}</p>
+      <p>📞 ${invoiceData.billingPhone || invoiceData.customerPhone}</p>
+      ${invoiceData.billingAddress ? `<p style="margin-top: 8px; font-size: 13px; line-height: 1.5;">📍 ${invoiceData.billingAddress}</p>` : ''}
     </div>
+    ${invoiceData.shippingAddress ? `
+    <div class="invoice-info-block">
+      <h3>Ship To</h3>
+      <p><strong>${invoiceData.customerName}</strong></p>
+      <p>📞 ${invoiceData.customerPhone}</p>
+      <p style="margin-top: 8px; font-size: 13px; line-height: 1.5;">📍 ${invoiceData.shippingAddress}</p>
+    </div>
+    ` : ''}
     <div class="invoice-info-block" style="text-align: right;">
       <h3>Invoice Details</h3>
       <p><strong>Invoice #:</strong> ${invoiceData.orderNumber}</p>

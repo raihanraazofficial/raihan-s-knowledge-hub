@@ -47,7 +47,9 @@ export default function Checkout() {
   const [transactionId, setTransactionId] = useState('');
   const [paymentPhone, setPaymentPhone] = useState('');
   const [notes, setNotes] = useState('');
-
+  const [shippingAddress, setShippingAddress] = useState('');
+  const [billingAddress, setBillingAddress] = useState('');
+  const [sameAsShipping, setSameAsShipping] = useState(true);
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
@@ -185,6 +187,10 @@ export default function Checkout() {
         notes: notes,
         coupon_id: appliedCoupon?.id || null,
         discount_amount: discountAmount || null,
+        shipping_address: shippingAddress || null,
+        billing_address: sameAsShipping ? shippingAddress : billingAddress || null,
+        billing_name: customerName,
+        billing_phone: customerPhone,
       });
 
       if (error) throw error;
@@ -250,6 +256,10 @@ export default function Checkout() {
           status: 'pending',
           discountAmount: discountAmount || 0,
           couponCode: appliedCoupon?.code,
+          shippingAddress,
+          billingAddress: sameAsShipping ? shippingAddress : billingAddress,
+          billingName: customerName,
+          billingPhone: customerPhone,
         },
       });
 
@@ -545,6 +555,49 @@ export default function Checkout() {
                         required
                       />
                     </div>
+                  </div>
+
+                  {/* Shipping Address */}
+                  <div className="space-y-2">
+                    <Label className="text-slate-300">Shipping Address *</Label>
+                    <Textarea
+                      value={shippingAddress}
+                      onChange={(e) => {
+                        setShippingAddress(e.target.value);
+                        if (sameAsShipping) setBillingAddress(e.target.value);
+                      }}
+                      placeholder="Full shipping address with city, postal code"
+                      className="bg-slate-900 border-slate-700 text-white"
+                      required
+                    />
+                  </div>
+
+                  {/* Billing Address */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        id="sameAsShipping"
+                        checked={sameAsShipping}
+                        onChange={(e) => {
+                          setSameAsShipping(e.target.checked);
+                          if (e.target.checked) setBillingAddress(shippingAddress);
+                        }}
+                        className="rounded border-slate-600"
+                      />
+                      <Label htmlFor="sameAsShipping" className="text-slate-400 text-sm cursor-pointer">
+                        Billing address same as shipping
+                      </Label>
+                    </div>
+                    {!sameAsShipping && (
+                      <Textarea
+                        value={billingAddress}
+                        onChange={(e) => setBillingAddress(e.target.value)}
+                        placeholder="Billing address"
+                        className="bg-slate-900 border-slate-700 text-white"
+                        required
+                      />
+                    )}
                   </div>
 
                   <div className="space-y-2">
