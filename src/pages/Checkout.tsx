@@ -388,7 +388,7 @@ export default function Checkout() {
                   </ol>
                 </div>
                 <div className="flex gap-4 justify-center">
-                  <Button asChild variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700">
+                  <Button asChild className="bg-slate-600 hover:bg-slate-500 text-white">
                     <Link to="/">Go Home</Link>
                   </Button>
                   <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
