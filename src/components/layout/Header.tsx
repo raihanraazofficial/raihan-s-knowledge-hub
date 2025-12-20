@@ -1,7 +1,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings, ShoppingBag } from 'lucide-react';
+import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { CartSheet } from '@/components/cart/CartSheet';
+import { useCart } from '@/hooks/useCart';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -32,6 +33,7 @@ export function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { itemCount } = useCart();
 
   // Fetch user roles
   const { data: userRoles } = useQuery({
@@ -169,13 +171,23 @@ export function Header() {
           )}
         </div>
 
-        {/* Mobile Menu Toggle */}
-        <button
-          className="md:hidden p-2 text-slate-300"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        >
-          {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+        {/* Mobile Cart & Menu Toggle */}
+        <div className="md:hidden flex items-center gap-2">
+          <Link to="/cart-checkout" className="relative p-2 text-amber-400">
+            <ShoppingCart className="h-5 w-5" />
+            {itemCount > 0 && (
+              <span className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center bg-amber-500 text-slate-900 text-xs font-bold rounded-full">
+                {itemCount}
+              </span>
+            )}
+          </Link>
+          <button
+            className="p-2 text-slate-300"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Nav */}
