@@ -117,41 +117,110 @@ export default function Certificate() {
           {/* Certificate Card - Professional Design */}
           <Card className="overflow-hidden shadow-2xl bg-gradient-to-br from-blue-50 via-white to-blue-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
             <CardContent className="p-0">
-              {/* Outer decorative border */}
-              <div className="p-3 md:p-4">
-                <div className="border-4 border-primary/30 p-2 md:p-3">
-                  <div className="border-2 border-primary/20 p-4 md:p-8">
-                    
-                    {/* Corner Decorations */}
-                    <div className="relative">
-                      {/* Top corners */}
-                      <div className="absolute -top-2 -left-2 w-12 h-12 border-t-4 border-l-4 border-primary/40 rounded-tl-lg"></div>
-                      <div className="absolute -top-2 -right-2 w-12 h-12 border-t-4 border-r-4 border-primary/40 rounded-tr-lg"></div>
-                      {/* Bottom corners */}
-                      <div className="absolute -bottom-2 -left-2 w-12 h-12 border-b-4 border-l-4 border-primary/40 rounded-bl-lg"></div>
-                      <div className="absolute -bottom-2 -right-2 w-12 h-12 border-b-4 border-r-4 border-primary/40 rounded-br-lg"></div>
-                      
-                      {/* Certificate Content */}
-                      <div className="py-6 md:py-10">
-                        {/* Header with Logo */}
-                        <div className="text-center mb-6 md:mb-8">
-                          <div className="flex items-center justify-center gap-3 mb-4">
-                            <div className="p-3 rounded-full bg-primary/10 border-2 border-primary/30">
-                              <GraduationCap className="h-8 w-8 md:h-10 md:w-10 text-primary" />
-                            </div>
-                          </div>
-                          <h1 className="text-xl md:text-2xl font-bold text-primary tracking-wide">
-                            Raihan Raaz Academy
-                          </h1>
-                          <p className="text-xs text-muted-foreground italic mt-1">Inspiring Excellence</p>
+              {/* Outer decorative border with ornate pattern */}
+              <div className="p-2 md:p-3 bg-gradient-to-br from-primary/5 to-primary/10">
+                {/* Ornate outer border */}
+                <div 
+                  className="p-1 md:p-2"
+                  style={{
+                    background: `
+                      repeating-linear-gradient(
+                        0deg,
+                        hsl(var(--primary) / 0.3) 0px,
+                        hsl(var(--primary) / 0.3) 2px,
+                        transparent 2px,
+                        transparent 8px
+                      ),
+                      repeating-linear-gradient(
+                        90deg,
+                        hsl(var(--primary) / 0.3) 0px,
+                        hsl(var(--primary) / 0.3) 2px,
+                        transparent 2px,
+                        transparent 8px
+                      )
+                    `
+                  }}
+                >
+                  <div className="bg-gradient-to-br from-blue-50 via-white to-blue-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-2 md:p-3">
+                    {/* Inner decorative border */}
+                    <div className="border-4 border-double border-primary/40 p-2 md:p-3">
+                      <div className="border border-primary/20 p-4 md:p-8 relative">
+                        
+                        {/* Ornate Corner Decorations */}
+                        <div className="absolute top-0 left-0 w-16 h-16 md:w-24 md:h-24">
+                          <svg viewBox="0 0 100 100" className="w-full h-full text-primary/40">
+                            <path d="M0,0 L40,0 L40,5 L5,5 L5,40 L0,40 Z" fill="currentColor"/>
+                            <path d="M15,15 C15,15 25,15 25,25 C25,35 15,35 15,25" stroke="currentColor" strokeWidth="2" fill="none"/>
+                            <circle cx="35" cy="10" r="3" fill="currentColor"/>
+                            <circle cx="10" cy="35" r="3" fill="currentColor"/>
+                          </svg>
+                        </div>
+                        <div className="absolute top-0 right-0 w-16 h-16 md:w-24 md:h-24 rotate-90">
+                          <svg viewBox="0 0 100 100" className="w-full h-full text-primary/40">
+                            <path d="M0,0 L40,0 L40,5 L5,5 L5,40 L0,40 Z" fill="currentColor"/>
+                            <path d="M15,15 C15,15 25,15 25,25 C25,35 15,35 15,25" stroke="currentColor" strokeWidth="2" fill="none"/>
+                            <circle cx="35" cy="10" r="3" fill="currentColor"/>
+                            <circle cx="10" cy="35" r="3" fill="currentColor"/>
+                          </svg>
+                        </div>
+                        <div className="absolute bottom-0 left-0 w-16 h-16 md:w-24 md:h-24 -rotate-90">
+                          <svg viewBox="0 0 100 100" className="w-full h-full text-primary/40">
+                            <path d="M0,0 L40,0 L40,5 L5,5 L5,40 L0,40 Z" fill="currentColor"/>
+                            <path d="M15,15 C15,15 25,15 25,25 C25,35 15,35 15,25" stroke="currentColor" strokeWidth="2" fill="none"/>
+                            <circle cx="35" cy="10" r="3" fill="currentColor"/>
+                            <circle cx="10" cy="35" r="3" fill="currentColor"/>
+                          </svg>
+                        </div>
+                        <div className="absolute bottom-0 right-0 w-16 h-16 md:w-24 md:h-24 rotate-180">
+                          <svg viewBox="0 0 100 100" className="w-full h-full text-primary/40">
+                            <path d="M0,0 L40,0 L40,5 L5,5 L5,40 L0,40 Z" fill="currentColor"/>
+                            <path d="M15,15 C15,15 25,15 25,25 C25,35 15,35 15,25" stroke="currentColor" strokeWidth="2" fill="none"/>
+                            <circle cx="35" cy="10" r="3" fill="currentColor"/>
+                            <circle cx="10" cy="35" r="3" fill="currentColor"/>
+                          </svg>
                         </div>
 
-                        {/* Decorative Divider */}
-                        <div className="flex items-center justify-center gap-2 mb-6 md:mb-8">
-                          <div className="h-px w-16 md:w-24 bg-gradient-to-r from-transparent to-primary/40"></div>
-                          <div className="text-primary/60">✦</div>
-                          <div className="h-px w-16 md:w-24 bg-gradient-to-l from-transparent to-primary/40"></div>
+                        {/* Top center ornament */}
+                        <div className="absolute -top-1 left-1/2 -translate-x-1/2">
+                          <svg viewBox="0 0 120 30" className="w-24 md:w-32 h-6 md:h-8 text-primary/50">
+                            <path d="M60,25 C40,25 30,15 10,15 M60,25 C80,25 90,15 110,15" stroke="currentColor" strokeWidth="2" fill="none"/>
+                            <circle cx="60" cy="20" r="4" fill="currentColor"/>
+                            <circle cx="40" cy="22" r="2" fill="currentColor"/>
+                            <circle cx="80" cy="22" r="2" fill="currentColor"/>
+                          </svg>
                         </div>
+
+                        {/* Bottom center ornament */}
+                        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 rotate-180">
+                          <svg viewBox="0 0 120 30" className="w-24 md:w-32 h-6 md:h-8 text-primary/50">
+                            <path d="M60,25 C40,25 30,15 10,15 M60,25 C80,25 90,15 110,15" stroke="currentColor" strokeWidth="2" fill="none"/>
+                            <circle cx="60" cy="20" r="4" fill="currentColor"/>
+                            <circle cx="40" cy="22" r="2" fill="currentColor"/>
+                            <circle cx="80" cy="22" r="2" fill="currentColor"/>
+                          </svg>
+                        </div>
+                        
+                        {/* Certificate Content */}
+                        <div className="py-6 md:py-10">
+                          {/* Header with Logo */}
+                          <div className="text-center mb-6 md:mb-8">
+                            <div className="flex items-center justify-center gap-3 mb-4">
+                              <div className="p-3 rounded-full bg-primary/10 border-2 border-primary/30">
+                                <GraduationCap className="h-8 w-8 md:h-10 md:w-10 text-primary" />
+                              </div>
+                            </div>
+                            <h1 className="text-xl md:text-2xl font-bold text-primary tracking-wide">
+                              Raihan Raaz Academy
+                            </h1>
+                            <p className="text-xs text-muted-foreground italic mt-1">Inspiring Excellence</p>
+                          </div>
+
+                          {/* Decorative Divider */}
+                          <div className="flex items-center justify-center gap-2 mb-6 md:mb-8">
+                            <div className="h-px w-16 md:w-24 bg-gradient-to-r from-transparent to-primary/40"></div>
+                            <div className="text-primary/60">✦</div>
+                            <div className="h-px w-16 md:w-24 bg-gradient-to-l from-transparent to-primary/40"></div>
+                          </div>
 
                         {/* Certificate Title */}
                         <div className="text-center mb-6 md:mb-8">
@@ -217,7 +286,7 @@ export default function Certificate() {
                             <div className="border-b-2 border-primary/30 mb-2 h-12 flex items-end justify-center pb-1">
                               <span className="font-serif italic text-primary/60 text-sm">Signature</span>
                             </div>
-                            <p className="font-semibold text-foreground text-sm md:text-base">Md. Raihan Raaz</p>
+                            <p className="font-semibold text-foreground text-sm md:text-base">Raihan Uddin</p>
                             <p className="text-xs md:text-sm text-primary">Founder & Lead Instructor</p>
                             <p className="text-xs text-muted-foreground">Raihan Raaz Academy</p>
                           </div>
@@ -242,6 +311,7 @@ export default function Certificate() {
                           </div>
                         </div>
 
+                        </div>
                       </div>
                     </div>
                   </div>
