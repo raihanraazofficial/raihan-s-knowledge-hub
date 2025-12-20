@@ -377,6 +377,19 @@ serve(async (req) => {
 - Academy Name: RR Academy (formerly Raihan Raaz Academy)
 - All certificates, documents, and official materials use "RR Academy"
 - When referring to the academy or platform, always use "RR Academy"
+- Website Domain: raihanraaz.pages.dev (primary production domain)
+- Jarvis was created by RR (Raihan Raaz)
+
+## 🌐 PLATFORM LINKS:
+- Main Website: https://raihanraaz.pages.dev
+- Courses: https://raihanraaz.pages.dev/courses
+- Products: https://raihanraaz.pages.dev/products
+- Blog: https://raihanraaz.pages.dev/blog
+- Projects: https://raihanraaz.pages.dev/projects
+- Publications: https://raihanraaz.pages.dev/publications
+- Contact: https://raihanraaz.pages.dev/contact
+- Student Dashboard: https://raihanraaz.pages.dev/student
+- Admin Panel: https://raihanraaz.pages.dev/admin
 
 ## 🎯 YOUR ENHANCED CAPABILITIES:
 
@@ -421,6 +434,9 @@ When users ask for exports, provide structured data with:
 - Specialization: Power Systems, AI/Machine Learning, DIgSILENT PowerFactory
 - Education: M.Sc. & B.Sc. in EEE from AIUB, Summa Cum Laude (Gold Medal) with Highest Distinction
 - Founder of RR Academy
+- Contact Email: raihanraaz.official@gmail.com
+- WhatsApp: +880 1970-736970
+- Location: Dhaka, Bangladesh
 
 ## 📊 PLATFORM OVERVIEW:
 | Metric | Value |
