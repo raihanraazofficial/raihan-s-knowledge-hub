@@ -4,9 +4,12 @@ import { Layout } from '@/components/layout/Layout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, Calendar, ExternalLink, Github, Clock, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Calendar, ExternalLink, Github, Clock, ArrowRight, MessageCircle, Send } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 interface Project {
   id: string;
@@ -26,17 +29,85 @@ interface Project {
   created_at: string;
 }
 
+interface Comment {
+  id: string;
+  author_name: string;
+  content: string;
+  created_at: string;
+  parent_id: string | null;
+  status: string;
+}
+
+interface ReactionCount {
+  [key: string]: number;
+}
+
+const REACTION_TYPES = [
+  { type: 'like', emoji: '👍' },
+  { type: 'love', emoji: '❤️' },
+  { type: 'celebrate', emoji: '🎉' },
+  { type: 'wow', emoji: '😮' },
+  { type: 'sad', emoji: '😢' },
+];
+
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
+  const { toast } = useToast();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [relatedProjects, setRelatedProjects] = useState<Project[]>([]);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [reactions, setReactions] = useState<ReactionCount>({});
+  const [userReaction, setUserReaction] = useState<string | null>(null);
+  const [newComment, setNewComment] = useState('');
+  const [authorName, setAuthorName] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
 
   useEffect(() => {
     if (slug) {
       fetchProject();
     }
   }, [slug]);
+
+  useEffect(() => {
+    if (project?.id) {
+      fetchComments();
+      fetchReactions();
+      
+      // Set up realtime subscription for reactions
+      const channel = supabase
+        .channel(`project-reactions-${project.id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'project_reactions',
+            filter: `project_id=eq.${project.id}`
+          },
+          () => {
+            fetchReactions();
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'project_comments',
+            filter: `project_id=eq.${project.id}`
+          },
+          () => {
+            fetchComments();
+          }
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
+    }
+  }, [project?.id]);
 
   const fetchProject = async () => {
     const { data, error } = await supabase
@@ -65,6 +136,122 @@ export default function ProjectDetail() {
     }
   };
 
+  const fetchComments = async () => {
+    if (!project?.id) return;
+    
+    const { data } = await supabase
+      .from('project_comments')
+      .select('*')
+      .eq('project_id', project.id)
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false });
+
+    if (data) {
+      setComments(data);
+    }
+  };
+
+  const fetchReactions = async () => {
+    if (!project?.id) return;
+
+    const { data } = await supabase
+      .from('project_reactions')
+      .select('reaction_type')
+      .eq('project_id', project.id);
+
+    if (data) {
+      const counts: ReactionCount = {};
+      data.forEach(r => {
+        counts[r.reaction_type] = (counts[r.reaction_type] || 0) + 1;
+      });
+      setReactions(counts);
+    }
+
+    // Check user's reaction from localStorage
+    const storedReaction = localStorage.getItem(`project_reaction_${project.id}`);
+    setUserReaction(storedReaction);
+  };
+
+  const handleReaction = async (reactionType: string) => {
+    if (!project?.id) return;
+
+    const anonymousUserId = localStorage.getItem('anonymous_user_id') || crypto.randomUUID();
+    localStorage.setItem('anonymous_user_id', anonymousUserId);
+
+    if (userReaction === reactionType) {
+      // Remove reaction
+      await supabase
+        .from('project_reactions')
+        .delete()
+        .eq('project_id', project.id)
+        .eq('user_id', anonymousUserId);
+
+      localStorage.removeItem(`project_reaction_${project.id}`);
+      setUserReaction(null);
+    } else {
+      // Remove existing reaction first
+      if (userReaction) {
+        await supabase
+          .from('project_reactions')
+          .delete()
+          .eq('project_id', project.id)
+          .eq('user_id', anonymousUserId);
+      }
+
+      // Add new reaction
+      await supabase
+        .from('project_reactions')
+        .insert({
+          project_id: project.id,
+          user_id: anonymousUserId,
+          reaction_type: reactionType
+        });
+
+      localStorage.setItem(`project_reaction_${project.id}`, reactionType);
+      setUserReaction(reactionType);
+    }
+
+    fetchReactions();
+  };
+
+  const handleSubmitComment = async () => {
+    if (!project?.id || !newComment.trim() || !authorName.trim()) {
+      toast({
+        title: 'Please fill all fields',
+        description: 'Name and comment are required',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setSubmittingComment(true);
+
+    const { error } = await supabase
+      .from('project_comments')
+      .insert({
+        project_id: project.id,
+        author_name: authorName,
+        content: newComment,
+        status: 'pending'
+      });
+
+    setSubmittingComment(false);
+
+    if (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to submit comment',
+        variant: 'destructive'
+      });
+    } else {
+      toast({
+        title: 'Comment submitted!',
+        description: 'Your comment will appear after approval'
+      });
+      setNewComment('');
+    }
+  };
+
   const formatDate = (date: string | null) => {
     if (!date) return 'Present';
     return new Date(date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -83,6 +270,8 @@ export default function ProjectDetail() {
   };
 
   const defaultImage = 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=600&fit=crop';
+
+  const totalReactions = Object.values(reactions).reduce((sum, count) => sum + count, 0);
 
   if (loading) {
     return (
@@ -123,7 +312,6 @@ export default function ProjectDetail() {
     <Layout>
       {/* Hero with Image */}
       <section className="relative h-[50vh] min-h-[400px] overflow-hidden">
-        {/* Background Image */}
         <div className="absolute inset-0">
           <img 
             src={project.featured_image || defaultImage}
@@ -133,7 +321,6 @@ export default function ProjectDetail() {
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/80 to-slate-900/40" />
         </div>
         
-        {/* Content */}
         <div className="container relative h-full flex flex-col justify-end pb-12">
           <Button asChild variant="ghost" size="sm" className="text-white/80 hover:text-white hover:bg-white/10 mb-6 w-fit">
             <Link to="/projects">
@@ -219,6 +406,102 @@ export default function ProjectDetail() {
                     </p>
                   ))}
                 </div>
+
+                {/* Reactions Section */}
+                <div className="mt-12 pt-8 border-t border-border">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="text-sm text-muted-foreground">React to this project:</span>
+                    <div className="flex gap-2">
+                      {REACTION_TYPES.map(({ type, emoji }) => (
+                        <button
+                          key={type}
+                          onClick={() => handleReaction(type)}
+                          className={`flex items-center gap-1 px-3 py-1.5 rounded-full border transition-all ${
+                            userReaction === type
+                              ? 'bg-primary/20 border-primary'
+                              : 'bg-muted/50 border-border hover:bg-muted'
+                          }`}
+                        >
+                          <span className="text-lg">{emoji}</span>
+                          {reactions[type] > 0 && (
+                            <span className="text-sm font-medium">{reactions[type]}</span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                    {totalReactions > 0 && (
+                      <span className="text-sm text-muted-foreground ml-auto">
+                        {totalReactions} reaction{totalReactions !== 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Comments Section */}
+                <div className="mt-12 pt-8 border-t border-border">
+                  <h3 className="text-xl font-semibold mb-6 flex items-center gap-2">
+                    <MessageCircle className="h-5 w-5 text-primary" />
+                    Comments ({comments.length})
+                  </h3>
+
+                  {/* Comment Form */}
+                  <Card className="mb-8">
+                    <CardContent className="pt-6 space-y-4">
+                      <Input
+                        placeholder="Your name"
+                        value={authorName}
+                        onChange={(e) => setAuthorName(e.target.value)}
+                      />
+                      <Textarea
+                        placeholder="Share your thoughts about this project..."
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        rows={3}
+                      />
+                      <Button 
+                        onClick={handleSubmitComment} 
+                        disabled={submittingComment || !newComment.trim() || !authorName.trim()}
+                        className="gap-2"
+                      >
+                        <Send className="h-4 w-4" />
+                        {submittingComment ? 'Submitting...' : 'Submit Comment'}
+                      </Button>
+                      <p className="text-xs text-muted-foreground">
+                        Comments are moderated and will appear after approval.
+                      </p>
+                    </CardContent>
+                  </Card>
+
+                  {/* Comments List */}
+                  <div className="space-y-4">
+                    {comments.length === 0 ? (
+                      <p className="text-center text-muted-foreground py-8">
+                        No comments yet. Be the first to share your thoughts!
+                      </p>
+                    ) : (
+                      comments.map((comment) => (
+                        <Card key={comment.id}>
+                          <CardContent className="pt-4">
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold">
+                                {comment.author_name.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="font-medium">{comment.author_name}</span>
+                                  <span className="text-xs text-muted-foreground">
+                                    {new Date(comment.created_at).toLocaleDateString()}
+                                  </span>
+                                </div>
+                                <p className="text-muted-foreground">{comment.content}</p>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
+                  </div>
+                </div>
               </div>
 
               {/* Sidebar */}
@@ -235,7 +518,6 @@ export default function ProjectDetail() {
                     </CardContent>
                   </Card>
                   
-                  {/* Quick Links */}
                   <Card className="border-border">
                     <CardContent className="pt-6">
                       <h3 className="font-semibold mb-4 text-sm uppercase tracking-wide text-muted-foreground">Quick Links</h3>

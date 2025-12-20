@@ -215,7 +215,7 @@ serve(async (req) => {
     if (resendApiKey && profile.email) {
       try {
         const resend = new Resend(resendApiKey);
-        const certificateUrl = `${supabaseUrl.replace('.supabase.co', '.lovable.app')}/certificate/${certificateNumber}`;
+        const certificateUrl = `https://raihanraaz.pages.dev/certificate/${certificateNumber}`;
         const pdfUrl = `${supabaseUrl}/functions/v1/generate-certificate-pdf?certificate_number=${certificateNumber}`;
         
         console.log(`Sending certificate email to: ${profile.email}`);
