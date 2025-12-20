@@ -320,9 +320,11 @@ export default function CartCheckout() {
     const newOrderNumber = generateOrderNumber();
 
     try {
+      let orderId: string | null = null;
+      
       // Create orders for each item in cart
       for (const item of items) {
-        const { error } = await supabase.from('orders').insert({
+        const { data: orderData, error } = await supabase.from('orders').insert({
           order_number: newOrderNumber,
           user_id: user?.id || null,
           product_type: item.type,
@@ -337,9 +339,73 @@ export default function CartCheckout() {
           customer_email: customerEmail,
           customer_phone: customerPhone,
           notes: notes,
-        });
+          coupon_id: appliedCoupon?.id || null,
+          discount_amount: discountAmount || null,
+        }).select('id').single();
 
         if (error) throw error;
+        if (!orderId && orderData) orderId = orderData.id;
+      }
+
+      // Handle referral if coupon is a referral coupon
+      if (appliedCoupon?.is_referral_coupon && appliedCoupon?.referrer_id && user?.id && orderId) {
+        // Update the referral to completed status
+        const { data: referralData } = await supabase
+          .from('referrals')
+          .update({
+            status: 'completed',
+            referred_id: user.id,
+            referred_order_id: orderId,
+            completed_at: new Date().toISOString(),
+          })
+          .eq('referrer_id', appliedCoupon.referrer_id)
+          .eq('referral_code', appliedCoupon.code)
+          .eq('status', 'pending')
+          .select()
+          .single();
+
+        // Award points to referrer
+        if (referralData) {
+          const rewardPoints = referralData.reward_points || 100;
+          
+          // Check if referrer has points record
+          const { data: existingPoints } = await supabase
+            .from('user_points')
+            .select('*')
+            .eq('user_id', appliedCoupon.referrer_id)
+            .single();
+
+          if (existingPoints) {
+            await supabase
+              .from('user_points')
+              .update({ 
+                total_points: existingPoints.total_points + rewardPoints,
+                updated_at: new Date().toISOString()
+              })
+              .eq('user_id', appliedCoupon.referrer_id);
+          } else {
+            await supabase
+              .from('user_points')
+              .insert({ user_id: appliedCoupon.referrer_id, total_points: rewardPoints });
+          }
+
+          // Record points history
+          await supabase
+            .from('points_history')
+            .insert({
+              user_id: appliedCoupon.referrer_id,
+              points: rewardPoints,
+              action_type: 'referral_reward',
+              description: `Referral reward for order ${newOrderNumber}`,
+              reference_id: orderId,
+            });
+
+          // Mark referral reward as claimed
+          await supabase
+            .from('referrals')
+            .update({ reward_claimed: true })
+            .eq('id', referralData.id);
+        }
       }
 
       // Send notification via edge function

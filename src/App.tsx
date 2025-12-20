@@ -62,6 +62,7 @@ import AdminRevenue from "./pages/admin/AdminRevenue";
 import AdminEngagementAnalytics from "./pages/admin/AdminEngagementAnalytics";
 import AdminLoginHistory from "./pages/admin/AdminLoginHistory";
 import AdminCouponAnalytics from "./pages/admin/AdminCouponAnalytics";
+import AdminReferralAnalytics from "./pages/admin/AdminReferralAnalytics";
 
 const queryClient = new QueryClient();
 
@@ -124,6 +125,7 @@ const App = () => (
               <Route path="badges" element={<AdminBadges />} />
               <Route path="coupons" element={<AdminCoupons />} />
               <Route path="coupon-analytics" element={<AdminCouponAnalytics />} />
+              <Route path="referral-analytics" element={<AdminReferralAnalytics />} />
               <Route path="email-templates" element={<EmailTemplateEditor />} />
               <Route path="projects" element={<AdminProjects />} />
               <Route path="publications" element={<AdminPublications />} />
