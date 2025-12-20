@@ -227,7 +227,7 @@ export default function Certificate() {
                               </div>
                             </div>
                             <h1 className="text-xl md:text-2xl font-bold text-primary tracking-wide">
-                              Raihan Raaz Academy
+                              RR Academy
                             </h1>
                             <p className="text-xs text-muted-foreground italic mt-1">Inspiring Excellence</p>
                           </div>
@@ -321,7 +321,7 @@ export default function Certificate() {
                             </div>
                             <p className="font-semibold text-foreground text-sm md:text-base">Raihan Uddin</p>
                             <p className="text-xs md:text-sm text-primary">Founder & Lead Instructor</p>
-                            <p className="text-xs text-muted-foreground">Raihan Raaz Academy</p>
+                            <p className="text-xs text-muted-foreground">RR Academy</p>
                           </div>
                           
                           {/* Course Teacher Signature */}
@@ -335,7 +335,7 @@ export default function Certificate() {
                             </div>
                             <p className="font-semibold text-foreground text-sm md:text-base">{teacherName || 'Course Instructor'}</p>
                             <p className="text-xs md:text-sm text-primary">Course Teacher</p>
-                            <p className="text-xs text-muted-foreground">Raihan Raaz Academy</p>
+                            <p className="text-xs text-muted-foreground">RR Academy</p>
                           </div>
                         </div>
 

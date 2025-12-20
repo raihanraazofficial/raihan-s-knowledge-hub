@@ -177,9 +177,6 @@ export default function ProductDetail() {
                   </div>
                   <div className="flex items-center gap-2 ml-auto">
                     <ProductShare productTitle={product.title} productSlug={product.slug} />
-                    <Button variant="outline" size="icon">
-                      <Heart className="h-4 w-4" />
-                    </Button>
                   </div>
                 </div>
 

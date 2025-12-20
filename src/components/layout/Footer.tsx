@@ -193,6 +193,13 @@ export function Footer() {
             <Link to="/refund-policy" className="text-slate-500 hover:text-amber-400 transition-colors">Refund Policy</Link>
           </div>
         </div>
+
+        {/* Powered by Jarvis */}
+        <div className="mt-4 text-center">
+          <p className="text-slate-600 text-xs">
+            Powered by <span className="text-amber-400 font-medium">Jarvis</span> • Made by <span className="text-amber-400 font-medium">RR</span>
+          </p>
+        </div>
       </div>
     </footer>
   );
