@@ -66,6 +66,100 @@ function RotatingTypingText() {
   );
 }
 
+// Newsletter Section Component
+function NewsletterSection() {
+  const [email, setEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSubscribed, setIsSubscribed] = useState(false);
+
+  const handleSubscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+
+    setIsLoading(true);
+    try {
+      const response = await fetch(
+        `https://fwtmnqbugpqgbpetmgyg.supabase.co/functions/v1/subscribe-newsletter`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.alreadySubscribed) {
+          alert('You are already subscribed!');
+        } else {
+          throw new Error(data.error || 'Failed to subscribe');
+        }
+        return;
+      }
+
+      setIsSubscribed(true);
+      setEmail('');
+    } catch (error: any) {
+      alert(error.message || 'Failed to subscribe');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <section className="py-20" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
+      <div className="container">
+        <AnimatedSection className="max-w-2xl mx-auto text-center" animation="scale-in">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-8">
+            <Sparkles className="h-4 w-4" />
+            <span className="text-sm font-medium">Join 5,000+ subscribers</span>
+          </div>
+          
+          <h2 className="text-4xl md:text-5xl font-bold font-serif mb-4 text-white">
+            Stay Updated with Latest{' '}
+            <span className="text-amber-400">Research & Insights</span>
+          </h2>
+          
+          <p className="text-slate-300 text-lg mb-8">
+            Get exclusive content, course discounts, and updates on my latest research delivered straight to your inbox.
+          </p>
+          
+          {isSubscribed ? (
+            <div className="bg-green-500/20 border border-green-500/30 rounded-lg p-6 max-w-md mx-auto">
+              <p className="text-green-400 font-semibold text-lg mb-2">🎉 Successfully Subscribed!</p>
+              <p className="text-slate-300 text-sm">Check your email for a welcome message.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your email"
+                required
+                className="flex-1 px-5 py-3 rounded-lg bg-slate-800/50 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
+              />
+              <Button 
+                type="submit"
+                disabled={isLoading}
+                className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-6 rounded-lg transition-transform hover:scale-105 disabled:opacity-50"
+              >
+                {isLoading ? 'Subscribing...' : 'Subscribe'}
+                <Send className="ml-2 h-4 w-4" />
+              </Button>
+            </form>
+          )}
+          
+          <p className="text-slate-500 text-sm mt-4">
+            No spam, unsubscribe anytime. By subscribing, you agree to our Privacy Policy.
+          </p>
+        </AnimatedSection>
+      </div>
+    </section>
+  );
+}
+
 export default function Index() {
   const queryClient = useQueryClient();
 
@@ -903,41 +997,7 @@ export default function Index() {
       </section>
 
       {/* Stay Updated Newsletter */}
-      <section className="py-20" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
-        <div className="container">
-          <AnimatedSection className="max-w-2xl mx-auto text-center" animation="scale-in">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-8">
-              <Sparkles className="h-4 w-4" />
-              <span className="text-sm font-medium">Join 5,000+ subscribers</span>
-            </div>
-            
-            <h2 className="text-4xl md:text-5xl font-bold font-serif mb-4 text-white">
-              Stay Updated with Latest{' '}
-              <span className="text-amber-400">Research & Insights</span>
-            </h2>
-            
-            <p className="text-slate-300 text-lg mb-8">
-              Get exclusive content, course discounts, and updates on my latest research delivered straight to your inbox.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
-              <input
-                type="email"
-                placeholder="Enter your email"
-                className="flex-1 px-5 py-3 rounded-lg bg-slate-800/50 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
-              />
-              <Button className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-6 rounded-lg transition-transform hover:scale-105">
-                Subscribe
-                <Send className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
-            
-            <p className="text-slate-500 text-sm mt-4">
-              No spam, unsubscribe anytime. By subscribing, you agree to our Privacy Policy.
-            </p>
-          </AnimatedSection>
-        </div>
-      </section>
+      <NewsletterSection />
     </Layout>
   );
 }

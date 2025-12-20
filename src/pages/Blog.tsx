@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { Search, Calendar, Clock, BookOpen, ArrowRight } from 'lucide-react';
+import { Search, Calendar, Clock, BookOpen, ArrowRight, SortAsc, SortDesc } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface BlogPost {
@@ -111,53 +111,14 @@ const BlogCard = ({ post, featured = false }: { post: BlogPost; featured?: boole
   );
 };
 
-// Simple Card without Image (fallback)
-const SimpleCard = ({ post }: { post: BlogPost }) => {
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString('en-US', { 
-      month: 'short', day: 'numeric', year: 'numeric' 
-    });
-  };
-
-  return (
-    <Link 
-      to={`/blog/${post.slug}`}
-      className="group block p-6 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-lg transition-all duration-300"
-    >
-      {post.category && (
-        <Badge variant="secondary" className="mb-3">
-          {post.category.name}
-        </Badge>
-      )}
-      
-      <h3 className="text-lg font-semibold mb-2 group-hover:text-primary transition-colors">
-        {post.title}
-      </h3>
-      
-      <p className="text-muted-foreground text-sm line-clamp-2 mb-4">
-        {post.excerpt}
-      </p>
-      
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1">
-          <Calendar className="h-3 w-3" />
-          {formatDate(post.published_at)}
-        </span>
-        <span className="flex items-center gap-1">
-          <Clock className="h-3 w-3" />
-          {post.reading_time} min
-        </span>
-      </div>
-    </Link>
-  );
-};
-
 export default function Blog() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedYear, setSelectedYear] = useState<string>('all');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'popular'>('newest');
 
   useEffect(() => {
     fetchData();
@@ -184,17 +145,42 @@ export default function Blog() {
     setLoading(false);
   };
 
+  // Extract available years from posts
+  const availableYears = useMemo(() => {
+    const years = new Set<string>();
+    posts.forEach(post => {
+      if (post.published_at) {
+        years.add(new Date(post.published_at).getFullYear().toString());
+      }
+    });
+    return Array.from(years).sort((a, b) => parseInt(b) - parseInt(a));
+  }, [posts]);
+
   const filteredPosts = useMemo(() => {
-    return posts.filter(post => {
+    let filtered = posts.filter(post => {
       const matchesSearch = !searchQuery || 
         post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         post.excerpt?.toLowerCase().includes(searchQuery.toLowerCase());
       
       const matchesCategory = selectedCategory === 'all' || post.category?.slug === selectedCategory;
 
-      return matchesSearch && matchesCategory;
+      const matchesYear = selectedYear === 'all' || 
+        (post.published_at && new Date(post.published_at).getFullYear().toString() === selectedYear);
+
+      return matchesSearch && matchesCategory && matchesYear;
     });
-  }, [posts, searchQuery, selectedCategory]);
+
+    // Apply sorting
+    if (sortOrder === 'newest') {
+      filtered.sort((a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime());
+    } else if (sortOrder === 'oldest') {
+      filtered.sort((a, b) => new Date(a.published_at).getTime() - new Date(b.published_at).getTime());
+    } else if (sortOrder === 'popular') {
+      filtered.sort((a, b) => (b.view_count || 0) - (a.view_count || 0));
+    }
+
+    return filtered;
+  }, [posts, searchQuery, selectedCategory, selectedYear, sortOrder]);
 
   const featuredPosts = filteredPosts.filter(p => p.is_featured);
   const regularPosts = filteredPosts.filter(p => !p.is_featured);
@@ -252,17 +238,49 @@ export default function Blog() {
               ))}
             </div>
 
-            {/* Search Bar */}
-            <div className="max-w-xl mx-auto">
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            {/* Search and Filters Row */}
+            <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
+              {/* Search Bar */}
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search articles..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-12 h-12 rounded-full bg-muted/50 border-border focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                  className="pl-10 h-10 rounded-full bg-muted/50 border-border"
                 />
               </div>
+
+              {/* Year Filter */}
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger className="w-full sm:w-32 h-10 rounded-full">
+                  <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <SelectValue placeholder="Year" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Years</SelectItem>
+                  {availableYears.map(year => (
+                    <SelectItem key={year} value={year}>{year}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Sort Order */}
+              <Select value={sortOrder} onValueChange={(v) => setSortOrder(v as any)}>
+                <SelectTrigger className="w-full sm:w-36 h-10 rounded-full">
+                  {sortOrder === 'newest' ? (
+                    <SortDesc className="h-4 w-4 mr-2 text-muted-foreground" />
+                  ) : (
+                    <SortAsc className="h-4 w-4 mr-2 text-muted-foreground" />
+                  )}
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest First</SelectItem>
+                  <SelectItem value="oldest">Oldest First</SelectItem>
+                  <SelectItem value="popular">Most Popular</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </div>

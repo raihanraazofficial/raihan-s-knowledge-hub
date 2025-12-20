@@ -82,7 +82,7 @@ export function RelatedCourses({ courseId }: RelatedCoursesProps) {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <h3 className="text-xl font-bold text-white">Students Also Enrolled In</h3>
+        <h3 className="text-xl font-bold text-foreground">Students Also Enrolled In</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map(i => (
             <Skeleton key={i} className="h-32 rounded-lg" />
@@ -96,7 +96,7 @@ export function RelatedCourses({ courseId }: RelatedCoursesProps) {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xl font-bold text-white">Students Also Enrolled In</h3>
+      <h3 className="text-xl font-bold text-foreground">Students Also Enrolled In</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {relatedCourses.map((course) => (
           <Link key={course.id} to={`/courses/${course.slug}`}>
