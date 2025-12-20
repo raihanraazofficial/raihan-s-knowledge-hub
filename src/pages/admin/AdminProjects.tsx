@@ -188,7 +188,7 @@ export default function AdminProjects() {
           <h2 className="text-2xl font-bold">Projects</h2>
           <p className="text-muted-foreground">Manage your portfolio projects</p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>
+        <Button onClick={() => { handleCloseDialog(); setDialogOpen(true); }}>
           <Plus className="h-4 w-4 mr-2" />
           Add Project
         </Button>
@@ -272,7 +272,7 @@ export default function AdminProjects() {
         </CardContent>
       </Card>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => !open && handleCloseDialog()}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingProject ? 'Edit Project' : 'Add Project'}</DialogTitle>

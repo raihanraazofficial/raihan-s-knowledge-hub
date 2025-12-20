@@ -209,7 +209,7 @@ export default function AdminPublications() {
           <h2 className="text-2xl font-bold">Publications</h2>
           <p className="text-muted-foreground">Manage your academic publications</p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>
+        <Button onClick={() => { handleCloseDialog(); setDialogOpen(true); }}>
           <Plus className="h-4 w-4 mr-2" />
           Add Publication
         </Button>
@@ -289,7 +289,7 @@ export default function AdminPublications() {
         </CardContent>
       </Card>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => !open && handleCloseDialog()}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingPub ? 'Edit Publication' : 'Add Publication'}</DialogTitle>
