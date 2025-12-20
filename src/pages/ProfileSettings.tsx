@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Navigate } from 'react-router-dom';
 import { User, Save, Award, CheckCircle, Smartphone, Monitor, LogOut, Shield, Loader2, History, Globe, Clock } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
+import { TwoFactorSetup } from '@/components/settings/TwoFactorSetup';
 
 export default function ProfileSettings() {
   const { user, loading: authLoading } = useAuth();
@@ -521,6 +522,11 @@ export default function ProfileSettings() {
               )}
             </CardContent>
           </Card>
+
+          {/* Two-Factor Authentication */}
+          <div className="mt-6">
+            <TwoFactorSetup />
+          </div>
         </div>
       </section>
     </Layout>

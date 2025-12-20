@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -26,9 +26,11 @@ export default function CourseDetail() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [activeLesson, setActiveLesson] = useState<string | null>(null);
   const [enrolling, setEnrolling] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [studentCount, setStudentCount] = useState<number>(0);
 
   // Fetch course details
   const { data: course, isLoading: courseLoading } = useQuery({
@@ -44,6 +46,51 @@ export default function CourseDetail() {
     },
     enabled: !!slug,
   });
+
+  // Set initial student count from course data
+  useEffect(() => {
+    if (course) {
+      setStudentCount(course.students_count || 0);
+    }
+  }, [course]);
+
+  // Subscribe to realtime enrollment updates
+  useEffect(() => {
+    if (!course?.id) return;
+
+    // Fetch actual enrollment count
+    const fetchEnrollmentCount = async () => {
+      const { count } = await supabase
+        .from('enrollments')
+        .select('*', { count: 'exact', head: true })
+        .eq('course_id', course.id)
+        .eq('status', 'active');
+      setStudentCount(count || 0);
+    };
+
+    fetchEnrollmentCount();
+
+    // Subscribe to realtime updates
+    const channel = supabase
+      .channel(`enrollments-${course.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'enrollments',
+          filter: `course_id=eq.${course.id}`,
+        },
+        () => {
+          fetchEnrollmentCount();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [course?.id]);
 
   // Fetch course lessons
   const { data: lessons = [] } = useQuery({
@@ -298,7 +345,7 @@ export default function CourseDetail() {
               <div className="flex flex-wrap items-center gap-6 text-sm text-slate-400">
                 <span className="flex items-center gap-1">
                   <Users className="h-4 w-4" />
-                  {course.students_count || 0} students
+                  {studentCount} students
                 </span>
                 <span className="flex items-center gap-1">
                   <Clock className="h-4 w-4" />
