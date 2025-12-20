@@ -341,9 +341,17 @@ const useVoiceRecognition = (onTranscript: (text: string) => void) => {
       if (event.error === 'not-allowed') {
         toast.error('Microphone access denied. Please allow microphone permissions.');
       } else if (event.error === 'no-speech') {
-        toast.info('No speech detected. Try again.');
+        toast.info('No speech detected. Try speaking louder or closer to the mic.');
+      } else if (event.error === 'network') {
+        toast.error('Network error. Voice recognition requires internet connection. Please check your connection and try again.');
+      } else if (event.error === 'aborted') {
+        // User cancelled, no need to show error
+      } else if (event.error === 'audio-capture') {
+        toast.error('No microphone found. Please connect a microphone and try again.');
+      } else if (event.error === 'service-not-allowed') {
+        toast.error('Speech service not available. Try using Chrome or Edge browser.');
       } else {
-        toast.error(`Voice error: ${event.error}`);
+        toast.error(`Voice error: ${event.error}. Try typing your message instead.`);
       }
       setIsListening(false);
     };
