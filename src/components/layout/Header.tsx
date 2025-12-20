@@ -1,7 +1,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings, ShoppingBag, ShoppingCart } from 'lucide-react';
+import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings, ShoppingBag, ShoppingCart, Download, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,7 +24,8 @@ const navLinks = [
   { href: '/blog', label: 'Blog' },
   { href: '/courses', label: 'Courses' },
   { href: '/products', label: 'Products' },
-  { href: '/cv', label: 'CV' },
+  { href: '/cv', label: 'Download CV', icon: Download },
+  { href: '/contact', label: 'Contact', icon: Mail },
 ];
 
 export function Header() {
@@ -92,12 +93,13 @@ export function Header() {
             <Link
               key={link.href}
               to={link.href}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5 ${
                 isActive(link.href)
                   ? 'bg-amber-500 text-slate-900'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
+              {link.icon && <link.icon className="h-3.5 w-3.5" />}
               {link.label}
             </Link>
           ))}
