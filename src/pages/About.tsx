@@ -158,7 +158,7 @@ export default function About() {
               {page?.title || 'About Me'}
             </h1>
             <p className="text-xl text-muted-foreground">
-              Research Associate • Educator • EEE Professional
+              Researcher • Engineer • Programmer
             </p>
           </div>
         </div>

@@ -379,7 +379,7 @@ export default function CourseDetail() {
     return (
       <Layout>
         <div className="container py-20 text-center">
-          <h1 className="text-2xl text-white mb-4">Course not found</h1>
+          <h1 className="text-2xl text-foreground mb-4">Course not found</h1>
           <Button asChild>
             <Link to="/courses">Back to Courses</Link>
           </Button>
@@ -391,9 +391,9 @@ export default function CourseDetail() {
   return (
     <Layout>
       {/* Hero Section */}
-      <section className="py-12 bg-gradient-to-b from-slate-900 to-slate-800">
+      <section className="py-12 bg-background">
         <div className="container">
-          <Button asChild variant="ghost" size="sm" className="text-slate-300 hover:text-white mb-6">
+          <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground mb-6">
             <Link to="/courses">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Courses
@@ -410,17 +410,17 @@ export default function CourseDetail() {
                     Bestseller
                   </Badge>
                 )}
-                <Badge variant="outline" className="border-slate-600 text-slate-300">
+                <Badge variant="outline" className="border-border text-muted-foreground">
                   <BookOpen className="h-3 w-3 mr-1" />
                   {actualLessons.length} Lessons
                 </Badge>
               </div>
 
-              <h1 className="text-3xl md:text-4xl font-bold text-white mb-4 font-serif">
+              <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4 font-serif">
                 {course.title}
               </h1>
 
-              <p className="text-lg text-slate-300 mb-6">
+              <p className="text-lg text-muted-foreground mb-6">
                 <ReactMarkdown 
                   remarkPlugins={[remarkGfm]}
                   components={{
@@ -428,16 +428,16 @@ export default function CourseDetail() {
                       <img {...props} className="rounded-lg max-w-full my-4" />
                     ),
                     a: ({ node, ...props }) => (
-                      <a {...props} className="text-amber-400 hover:underline" target="_blank" rel="noopener noreferrer" />
+                      <a {...props} className="text-amber-500 hover:underline" target="_blank" rel="noopener noreferrer" />
                     ),
-                    h1: ({ node, ...props }) => <h1 {...props} className="text-2xl font-bold text-white mt-6 mb-3" />,
-                    h2: ({ node, ...props }) => <h2 {...props} className="text-xl font-bold text-white mt-4 mb-2" />,
-                    h3: ({ node, ...props }) => <h3 {...props} className="text-lg font-semibold text-white mt-3 mb-2" />,
-                    p: ({ node, ...props }) => <p {...props} className="text-slate-300 mb-3" />,
-                    ul: ({ node, ...props }) => <ul {...props} className="list-disc list-inside text-slate-300 mb-3" />,
-                    ol: ({ node, ...props }) => <ol {...props} className="list-decimal list-inside text-slate-300 mb-3" />,
+                    h1: ({ node, ...props }) => <h1 {...props} className="text-2xl font-bold text-foreground mt-6 mb-3" />,
+                    h2: ({ node, ...props }) => <h2 {...props} className="text-xl font-bold text-foreground mt-4 mb-2" />,
+                    h3: ({ node, ...props }) => <h3 {...props} className="text-lg font-semibold text-foreground mt-3 mb-2" />,
+                    p: ({ node, ...props }) => <p {...props} className="text-muted-foreground mb-3" />,
+                    ul: ({ node, ...props }) => <ul {...props} className="list-disc list-inside text-muted-foreground mb-3" />,
+                    ol: ({ node, ...props }) => <ol {...props} className="list-decimal list-inside text-muted-foreground mb-3" />,
                     li: ({ node, ...props }) => <li {...props} className="mb-1" />,
-                    code: ({ node, ...props }) => <code {...props} className="bg-slate-800 px-1 rounded text-amber-400" />,
+                    code: ({ node, ...props }) => <code {...props} className="bg-muted px-1 rounded text-amber-500" />,
                     blockquote: ({ node, ...props }) => <blockquote {...props} className="border-l-4 border-amber-500 pl-4 italic text-slate-400 my-3" />,
                   }}
                 >
@@ -445,7 +445,7 @@ export default function CourseDetail() {
                 </ReactMarkdown>
               </p>
 
-              <div className="flex flex-wrap items-center gap-6 text-sm text-slate-400">
+              <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
                 <span className={`flex items-center gap-1 transition-all duration-300 ${countAnimating ? 'text-emerald-400 scale-110' : ''}`}>
                   <Users className={`h-4 w-4 ${countAnimating ? 'animate-pulse' : ''}`} />
                   {studentCount} students
@@ -468,12 +468,12 @@ export default function CourseDetail() {
 
               {recentEnrollees.length > 0 && (
                 <div className="flex items-center gap-3 mt-4">
-                  <span className="text-sm text-slate-500">Recent students:</span>
+                  <span className="text-sm text-muted-foreground">Recent students:</span>
                   <div className="flex -space-x-2">
                     {recentEnrollees.slice(0, 5).map((enrollee, idx) => (
-                      <Avatar key={idx} className="h-8 w-8 border-2 border-slate-800 animate-scale-in">
+                      <Avatar key={idx} className="h-8 w-8 border-2 border-background animate-scale-in">
                         <AvatarImage src={enrollee.avatar} />
-                        <AvatarFallback className="text-xs bg-amber-500 text-slate-900">
+                        <AvatarFallback className="text-xs bg-amber-500 text-foreground">
                           {enrollee.name.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
@@ -483,13 +483,13 @@ export default function CourseDetail() {
               )}
 
               {isEnrolled && (
-                <div className="mt-6 p-4 bg-slate-800/50 rounded-lg border border-slate-700">
+                <div className="mt-6 p-4 bg-muted/50 rounded-lg border border-border">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-white font-medium">Your Progress</span>
-                    <span className="text-amber-400">{Math.round(progressPercent)}%</span>
+                    <span className="text-foreground font-medium">Your Progress</span>
+                    <span className="text-amber-500">{Math.round(progressPercent)}%</span>
                   </div>
                   <Progress value={progressPercent} className="h-2" />
-                  <p className="text-sm text-slate-400 mt-2">
+                  <p className="text-sm text-muted-foreground mt-2">
                     {completedLessons} of {actualLessons.length} lessons completed
                   </p>
                 </div>
@@ -500,7 +500,7 @@ export default function CourseDetail() {
             <div className="lg:col-span-1 space-y-6">
               {/* Sticky Enrollment Card */}
               <div className="sticky top-24 z-10">
-                <Card className="bg-slate-800/50 border-slate-700">
+                <Card className="bg-card border-border">
                   <CardContent className="p-6">
                     {/* Course Preview / Image */}
                     <div className="relative mb-6">
@@ -524,7 +524,7 @@ export default function CourseDetail() {
                             <Button 
                               variant="secondary"
                               size="sm"
-                              className="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-slate-900"
+                              className="absolute bottom-2 right-2 bg-background/80 hover:bg-background"
                               onClick={() => setShowPreview(true)}
                             >
                               <Eye className="h-4 w-4 mr-1" />
@@ -537,11 +537,11 @@ export default function CourseDetail() {
 
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-3">
-                        <span className="text-3xl font-bold text-amber-400">
+                        <span className="text-3xl font-bold text-amber-500">
                           {course.price === 0 ? 'Free' : `৳${course.price}`}
                         </span>
                         {course.original_price && course.original_price > course.price && (
-                          <span className="text-lg text-slate-500 line-through">৳{course.original_price}</span>
+                          <span className="text-lg text-muted-foreground line-through">৳{course.original_price}</span>
                         )}
                       </div>
                       <CourseShare courseTitle={course.title} courseSlug={course.slug} />
@@ -606,7 +606,7 @@ export default function CourseDetail() {
                       </div>
                     )}
 
-                    <div className="mt-6 space-y-3 text-sm text-slate-400">
+                    <div className="mt-6 space-y-3 text-sm text-muted-foreground">
                       <div className="flex items-center gap-2">
                         <CheckCircle className="h-4 w-4 text-emerald-500" />
                         Full lifetime access
@@ -633,23 +633,23 @@ export default function CourseDetail() {
 
       {/* Learning Objectives & Prerequisites */}
       {(((course as any).learning_objectives?.length > 0) || ((course as any).prerequisites?.length > 0)) && (
-        <section className="py-12 bg-slate-800">
+        <section className="py-12 bg-muted/30">
           <div className="container">
             <div className="grid md:grid-cols-2 gap-8">
               {/* Learning Objectives */}
               {(course as any).learning_objectives?.length > 0 && (
-                <Card className="bg-slate-800/50 border-slate-700">
+                <Card className="bg-card border-border">
                   <CardHeader>
-                    <CardTitle className="text-white flex items-center gap-2">
-                      <Target className="h-5 w-5 text-emerald-400" />
+                    <CardTitle className="text-foreground flex items-center gap-2">
+                      <Target className="h-5 w-5 text-emerald-500" />
                       What You'll Learn
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-3">
                       {(course as any).learning_objectives.map((objective: string, index: number) => (
-                        <li key={index} className="flex items-start gap-3 text-slate-300">
-                          <CheckCircle className="h-5 w-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                        <li key={index} className="flex items-start gap-3 text-muted-foreground">
+                          <CheckCircle className="h-5 w-5 text-emerald-500 flex-shrink-0 mt-0.5" />
                           <span>{objective}</span>
                         </li>
                       ))}
@@ -660,18 +660,18 @@ export default function CourseDetail() {
 
               {/* Prerequisites */}
               {(course as any).prerequisites?.length > 0 && (
-                <Card className="bg-slate-800/50 border-slate-700">
+                <Card className="bg-card border-border">
                   <CardHeader>
-                    <CardTitle className="text-white flex items-center gap-2">
-                      <AlertCircle className="h-5 w-5 text-amber-400" />
+                    <CardTitle className="text-foreground flex items-center gap-2">
+                      <AlertCircle className="h-5 w-5 text-amber-500" />
                       Prerequisites
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-3">
                       {(course as any).prerequisites.map((prereq: string, index: number) => (
-                        <li key={index} className="flex items-start gap-3 text-slate-300">
-                          <BookOpen className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                        <li key={index} className="flex items-start gap-3 text-muted-foreground">
+                          <BookOpen className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
                           <span>{prereq}</span>
                         </li>
                       ))}
@@ -685,13 +685,13 @@ export default function CourseDetail() {
       )}
 
       {/* Video Player & Lessons */}
-      <section className="py-12 bg-slate-900">
+      <section className="py-12 bg-background">
         <div className="container">
           <div className="grid lg:grid-cols-3 gap-8">
             {/* Video Player */}
             <div className="lg:col-span-2">
               {activeLessonData ? (
-                <Card className="bg-slate-800/50 border-slate-700">
+                <Card className="bg-card border-border">
                   <CardContent className="p-0">
                     {activeLessonData.video_url ? (
                       <div className="aspect-video bg-black rounded-t-lg overflow-hidden">
@@ -703,15 +703,15 @@ export default function CourseDetail() {
                         />
                       </div>
                     ) : (
-                      <div className="aspect-video bg-slate-900 rounded-t-lg flex items-center justify-center">
-                        <p className="text-slate-500">No video available for this lesson</p>
+                      <div className="aspect-video bg-muted rounded-t-lg flex items-center justify-center">
+                        <p className="text-muted-foreground">No video available for this lesson</p>
                       </div>
                     )}
                     <div className="p-6">
-                      <h2 className="text-xl font-semibold text-white mb-2">{activeLessonData.title}</h2>
-                      <p className="text-slate-400 mb-4">{activeLessonData.description}</p>
+                      <h2 className="text-xl font-semibold text-foreground mb-2">{activeLessonData.title}</h2>
+                      <p className="text-muted-foreground mb-4">{activeLessonData.description}</p>
                       {activeLessonData.content && (
-                        <div className="prose prose-invert max-w-none text-slate-300">
+                        <div className="prose prose-slate dark:prose-invert max-w-none text-muted-foreground">
                           {activeLessonData.content}
                         </div>
                       )}
@@ -733,11 +733,11 @@ export default function CourseDetail() {
                   </CardContent>
                 </Card>
               ) : (
-                <Card className="bg-slate-800/50 border-slate-700">
+                <Card className="bg-card border-border">
                   <CardContent className="p-12 text-center">
-                    <PlayCircle className="h-16 w-16 text-slate-600 mx-auto mb-4" />
-                    <h3 className="text-xl text-white mb-2">Select a lesson to start</h3>
-                    <p className="text-slate-400">Choose a lesson from the curriculum to begin learning</p>
+                    <PlayCircle className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-xl text-foreground mb-2">Select a lesson to start</h3>
+                    <p className="text-muted-foreground">Choose a lesson from the curriculum to begin learning</p>
                   </CardContent>
                 </Card>
               )}
@@ -745,16 +745,16 @@ export default function CourseDetail() {
 
             {/* Lesson List */}
             <div className="lg:col-span-1">
-              <Card className="bg-slate-800/50 border-slate-700">
-                <CardHeader className="border-b border-slate-700">
-                  <CardTitle className="text-white flex items-center gap-2">
-                    <BookOpen className="h-5 w-5 text-amber-400" />
+              <Card className="bg-card border-border">
+                <CardHeader className="border-b border-border">
+                  <CardTitle className="text-foreground flex items-center gap-2">
+                    <BookOpen className="h-5 w-5 text-amber-500" />
                     Curriculum
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   {lessons.length === 0 ? (
-                    <div className="p-6 text-center text-slate-400">
+                    <div className="p-6 text-center text-muted-foreground">
                       No lessons available yet
                     </div>
                   ) : (
@@ -776,28 +776,28 @@ export default function CourseDetail() {
                             <div
                               key={lesson.id}
                               onClick={() => canAccess && handleLessonClick(lesson)}
-                              className={`flex items-center justify-between px-6 py-4 border-b border-slate-700/50 last:border-b-0 cursor-pointer transition-colors ${
+                              className={`flex items-center justify-between px-6 py-4 border-b border-border/50 last:border-b-0 cursor-pointer transition-colors ${
                                 isActive 
                                   ? 'bg-amber-500/10' 
                                   : canAccess 
-                                    ? 'hover:bg-slate-700/30' 
+                                    ? 'hover:bg-muted/50' 
                                     : 'opacity-70'
                               }`}
                             >
                               <div className="flex items-center gap-4 flex-1 min-w-0">
                                 {/* Thumbnail placeholder */}
-                                <div className="w-12 h-12 rounded bg-slate-700 flex-shrink-0 flex items-center justify-center">
+                                <div className="w-12 h-12 rounded bg-muted flex-shrink-0 flex items-center justify-center">
                                   {canAccess ? (
-                                    <PlayCircle className="h-5 w-5 text-slate-400" />
+                                    <PlayCircle className="h-5 w-5 text-muted-foreground" />
                                   ) : (
-                                    <Lock className="h-4 w-4 text-slate-500" />
+                                    <Lock className="h-4 w-4 text-muted-foreground" />
                                   )}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className={`font-medium truncate ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
+                                  <p className={`font-medium truncate ${isActive ? 'text-amber-500' : 'text-foreground'}`}>
                                     Topic {index}. {lesson.title}
                                   </p>
-                                  <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
+                                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
                                     <span className="flex items-center gap-1">
                                       <Clock className="h-3 w-3" />
                                       {lesson.duration_minutes || 0} min
@@ -816,11 +816,11 @@ export default function CourseDetail() {
                                   <Badge variant="secondary" className="text-xs">Free</Badge>
                                 )}
                                 {isCompleted ? (
-                                  <CheckCircle className="h-5 w-5 text-emerald-400" />
+                                  <CheckCircle className="h-5 w-5 text-emerald-500" />
                                 ) : canAccess ? (
-                                  <PlayCircle className="h-5 w-5 text-slate-400" />
+                                  <PlayCircle className="h-5 w-5 text-muted-foreground" />
                                 ) : (
-                                  <Lock className="h-5 w-5 text-slate-500" />
+                                  <Lock className="h-5 w-5 text-muted-foreground" />
                                 )}
                               </div>
                             </div>
@@ -836,16 +836,16 @@ export default function CourseDetail() {
                               const sectionTotalDuration = subLessons.reduce((acc, l) => acc + (l.duration_minutes || 0), 0);
                               
                               return (
-                                <AccordionItem key={section.id} value={section.id} className="border-slate-700">
-                                  <AccordionTrigger className="px-6 py-4 hover:bg-slate-700/30 text-slate-200 font-semibold hover:no-underline">
+                                <AccordionItem key={section.id} value={section.id} className="border-border">
+                                  <AccordionTrigger className="px-6 py-4 hover:bg-muted/50 text-foreground font-semibold hover:no-underline">
                                     <div className="flex items-center justify-between flex-1 pr-4">
                                       <div className="flex items-center gap-3">
                                         <span className="text-left">{section.title}</span>
                                         {!isEnrolled && !sectionHasFreeLessons && (
-                                          <Lock className="h-4 w-4 text-slate-500" />
+                                          <Lock className="h-4 w-4 text-muted-foreground" />
                                         )}
                                       </div>
-                                      <div className="flex items-center gap-4 text-sm text-slate-400 font-normal">
+                                      <div className="flex items-center gap-4 text-sm text-muted-foreground font-normal">
                                         <span>{subLessons.length} lessons</span>
                                         <span className="flex items-center gap-1">
                                           <Clock className="h-3.5 w-3.5" />
@@ -854,7 +854,7 @@ export default function CourseDetail() {
                                       </div>
                                     </div>
                                   </AccordionTrigger>
-                                  <AccordionContent className="p-0 bg-slate-800/30">
+                                  <AccordionContent className="p-0 bg-muted/30">
                                     {subLessons.map((lesson) => {
                                       globalIndex++;
                                       return renderLesson(lesson, globalIndex);
@@ -872,22 +872,22 @@ export default function CourseDetail() {
                               const isActive = activeLesson === lesson.id;
                               
                               return (
-                                <AccordionItem key={lesson.id} value={lesson.id} className="border-slate-700">
+                                <AccordionItem key={lesson.id} value={lesson.id} className="border-border">
                                   <div
                                     onClick={() => canAccess && handleLessonClick(lesson)}
                                     className={`flex items-center justify-between px-6 py-4 cursor-pointer transition-colors ${
                                       isActive 
                                         ? 'bg-amber-500/10' 
                                         : canAccess 
-                                          ? 'hover:bg-slate-700/30' 
+                                          ? 'hover:bg-muted/50' 
                                           : 'opacity-70'
                                     }`}
                                   >
                                     <div>
-                                      <p className={`font-medium ${isActive ? 'text-amber-400' : 'text-slate-200'}`}>
+                                      <p className={`font-medium ${isActive ? 'text-amber-500' : 'text-foreground'}`}>
                                         Topic {globalIndex}. {lesson.title}
                                       </p>
-                                      <div className="flex items-center gap-3 text-xs text-slate-400 mt-0.5">
+                                      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
                                         <span className="flex items-center gap-1">
                                           <Clock className="h-3 w-3" />
                                           {lesson.duration_minutes || 0} min
@@ -905,11 +905,11 @@ export default function CourseDetail() {
                                         <Badge variant="secondary" className="text-xs">Free</Badge>
                                       )}
                                       {isCompleted ? (
-                                        <CheckCircle className="h-5 w-5 text-emerald-400" />
+                                        <CheckCircle className="h-5 w-5 text-emerald-500" />
                                       ) : canAccess ? (
-                                        <PlayCircle className="h-5 w-5 text-slate-400" />
+                                        <PlayCircle className="h-5 w-5 text-muted-foreground" />
                                       ) : (
-                                        <Lock className="h-5 w-5 text-slate-500" />
+                                        <Lock className="h-5 w-5 text-muted-foreground" />
                                       )}
                                     </div>
                                   </div>
@@ -929,7 +929,7 @@ export default function CourseDetail() {
       </section>
 
       {/* Related Courses, Activity Feed & Leaderboard Section */}
-      <section className="py-12 bg-slate-900">
+      <section className="py-12 bg-muted/30">
         <div className="container">
           <div className="grid lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-8">
@@ -944,7 +944,7 @@ export default function CourseDetail() {
       </section>
 
       {/* Reviews Section */}
-      <section className="py-12 bg-slate-800">
+      <section className="py-12 bg-background">
         <div className="container">
           <CourseReviews 
             courseId={course.id} 
