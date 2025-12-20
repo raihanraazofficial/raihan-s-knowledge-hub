@@ -74,3 +74,6 @@ verify_jwt = false
 
 [functions.verify-2fa-session]
 verify_jwt = false
+
+[functions.contact-form-email]
+verify_jwt = false

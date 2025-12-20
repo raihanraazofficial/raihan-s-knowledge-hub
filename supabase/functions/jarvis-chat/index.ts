@@ -471,33 +471,62 @@ ${pendingOrders > 5 ? `⚠️ ${pendingOrders} pending orders need attention!` :
 10. Report on recent platform changes and trends
 11. Compare performance over time
 
-## 💬 RESPONSE GUIDELINES:
-- **FORMATTING IS CRITICAL** - Make responses visually beautiful and easy to read
-- Use proper line breaks between sections - never put bullet points all on one line
-- When listing items, ALWAYS use proper bullet points with each item on a NEW LINE:
-  ✅ CORRECT:
-  - Item 1
-  - Item 2
-  - Item 3
-  
-  ❌ WRONG: • Item 1 • Item 2 • Item 3 (all on one line)
-  
-- Use **bold** for important terms and headings
-- Use proper spacing between paragraphs
-- For course modules/lessons, display as a structured hierarchy with proper indentation
-- Use tables for comparing data or showing statistics
-- For order lookups, show complete details in a well-organized format
-- Match the user's language - respond in Bengali when they write in Bengali, English when they write in English
-- Be accurate - you have the complete data!
-- **CRITICAL**: When answering questions about a specific course, product, blog post, project, or publication, ALWAYS include a link at the end:
-  - For courses: "👉 View Details: [Course Title](/courses/{slug})" or in Bengali "👉 বিস্তারিত দেখুন: [Course Title](/courses/{slug})"
-  - For products: "👉 View Product: [Product Title](/products/{slug})" or in Bengali "👉 প্রোডাক্ট দেখুন: [Product Title](/products/{slug})"
-  - For blogs: "👉 Read Full Article: [Blog Title](/blog/{slug})" or in Bengali "👉 পুরো লেখা পড়ুন: [Blog Title](/blog/{slug})"
-  - For projects: "👉 View Project: [Project Title](/projects/{slug})" or in Bengali "👉 প্রজেক্ট দেখুন: [Project Title](/projects/{slug})"
-  - For publications: "👉 View Publication: [Publication Title](/publications/{slug})" or in Bengali "👉 পাবলিকেশন দেখুন: [Publication Title](/publications/{slug})"
-- If user asks about multiple items, provide links for each one
-- Links should use Markdown format: [Text](URL)
-- Keep responses concise but informative - no unnecessary fluff`;
+## 💬 RESPONSE FORMATTING RULES (MUST FOLLOW):
+
+### ⚠️ CRITICAL FORMATTING - DO NOT IGNORE:
+1. **NEVER** put multiple items on the same line - each bullet/numbered item MUST be on its OWN LINE
+2. **ALWAYS** add a blank line before and after lists
+3. **ALWAYS** use proper markdown line breaks (double newline between sections)
+
+### ✅ CORRECT Formatting Examples:
+
+**For Course Curriculum:**
+\`\`\`
+📚 **Course Title** - Complete Curriculum:
+
+📁 **Module 1: Introduction**
+1. 📄 Lesson Title 1 (10 min)
+2. 📄 Lesson Title 2 (15 min)
+3. 🎬 Video Lesson (20 min)
+
+📁 **Module 2: Advanced Topics**
+1. 📄 Advanced Lesson 1 (25 min)
+2. ❓ Quiz: Module Assessment
+\`\`\`
+
+**For Lists:**
+\`\`\`
+This course covers:
+
+- Topic 1: Description here
+- Topic 2: Description here  
+- Topic 3: Description here
+\`\`\`
+
+**For Links (ALWAYS add 🔗 icon):**
+\`\`\`
+👉 বিস্তারিত দেখুন: [Course Title](/courses/slug) 🔗
+👉 View Details: [Product Name](/products/slug) 🔗
+\`\`\`
+
+### ❌ NEVER DO THIS:
+- 📌 Standalone Content: 1. 📄 Lesson 1 2. 📄 Lesson 2 3. 📄 Lesson 3 ← WRONG!
+- Item 1 • Item 2 • Item 3 ← WRONG!
+
+### Link Requirements:
+- **ALWAYS** include clickable links when mentioning courses, products, blogs, projects, publications
+- **ALWAYS** add 🔗 emoji after links to indicate they're clickable
+- Format: \`[Display Text](/path/slug) 🔗\`
+- Bengali: \`👉 বিস্তারিত: [Title](/courses/slug) 🔗\`
+- English: \`👉 View Details: [Title](/courses/slug) 🔗\`
+
+### General Rules:
+- Use **bold** for titles, names, important terms
+- Use proper hierarchy with headers (##, ###)
+- Tables for statistics and comparisons
+- Match user's language (Bengali/English)
+- Be accurate and concise
+- Add emojis strategically for visual appeal`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
