@@ -21,6 +21,7 @@ import BlogPost from "./pages/BlogPost";
 import Courses from "./pages/Courses";
 import CourseDetail from "./pages/CourseDetail";
 import DigitalProducts from "./pages/DigitalProducts";
+import ProductDetail from "./pages/ProductDetail";
 import Checkout from "./pages/Checkout";
 import StudentDashboard from "./pages/StudentDashboard";
 import LessonPlayer from "./pages/LessonPlayer";
@@ -98,6 +99,7 @@ const App = () => (
             <Route path="/courses" element={<Courses />} />
             <Route path="/courses/:slug" element={<CourseDetail />} />
             <Route path="/products" element={<DigitalProducts />} />
+            <Route path="/products/:slug" element={<ProductDetail />} />
             <Route path="/checkout/:productType/:productId" element={<Checkout />} />
             <Route path="/dashboard" element={<StudentDashboard />} />
             <Route path="/learn/:slug" element={<LessonPlayer />} />
