@@ -34,6 +34,7 @@ export default function CourseDetail() {
   const [showPreview, setShowPreview] = useState(false);
   const [studentCount, setStudentCount] = useState<number>(0);
   const [courseRating, setCourseRating] = useState<number>(0);
+  const [countAnimating, setCountAnimating] = useState(false);
   const { addItem, isInCart } = useCart();
 
   // Fetch course details
@@ -63,13 +64,19 @@ export default function CourseDetail() {
   useEffect(() => {
     if (!course?.id) return;
 
-    const fetchEnrollmentCount = async () => {
+    const fetchEnrollmentCount = async (animate = false) => {
       const { count } = await supabase
         .from('enrollments')
         .select('*', { count: 'exact', head: true })
         .eq('course_id', course.id)
         .eq('status', 'active');
-      setStudentCount(count || 0);
+      
+      const newCount = count || 0;
+      if (animate && newCount > studentCount) {
+        setCountAnimating(true);
+        setTimeout(() => setCountAnimating(false), 600);
+      }
+      setStudentCount(newCount);
     };
 
     fetchEnrollmentCount();
@@ -85,7 +92,8 @@ export default function CourseDetail() {
           filter: `course_id=eq.${course.id}`,
         },
         () => {
-          fetchEnrollmentCount();
+          fetchEnrollmentCount(true);
+          queryClient.invalidateQueries({ queryKey: ['course', slug] });
         }
       )
       .subscribe();
@@ -93,7 +101,7 @@ export default function CourseDetail() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [course?.id]);
+  }, [course?.id, queryClient, slug]);
 
   // Subscribe to realtime rating updates
   useEffect(() => {
@@ -388,8 +396,8 @@ export default function CourseDetail() {
               </p>
 
               <div className="flex flex-wrap items-center gap-6 text-sm text-slate-400">
-                <span className="flex items-center gap-1">
-                  <Users className="h-4 w-4" />
+                <span className={`flex items-center gap-1 transition-all duration-300 ${countAnimating ? 'text-emerald-400 scale-110' : ''}`}>
+                  <Users className={`h-4 w-4 ${countAnimating ? 'animate-pulse' : ''}`} />
                   {studentCount} students
                 </span>
                 <span className="flex items-center gap-1">
