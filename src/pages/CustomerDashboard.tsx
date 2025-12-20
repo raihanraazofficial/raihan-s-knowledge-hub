@@ -211,8 +211,9 @@ export default function CustomerDashboard() {
 
   const completedOrders = orders?.filter(o => o.status === 'verified') || [];
   const pendingOrders = orders?.filter(o => o.status === 'pending') || [];
-  const digitalPurchases = completedOrders.filter(o => o.product_type === 'digital' || o.product_type === 'product');
-  const physicalOrders = completedOrders.filter(o => o.is_physical_product === true);
+  const digitalPurchases = completedOrders.filter(o => (o.product_type === 'digital' || o.product_type === 'product') && !o.is_physical_product);
+  const physicalPurchases = completedOrders.filter(o => o.is_physical_product === true);
+  const coursePurchases = completedOrders.filter(o => o.product_type === 'course');
 
   return (
     <Layout>
@@ -303,49 +304,154 @@ export default function CustomerDashboard() {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="purchases" className="space-y-6">
-              <h2 className="text-xl font-semibold">Digital Products</h2>
-              
-              {digitalPurchases.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {digitalPurchases.map((order) => (
-                    <Card key={order.id} className="overflow-hidden">
-                      <CardContent className="pt-6">
-                        <div className="flex items-start gap-4">
-                          <div className="p-3 rounded-full bg-gradient-to-br from-primary to-primary/60">
-                            <FileText className="h-6 w-6 text-primary-foreground" />
+            <TabsContent value="purchases" className="space-y-8">
+              {/* Digital Products Section */}
+              <div>
+                <h2 className="text-xl font-semibold mb-4">Digital Products</h2>
+                {digitalPurchases.length > 0 ? (
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {digitalPurchases.map((order) => (
+                      <Card key={order.id} className="overflow-hidden">
+                        <CardContent className="pt-6">
+                          <div className="flex items-start gap-4">
+                            <div className="p-3 rounded-full bg-gradient-to-br from-primary to-primary/60">
+                              <FileText className="h-6 w-6 text-primary-foreground" />
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="font-semibold">
+                                {order.digital_resources?.title || 'Digital Product'}
+                              </h3>
+                              <Badge variant="secondary" className="mt-1">
+                                {order.digital_resources?.resource_type || 'Digital'}
+                              </Badge>
+                              <p className="text-sm text-muted-foreground mt-2">
+                                Purchased: {format(new Date(order.created_at), 'MMM d, yyyy')}
+                              </p>
+                              <Button size="sm" className="mt-3 w-full">
+                                <Download className="h-4 w-4 mr-2" />
+                                Download
+                              </Button>
+                            </div>
                           </div>
-                          <div className="flex-1">
-                            <h3 className="font-semibold">
-                              {order.digital_resources?.title || 'Digital Product'}
-                            </h3>
-                            <Badge variant="secondary" className="mt-1">
-                              {order.digital_resources?.resource_type || 'Digital'}
-                            </Badge>
-                            <p className="text-sm text-muted-foreground mt-2">
-                              Purchased: {format(new Date(order.created_at), 'MMM d, yyyy')}
-                            </p>
-                            <Button size="sm" className="mt-3 w-full">
-                              <Download className="h-4 w-4 mr-2" />
-                              Download
-                            </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <Card>
+                    <CardContent className="py-8 text-center">
+                      <FileText className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                      <p className="text-muted-foreground">No digital products purchased yet</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+
+              {/* Physical Products Section */}
+              <div>
+                <h2 className="text-xl font-semibold mb-4">Physical Products</h2>
+                {physicalPurchases.length > 0 ? (
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {physicalPurchases.map((order) => (
+                      <Card key={order.id} className="overflow-hidden">
+                        <CardContent className="pt-6">
+                          <div className="flex items-start gap-4">
+                            <div className="p-3 rounded-full bg-gradient-to-br from-amber-500 to-amber-400">
+                              <Package className="h-6 w-6 text-primary-foreground" />
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="font-semibold">
+                                {order.digital_resources?.title || 'Physical Product'}
+                              </h3>
+                              <Badge variant="outline" className="mt-1 border-amber-500 text-amber-600">
+                                <Truck className="h-3 w-3 mr-1" />
+                                {order.shipment_status === 'delivered' ? 'Delivered' :
+                                 order.shipment_status === 'in_transit' ? 'In Transit' :
+                                 order.shipment_status === 'shipped' ? 'Shipped' :
+                                 order.shipment_status === 'processing' ? 'Processing' : 'Pending'}
+                              </Badge>
+                              <p className="text-sm text-muted-foreground mt-2">
+                                Purchased: {format(new Date(order.created_at), 'MMM d, yyyy')}
+                              </p>
+                              {order.tracking_number && (
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  Tracking: {order.tracking_number}
+                                </p>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : (
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <Card>
+                    <CardContent className="py-8 text-center">
+                      <Package className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                      <p className="text-muted-foreground">No physical products purchased yet</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+
+              {/* Courses Section */}
+              <div>
+                <h2 className="text-xl font-semibold mb-4">Courses</h2>
+                {coursePurchases.length > 0 ? (
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {coursePurchases.map((order) => (
+                      <Card key={order.id} className="overflow-hidden">
+                        <CardContent className="pt-6">
+                          <div className="flex items-start gap-4">
+                            <div className="p-3 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-400">
+                              <FileText className="h-6 w-6 text-primary-foreground" />
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="font-semibold">
+                                {order.courses?.title || 'Course'}
+                              </h3>
+                              <Badge variant="secondary" className="mt-1">Course</Badge>
+                              <p className="text-sm text-muted-foreground mt-2">
+                                Enrolled: {format(new Date(order.created_at), 'MMM d, yyyy')}
+                              </p>
+                              <Button size="sm" className="mt-3 w-full" asChild>
+                                <Link to={`/learn/${order.courses?.slug || ''}`}>
+                                  Start Learning
+                                </Link>
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <Card>
+                    <CardContent className="py-8 text-center">
+                      <FileText className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                      <p className="text-muted-foreground">No courses purchased yet</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+
+              {/* Empty state if no purchases at all */}
+              {digitalPurchases.length === 0 && physicalPurchases.length === 0 && coursePurchases.length === 0 && (
                 <Card>
                   <CardContent className="py-12 text-center">
-                    <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <ShoppingBag className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                     <h3 className="text-lg font-semibold mb-2">No purchases yet</h3>
                     <p className="text-muted-foreground mb-4">
-                      Browse our digital products to get started
+                      Browse our products and courses to get started
                     </p>
-                    <Button asChild>
-                      <Link to="/products">Browse Products</Link>
-                    </Button>
+                    <div className="flex gap-2 justify-center">
+                      <Button asChild>
+                        <Link to="/products">Browse Products</Link>
+                      </Button>
+                      <Button asChild variant="outline">
+                        <Link to="/courses">Browse Courses</Link>
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               )}

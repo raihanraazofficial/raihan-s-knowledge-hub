@@ -159,7 +159,7 @@ export default function Referrals() {
             <div className="flex items-center justify-between mb-2">
               <h1 className="text-3xl font-bold">Referral Program</h1>
               <Button variant="outline" asChild>
-                <Link to="/customer-dashboard">← Back to My Purchases</Link>
+                <Link to="/customer">← Back to My Purchases</Link>
               </Button>
             </div>
             <p className="text-muted-foreground">Invite friends and earn rewards when they make a purchase!</p>

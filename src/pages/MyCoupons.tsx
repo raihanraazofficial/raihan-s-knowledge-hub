@@ -170,7 +170,7 @@ export default function MyCoupons() {
             <div className="flex items-center justify-between mb-2">
               <h1 className="text-3xl font-bold">My Coupons</h1>
               <Button variant="outline" asChild>
-                <Link to="/customer-dashboard">← Back to My Purchases</Link>
+                <Link to="/customer">← Back to My Purchases</Link>
               </Button>
             </div>
             <p className="text-muted-foreground">Manage your saved coupons and discover new deals</p>

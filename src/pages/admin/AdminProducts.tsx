@@ -668,9 +668,10 @@ export default function AdminProducts() {
 
           {/* Loss Products Alert */}
           {products?.some(p => {
-            const totalInvestment = (p.stock_quantity || 0) * (p.cost_price || 0);
+            const totalUnitsPurchased = (p.stock_quantity || 0) + (p.sales_count || 0);
+            const totalInvestment = totalUnitsPurchased * (p.cost_price || 0);
             const totalRevenue = (p.sales_count || 0) * p.price;
-            return totalRevenue < totalInvestment;
+            return totalRevenue < totalInvestment && totalInvestment > 0;
           }) && (
             <Card className="border-destructive">
               <CardHeader>
@@ -683,12 +684,15 @@ export default function AdminProducts() {
                 <div className="space-y-3">
                   {products
                     ?.filter(p => {
-                      const totalInvestment = (p.stock_quantity || 0) * (p.cost_price || 0);
+                      // Total investment = (current stock + units sold) * cost per unit
+                      const totalUnitsPurchased = (p.stock_quantity || 0) + (p.sales_count || 0);
+                      const totalInvestment = totalUnitsPurchased * (p.cost_price || 0);
                       const totalRevenue = (p.sales_count || 0) * p.price;
                       return totalRevenue < totalInvestment && totalInvestment > 0;
                     })
                     .map(p => {
-                      const totalInvestment = (p.stock_quantity || 0) * (p.cost_price || 0);
+                      const totalUnitsPurchased = (p.stock_quantity || 0) + (p.sales_count || 0);
+                      const totalInvestment = totalUnitsPurchased * (p.cost_price || 0);
                       const totalRevenue = (p.sales_count || 0) * p.price;
                       const remaining = totalInvestment - totalRevenue;
                       const profitPerUnit = p.price - (p.cost_price || 0);
