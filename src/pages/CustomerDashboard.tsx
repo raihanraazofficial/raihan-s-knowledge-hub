@@ -22,6 +22,7 @@ import {
   Loader2,
   Truck,
   MapPin,
+  RotateCcw,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { StudentProfileEditor } from '@/components/student/StudentProfileEditor';
@@ -498,10 +499,10 @@ export default function CustomerDashboard() {
                               <div className="text-right">
                                 <p className="font-semibold">৳{order.amount.toLocaleString()}</p>
                                 <Badge 
-                                  variant={order.status === 'verified' ? 'default' : 'secondary'}
-                                  className={order.status === 'verified' ? 'bg-emerald-500' : 'bg-amber-500'}
+                                  variant={order.status === 'verified' ? 'default' : order.status === 'returned' ? 'destructive' : 'secondary'}
+                                  className={order.status === 'verified' ? 'bg-emerald-500' : order.status === 'returned' ? '' : 'bg-amber-500'}
                                 >
-                                  {order.status === 'verified' ? 'Payment Completed & Verified' : 'Pending Payment'}
+                                  {order.status === 'verified' ? 'Payment Completed & Verified' : order.status === 'returned' ? 'Returned' : 'Pending Payment'}
                                 </Badge>
                               </div>
                               <Button
@@ -522,8 +523,8 @@ export default function CustomerDashboard() {
                             </div>
                           </div>
 
-                          {/* Shipment Tracking for Physical Products */}
-                          {order.is_physical_product && order.status === 'verified' && (
+                          {/* Shipment Tracking for Physical Products - show for verified and returned orders */}
+                          {order.is_physical_product && (order.status === 'verified' || order.status === 'returned') && (
                             <div className="mt-4 pt-4 border-t">
                               <div className="flex items-center gap-2 mb-3">
                                 <Truck className="h-4 w-4 text-primary" />
@@ -537,10 +538,11 @@ export default function CustomerDashboard() {
                                     className="h-full bg-primary transition-all duration-500"
                                     style={{
                                       width: order.shipment_status === 'pending' ? '0%' :
-                                             order.shipment_status === 'processing' ? '25%' :
-                                             order.shipment_status === 'shipped' ? '50%' :
-                                             order.shipment_status === 'in_transit' ? '75%' :
-                                             order.shipment_status === 'delivered' ? '100%' : '0%'
+                                             order.shipment_status === 'processing' ? '16%' :
+                                             order.shipment_status === 'shipped' ? '33%' :
+                                             order.shipment_status === 'in_transit' ? '50%' :
+                                             order.shipment_status === 'delivered' ? (order.status === 'returned' ? '83%' : '100%') :
+                                             order.status === 'returned' ? '100%' : '0%'
                                     }}
                                   />
                                 </div>
@@ -551,18 +553,29 @@ export default function CustomerDashboard() {
                                   { key: 'shipped', label: 'Shipped', icon: Truck },
                                   { key: 'in_transit', label: 'In Transit', icon: MapPin },
                                   { key: 'delivered', label: 'Delivered', icon: CheckCircle },
+                                  ...(order.status === 'returned' ? [{ key: 'returned', label: 'Returned', icon: RotateCcw }] : []),
                                 ].map((step, idx) => {
-                                  const isActive = ['pending', 'processing', 'shipped', 'in_transit', 'delivered']
-                                    .indexOf(order.shipment_status || 'pending') >= idx;
+                                  const statusOrder = ['pending', 'processing', 'shipped', 'in_transit', 'delivered', 'returned'];
+                                  const currentIdx = statusOrder.indexOf(order.shipment_status || 'pending');
+                                  const isReturned = order.status === 'returned';
+                                  const isActive = isReturned 
+                                    ? true // All steps active for returned
+                                    : currentIdx >= idx;
                                   const Icon = step.icon;
                                   return (
                                     <div key={step.key} className="flex flex-col items-center z-10">
                                       <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                                        isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                                        step.key === 'returned' 
+                                          ? 'bg-destructive text-destructive-foreground'
+                                          : isActive ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
                                       }`}>
                                         <Icon className="h-4 w-4" />
                                       </div>
-                                      <span className={`text-xs mt-1 ${isActive ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                                      <span className={`text-xs mt-1 ${
+                                        step.key === 'returned'
+                                          ? 'text-destructive font-medium'
+                                          : isActive ? 'text-foreground font-medium' : 'text-muted-foreground'
+                                      }`}>
                                         {step.label}
                                       </span>
                                     </div>

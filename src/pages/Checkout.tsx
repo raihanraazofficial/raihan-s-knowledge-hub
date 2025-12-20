@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,7 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Tag, X, MessageCircle, Download, FileText } from 'lucide-react';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Tag, X, MessageCircle, Download, FileText, Truck } from 'lucide-react';
+import { DeliveryLocationSelector } from '@/components/checkout/DeliveryLocationSelector';
 
 interface Coupon {
   id: string;
@@ -26,6 +27,14 @@ interface Coupon {
   valid_until: string | null;
   is_active: boolean | null;
   applicable_courses: string[] | null;
+}
+
+interface DeliveryLocation {
+  zoneType: 'inside_dhaka' | 'outside_dhaka';
+  area?: string;
+  division?: string;
+  district?: string;
+  fullAddress: string;
 }
 
 export default function Checkout() {
@@ -50,6 +59,13 @@ export default function Checkout() {
   const [shippingAddress, setShippingAddress] = useState('');
   const [billingAddress, setBillingAddress] = useState('');
   const [sameAsShipping, setSameAsShipping] = useState(true);
+  
+  // Delivery location state
+  const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocation | null>(null);
+  const [selectedCourierId, setSelectedCourierId] = useState<string>('');
+  const [selectedCourierName, setSelectedCourierName] = useState<string>('');
+  const [deliveryCharge, setDeliveryCharge] = useState(0);
+  
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
@@ -87,12 +103,29 @@ export default function Checkout() {
 
   // Calculate discounted price
   const originalPrice = product?.price || 0;
+  const isPhysical = productType === 'product' && (product as any)?.is_physical === true;
+  const productWeight = (product as any)?.weight_kg || 0.5;
   const discountAmount = appliedCoupon
     ? appliedCoupon.discount_type === 'percentage'
       ? (originalPrice * appliedCoupon.discount_value) / 100
       : appliedCoupon.discount_value
     : 0;
-  const finalPrice = Math.max(0, originalPrice - discountAmount);
+  const subtotal = Math.max(0, originalPrice - discountAmount);
+  const finalPrice = subtotal + (isPhysical ? deliveryCharge : 0);
+
+  // Callbacks for delivery location selector
+  const handleLocationChange = useCallback((location: DeliveryLocation) => {
+    setDeliveryLocation(location);
+  }, []);
+
+  const handleCourierChange = useCallback((courierId: string, courierName: string) => {
+    setSelectedCourierId(courierId);
+    setSelectedCourierName(courierName);
+  }, []);
+
+  const handleDeliveryChargeChange = useCallback((charge: number) => {
+    setDeliveryCharge(charge);
+  }, []);
 
   const applyCoupon = async () => {
     if (!couponCode.trim()) {
@@ -170,7 +203,10 @@ export default function Checkout() {
     const newOrderNumber = generateOrderNumber();
 
     try {
-      const isPhysical = productType === 'product' && (product as any)?.is_physical === true;
+      const isPhysicalProduct = productType === 'product' && (product as any)?.is_physical === true;
+      const fullShippingAddress = deliveryLocation 
+        ? `${shippingAddress}, ${deliveryLocation.fullAddress}`
+        : shippingAddress;
       
       const { error } = await supabase.from('orders').insert({
         order_number: newOrderNumber,
@@ -189,12 +225,13 @@ export default function Checkout() {
         notes: notes,
         coupon_id: appliedCoupon?.id || null,
         discount_amount: discountAmount || null,
-        is_physical_product: isPhysical,
-        shipping_address: shippingAddress || null,
-        billing_address: sameAsShipping ? shippingAddress : billingAddress || null,
+        is_physical_product: isPhysicalProduct,
+        shipping_address: fullShippingAddress || null,
+        billing_address: sameAsShipping ? fullShippingAddress : billingAddress || null,
         billing_name: customerName,
         billing_phone: customerPhone,
-        shipment_status: isPhysical ? 'pending' : null,
+        shipment_status: isPhysicalProduct ? 'pending' : null,
+        courier_name: isPhysicalProduct ? selectedCourierName : null,
       });
 
       if (error) throw error;
@@ -394,6 +431,12 @@ export default function Checkout() {
                           <span>-৳{discountAmount.toFixed(0)}</span>
                         </div>
                       )}
+                      {isPhysical && deliveryCharge > 0 && (
+                        <div className="flex justify-between text-slate-400">
+                          <span>Delivery ({selectedCourierName || 'TBD'})</span>
+                          <span>+৳{deliveryCharge}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between text-xl font-bold text-amber-400 pt-2 border-t border-slate-700">
                         <span>Total</span>
                         <span>৳{finalPrice}</span>
@@ -561,16 +604,28 @@ export default function Checkout() {
                     </div>
                   </div>
 
+                  {/* Delivery Location for Physical Products */}
+                  {isPhysical && (
+                    <DeliveryLocationSelector
+                      productWeight={productWeight}
+                      onLocationChange={handleLocationChange}
+                      onCourierChange={handleCourierChange}
+                      onDeliveryChargeChange={handleDeliveryChargeChange}
+                    />
+                  )}
+
                   {/* Shipping Address */}
                   <div className="space-y-2">
-                    <Label className="text-slate-300">Shipping Address *</Label>
+                    <Label className="text-slate-300">
+                      {isPhysical ? 'Detailed Address (House, Road, etc.) *' : 'Shipping Address *'}
+                    </Label>
                     <Textarea
                       value={shippingAddress}
                       onChange={(e) => {
                         setShippingAddress(e.target.value);
                         if (sameAsShipping) setBillingAddress(e.target.value);
                       }}
-                      placeholder="Full shipping address with city, postal code"
+                      placeholder={isPhysical ? "House #, Road #, Block, etc." : "Full shipping address with city, postal code"}
                       className="bg-slate-900 border-slate-700 text-white"
                       required
                     />
