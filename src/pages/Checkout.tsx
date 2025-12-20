@@ -396,7 +396,7 @@ export default function Checkout() {
                   <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
                     <Link to="/products">Browse Products</Link>
                   </Button>
-                  <Button asChild variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700">
+                  <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white">
                     <Link to="/courses">Browse Courses</Link>
                   </Button>
                 </div>
