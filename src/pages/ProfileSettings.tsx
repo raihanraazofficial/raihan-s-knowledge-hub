@@ -14,9 +14,10 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Navigate } from 'react-router-dom';
-import { User, Save, Award, CheckCircle, Smartphone, Monitor, LogOut, Shield, Loader2, History, Globe, Clock } from 'lucide-react';
+import { User, Save, Award, CheckCircle, Smartphone, Monitor, LogOut, Shield, Loader2, History, Globe, Clock, Phone } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import { TwoFactorSetup } from '@/components/settings/TwoFactorSetup';
+import { AddressManager } from '@/components/profile/AddressManager';
 
 export default function ProfileSettings() {
   const { user, loading: authLoading } = useAuth();
@@ -95,6 +96,7 @@ export default function ProfileSettings() {
     full_name: '',
     avatar_url: '',
     bio: '',
+    phone: '',
   });
 
   // Update form when profile loads
@@ -104,6 +106,7 @@ export default function ProfileSettings() {
         full_name: profile.full_name || '',
         avatar_url: profile.avatar_url || '',
         bio: profile.bio || '',
+        phone: (profile as any).phone || '',
       });
     }
   });
@@ -115,6 +118,7 @@ export default function ProfileSettings() {
       full_name: profile.full_name || '',
       avatar_url: profile.avatar_url || '',
       bio: profile.bio || '',
+      phone: (profile as any).phone || '',
     });
   }
 
@@ -127,6 +131,7 @@ export default function ProfileSettings() {
           full_name: data.full_name,
           avatar_url: data.avatar_url,
           bio: data.bio,
+          phone: data.phone,
           updated_at: new Date().toISOString(),
         })
         .eq('id', user.id);
@@ -334,6 +339,19 @@ export default function ProfileSettings() {
                   </div>
 
                   <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input
+                      id="phone"
+                      value={form.phone}
+                      onChange={e => setForm({ ...form, phone: e.target.value })}
+                      placeholder="01XXXXXXXXX"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Your phone number for order notifications
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
                     <Label htmlFor="bio">Bio</Label>
                     <Textarea
                       id="bio"
@@ -526,6 +544,11 @@ export default function ProfileSettings() {
           {/* Two-Factor Authentication */}
           <div className="mt-6">
             <TwoFactorSetup />
+          </div>
+
+          {/* Address Manager */}
+          <div className="mt-6">
+            <AddressManager />
           </div>
         </div>
       </section>

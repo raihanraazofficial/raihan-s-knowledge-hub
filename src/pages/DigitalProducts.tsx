@@ -89,9 +89,8 @@ export default function DigitalProducts() {
                           )}
                         </div>
                         <div className="flex gap-2">
-                          <Button 
-                            variant="outline"
-                            className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                        <Button 
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground"
                             onClick={() => addItem({
                               id: product.id,
                               type: 'product',

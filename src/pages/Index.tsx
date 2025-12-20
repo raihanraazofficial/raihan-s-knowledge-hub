@@ -891,7 +891,7 @@ export default function Index() {
                           <span className="text-muted-foreground line-through ml-2">৳{Number(resource.original_price).toLocaleString()}</span>
                         )}
                       </div>
-                      <Button className="bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-full transition-transform hover:scale-105">
+                      <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full transition-transform hover:scale-105">
                         <ShoppingCart className="h-4 w-4 mr-2" />
                         Add
                       </Button>

@@ -33,9 +33,14 @@ export function CartSheet() {
           <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
             <ShoppingCart className="h-12 w-12 mb-4 opacity-50" />
             <p>Your cart is empty</p>
-            <Link to="/courses">
-              <Button variant="link" className="mt-2">Browse Courses</Button>
-            </Link>
+            <div className="flex gap-2 mt-2">
+              <Link to="/courses">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">Browse Courses</Button>
+              </Link>
+              <Link to="/shop">
+                <Button variant="outline">Browse Products</Button>
+              </Link>
+            </div>
           </div>
         ) : (
           <>
