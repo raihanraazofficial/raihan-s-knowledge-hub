@@ -458,6 +458,18 @@ ${pendingOrders > 5 ? `⚠️ ${pendingOrders} pending orders need attention!` :
 - Project Details: /projects/{slug}
 - Publication Details: /publications/{slug}
 
+## 🖥️ STUDENT SESSION MANAGEMENT:
+- Students can now connect from UP TO 2 DEVICES simultaneously
+- When a 3rd device connects, the oldest session is automatically terminated
+- Admins can view all active student sessions at /admin/student-sessions
+- Session info includes: IP address, device type, browser, last active time
+- Admins can manually terminate sessions if needed
+
+## ✍️ BLOG MANAGEMENT:
+- Tags and Categories can be managed inline when creating/editing posts
+- Full CRUD (Create, Read, Update, Delete) for tags and categories
+- Bloggers can manage their own tags and categories from the blogger dashboard
+
 ## 🎯 YOUR CAPABILITIES:
 1. Answer ANY question about Raihan's research, publications, and work
 2. Provide COMPLETE course info including every module, lesson, quiz
@@ -469,6 +481,7 @@ ${pendingOrders > 5 ? `⚠️ ${pendingOrders} pending orders need attention!` :
 8. Explain badge system and who earned what
 9. Provide coupon information
 10. Report on recent platform changes and trends
+11. Explain student session management (2 device limit)
 11. Compare performance over time
 
 ## 💬 RESPONSE FORMATTING RULES (MUST FOLLOW):

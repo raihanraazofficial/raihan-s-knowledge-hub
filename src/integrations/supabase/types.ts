@@ -2217,6 +2217,7 @@ export type Database = {
           ip_address: string | null
           is_active: boolean
           last_active_at: string
+          location: string | null
           session_token: string
           user_id: string
         }
@@ -2227,6 +2228,7 @@ export type Database = {
           ip_address?: string | null
           is_active?: boolean
           last_active_at?: string
+          location?: string | null
           session_token: string
           user_id: string
         }
@@ -2237,6 +2239,7 @@ export type Database = {
           ip_address?: string | null
           is_active?: boolean
           last_active_at?: string
+          location?: string | null
           session_token?: string
           user_id?: string
         }
