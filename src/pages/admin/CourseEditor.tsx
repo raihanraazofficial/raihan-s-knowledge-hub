@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -727,6 +728,7 @@ export default function CourseEditor() {
             quiz_passing_score: lesson.quiz_passing_score || 70,
             parent_id: lesson.parent_id,
             lesson_type: lesson.lesson_type,
+            materials: (lesson.materials || []) as unknown as Json,
           };
 
           if (lesson.id.startsWith('new-')) {
