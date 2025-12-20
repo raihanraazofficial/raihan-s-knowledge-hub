@@ -395,10 +395,10 @@ export default function BlogPost() {
       }
     );
 
-    // Video embed: ::video[URL] - convert to a placeholder that we'll render specially
+    // Video embed: ::video[URL] - convert to HTML marker for proper rendering
     processed = processed.replace(
       /::video\[(https?:\/\/[^\]]+)\]/g,
-      (_, url) => `[VIDEO_EMBED:${url}]`
+      (_, url) => `\n\n<video-embed url="${url}"></video-embed>\n\n`
     );
 
     // Task lists: - [ ] and - [x]
@@ -925,9 +925,17 @@ export default function BlogPost() {
                           </a>
                         );
                       },
-                      p: ({ children }) => {
-                        // Check if paragraph contains a video embed placeholder
+                      p: ({ children, node }) => {
+                        // Check if paragraph contains video-embed element
                         const childText = String(children);
+                        
+                        // Handle video embed marker
+                        const videoMarkerMatch = childText.match(/<video-embed url="([^"]+)"><\/video-embed>/);
+                        if (videoMarkerMatch) {
+                          return <VideoEmbed url={videoMarkerMatch[1]} />;
+                        }
+                        
+                        // Handle old format as fallback
                         const videoMatch = childText.match(/\[VIDEO_EMBED:(https?:\/\/[^\]]+)\]/);
                         if (videoMatch) {
                           return <VideoEmbed url={videoMatch[1]} />;
@@ -938,12 +946,18 @@ export default function BlogPost() {
                           return <p className="text-foreground/90 mb-5 leading-relaxed text-[1.125rem]" dangerouslySetInnerHTML={{ __html: children }} />;
                         }
                         
-                        // Check if children array contains HTML strings
+                        // Check if children array contains HTML strings or video embeds
                         if (Array.isArray(children)) {
                           const hasHtml = children.some(child => 
-                            typeof child === 'string' && (child.includes('<span') || child.includes('<mark'))
+                            typeof child === 'string' && (child.includes('<span') || child.includes('<mark') || child.includes('<video-embed'))
                           );
                           if (hasHtml) {
+                            // Check for video embed in array
+                            const combinedText = children.map(child => typeof child === 'string' ? child : '').join('');
+                            const videoInArray = combinedText.match(/<video-embed url="([^"]+)"><\/video-embed>/);
+                            if (videoInArray) {
+                              return <VideoEmbed url={videoInArray[1]} />;
+                            }
                             const htmlContent = children.map(child => 
                               typeof child === 'string' ? child : ''
                             ).join('');
