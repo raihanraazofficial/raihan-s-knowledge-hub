@@ -78,6 +78,8 @@ interface Product {
   sales_count: number | null;
   tags: string[] | null;
   weight_kg: number | null;
+  inside_dhaka_delivery_per_kg: number | null;
+  outside_dhaka_delivery_per_kg: number | null;
 }
 
 export default function AdminProducts() {
@@ -139,6 +141,8 @@ export default function AdminProducts() {
             category: product.category,
             tags: product.tags,
             weight_kg: product.weight_kg,
+            inside_dhaka_delivery_per_kg: product.inside_dhaka_delivery_per_kg,
+            outside_dhaka_delivery_per_kg: product.outside_dhaka_delivery_per_kg,
           })
           .eq('id', product.id);
         if (error) throw error;
@@ -162,6 +166,8 @@ export default function AdminProducts() {
             category: product.category,
             tags: product.tags,
             weight_kg: product.weight_kg || 0,
+            inside_dhaka_delivery_per_kg: product.inside_dhaka_delivery_per_kg || 0,
+            outside_dhaka_delivery_per_kg: product.outside_dhaka_delivery_per_kg || 0,
           }]);
         if (error) throw error;
       }
@@ -272,6 +278,8 @@ export default function AdminProducts() {
       category: '',
       tags: [],
       weight_kg: 0,
+      inside_dhaka_delivery_per_kg: 20,
+      outside_dhaka_delivery_per_kg: 40,
     });
     setEditDialogOpen(true);
   };
@@ -1050,33 +1058,73 @@ export default function AdminProducts() {
             </div>
 
             {editProduct?.is_physical && (
-              <div className="grid grid-cols-3 gap-4 p-4 border rounded-lg">
-                <div className="space-y-2">
-                  <Label>Stock Quantity</Label>
-                  <Input
-                    type="number"
-                    value={editProduct?.stock_quantity || 0}
-                    onChange={(e) => setEditProduct({ ...editProduct, stock_quantity: parseInt(e.target.value) || 0 })}
-                  />
+              <div className="space-y-4 p-4 border rounded-lg">
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label>Stock Quantity</Label>
+                    <Input
+                      type="number"
+                      value={editProduct?.stock_quantity || 0}
+                      onChange={(e) => setEditProduct({ ...editProduct, stock_quantity: parseInt(e.target.value) || 0 })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Low Stock Threshold</Label>
+                    <Input
+                      type="number"
+                      value={editProduct?.low_stock_threshold || 5}
+                      onChange={(e) => setEditProduct({ ...editProduct, low_stock_threshold: parseInt(e.target.value) || 5 })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Weight (kg)</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={editProduct?.weight_kg || 0}
+                      onChange={(e) => setEditProduct({ ...editProduct, weight_kg: parseFloat(e.target.value) || 0 })}
+                      placeholder="e.g., 0.5"
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label>Low Stock Threshold</Label>
-                  <Input
-                    type="number"
-                    value={editProduct?.low_stock_threshold || 5}
-                    onChange={(e) => setEditProduct({ ...editProduct, low_stock_threshold: parseInt(e.target.value) || 5 })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Weight (kg)</Label>
-                  <Input
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    value={editProduct?.weight_kg || 0}
-                    onChange={(e) => setEditProduct({ ...editProduct, weight_kg: parseFloat(e.target.value) || 0 })}
-                    placeholder="e.g., 0.5"
-                  />
+                
+                {/* Delivery Charges */}
+                <div className="pt-3 border-t">
+                  <Label className="text-sm font-medium mb-3 block">Delivery Charges (per kg)</Label>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-muted-foreground text-sm">Inside Dhaka (৳/kg)</Label>
+                      <Input
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={editProduct?.inside_dhaka_delivery_per_kg || 0}
+                        onChange={(e) => setEditProduct({ ...editProduct, inside_dhaka_delivery_per_kg: parseFloat(e.target.value) || 0 })}
+                        placeholder="e.g., 20"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-muted-foreground text-sm">Outside Dhaka (৳/kg)</Label>
+                      <Input
+                        type="number"
+                        step="1"
+                        min="0"
+                        value={editProduct?.outside_dhaka_delivery_per_kg || 0}
+                        onChange={(e) => setEditProduct({ ...editProduct, outside_dhaka_delivery_per_kg: parseFloat(e.target.value) || 0 })}
+                        placeholder="e.g., 40"
+                      />
+                    </div>
+                  </div>
+                  {editProduct?.weight_kg && editProduct.weight_kg > 0 && (
+                    <div className="mt-3 p-3 bg-muted rounded-lg text-sm">
+                      <p className="text-muted-foreground">Estimated Delivery Charge for {editProduct.weight_kg}kg:</p>
+                      <div className="flex gap-4 mt-1 font-medium">
+                        <span>Inside Dhaka: ৳{Math.round((editProduct.weight_kg || 0) * (editProduct.inside_dhaka_delivery_per_kg || 0))}</span>
+                        <span>Outside Dhaka: ৳{Math.round((editProduct.weight_kg || 0) * (editProduct.outside_dhaka_delivery_per_kg || 0))}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

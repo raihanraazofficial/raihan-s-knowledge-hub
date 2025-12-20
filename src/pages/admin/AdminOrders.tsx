@@ -62,6 +62,8 @@ interface Order {
   billing_address?: string;
   billing_name?: string;
   billing_phone?: string;
+  is_replacement?: boolean;
+  replaced_at?: string;
 }
 
 export default function AdminOrders() {
@@ -405,7 +407,7 @@ export default function AdminOrders() {
         throw new Error('Product out of stock, cannot process replacement');
       }
 
-      // 2. Update order status back to verified with fresh shipment details
+      // 2. Update order status back to verified with fresh shipment details and mark as replacement
       await supabase
         .from('orders')
         .update({ 
@@ -416,6 +418,8 @@ export default function AdminOrders() {
           tracking_number: null,
           courier_name: null,
           shipment_notes: `Replacement for returned order. Original return processed.`,
+          is_replacement: true,
+          replaced_at: new Date().toISOString(),
         })
         .eq('id', order.id);
 

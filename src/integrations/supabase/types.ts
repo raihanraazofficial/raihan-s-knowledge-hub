@@ -897,10 +897,12 @@ export type Database = {
           featured_image: string | null
           fixed_costs: number | null
           id: string
+          inside_dhaka_delivery_per_kg: number | null
           is_featured: boolean | null
           is_physical: boolean | null
           low_stock_threshold: number | null
           original_price: number | null
+          outside_dhaka_delivery_per_kg: number | null
           price: number
           rating: number | null
           resource_type: string | null
@@ -923,10 +925,12 @@ export type Database = {
           featured_image?: string | null
           fixed_costs?: number | null
           id?: string
+          inside_dhaka_delivery_per_kg?: number | null
           is_featured?: boolean | null
           is_physical?: boolean | null
           low_stock_threshold?: number | null
           original_price?: number | null
+          outside_dhaka_delivery_per_kg?: number | null
           price: number
           rating?: number | null
           resource_type?: string | null
@@ -949,10 +953,12 @@ export type Database = {
           featured_image?: string | null
           fixed_costs?: number | null
           id?: string
+          inside_dhaka_delivery_per_kg?: number | null
           is_featured?: boolean | null
           is_physical?: boolean | null
           low_stock_threshold?: number | null
           original_price?: number | null
+          outside_dhaka_delivery_per_kg?: number | null
           price?: number
           rating?: number | null
           resource_type?: string | null
@@ -1277,12 +1283,14 @@ export type Database = {
           discount_amount: number | null
           id: string
           is_physical_product: boolean | null
+          is_replacement: boolean | null
           notes: string | null
           order_number: string
           payment_method: string | null
           payment_phone: string | null
           product_id: string
           product_type: string
+          replaced_at: string | null
           shipment_notes: string | null
           shipment_status: string | null
           shipped_at: string | null
@@ -1311,12 +1319,14 @@ export type Database = {
           discount_amount?: number | null
           id?: string
           is_physical_product?: boolean | null
+          is_replacement?: boolean | null
           notes?: string | null
           order_number: string
           payment_method?: string | null
           payment_phone?: string | null
           product_id: string
           product_type: string
+          replaced_at?: string | null
           shipment_notes?: string | null
           shipment_status?: string | null
           shipped_at?: string | null
@@ -1345,12 +1355,14 @@ export type Database = {
           discount_amount?: number | null
           id?: string
           is_physical_product?: boolean | null
+          is_replacement?: boolean | null
           notes?: string | null
           order_number?: string
           payment_method?: string | null
           payment_phone?: string | null
           product_id?: string
           product_type?: string
+          replaced_at?: string | null
           shipment_notes?: string | null
           shipment_status?: string | null
           shipped_at?: string | null
