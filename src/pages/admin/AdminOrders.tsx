@@ -58,6 +58,9 @@ interface Order {
   shipment_notes?: string;
   shipped_at?: string;
   delivered_at?: string;
+  billing_address?: string;
+  billing_name?: string;
+  billing_phone?: string;
 }
 
 export default function AdminOrders() {
@@ -154,6 +157,10 @@ export default function AdminOrders() {
                 paymentMethod: order.payment_method || 'Mobile Banking',
                 transactionId: order.transaction_id || '',
                 verifiedAt: new Date().toISOString(),
+                shippingAddress: order.shipping_address,
+                billingAddress: order.billing_address,
+                billingName: order.billing_name,
+                billingPhone: order.billing_phone,
               },
             });
 
