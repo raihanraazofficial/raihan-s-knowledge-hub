@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Layout } from '@/components/layout/Layout';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Download, GraduationCap, Briefcase, Award, Code, Wrench, ArrowRight } from 'lucide-react';
+import { Download, GraduationCap, Briefcase, Award, Code, Wrench, ArrowRight, BookOpen, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import ReactMarkdown from 'react-markdown';
@@ -52,17 +52,17 @@ export default function CV() {
 
   const education = [
     {
-      degree: "Bachelor of Science in Electrical and Electronic Engineering",
-      institution: "University Name, Bangladesh",
-      period: "Expected Graduation: 2025",
-      description: "Focused on power systems, control systems, and applications of AI in electrical engineering.",
-      current: true,
+      degree: "Master of Science (M.Sc.) in Electrical and Electronic Engineering",
+      institution: "American International University-Bangladesh (AIUB)",
+      period: "July 2025",
+      description: "Specialized in Power Systems and AI/ML applications in electrical engineering.",
+      current: false,
     },
     {
-      degree: "Higher Secondary Certificate (HSC)",
-      institution: "College Name, Bangladesh",
-      period: "Year of Completion",
-      description: "Science group with focus on Physics, Chemistry, and Mathematics.",
+      degree: "Bachelor of Science (B.Sc.) in Electrical and Electronic Engineering",
+      institution: "American International University-Bangladesh (AIUB)",
+      period: "July 2023",
+      description: "Graduated with Dean's List Honors for Academic Excellence. Best Capstone Project Award for Deep Learning Based ATM-Booth Security System.",
       current: false,
     },
   ];
@@ -70,38 +70,78 @@ export default function CV() {
   const experience = [
     {
       title: "Research Assistant",
-      company: "Research Lab / Institution Name",
-      period: "2023 - Present",
+      company: "BRAC University",
+      period: "July 2025 - Present",
       responsibilities: [
-        "Conducted research on AI applications in power system optimization",
-        "Developed machine learning models for energy forecasting",
-        "Published research papers in peer-reviewed journals",
+        "Conducting research on power systems and renewable energy integration",
+        "Working with advanced simulation tools for power system analysis",
+        "Collaborating with faculty on research publications and projects",
       ],
       current: true,
     },
     {
-      title: "Teaching Assistant",
-      company: "University Name",
-      period: "2022 - 2023",
+      title: "Research Associate",
+      company: "Institute of Water Modelling (IWM)",
+      period: "April 2025 - July 2025",
       responsibilities: [
-        "Assisted in conducting lab sessions for circuit analysis courses",
-        "Mentored junior students in project work",
+        "TARERAP Project under Asian Development Bank (ADB)",
+        "Technical Assistance for Renewable Energy Resource Assessment",
+        "Power Sector Planning in Bangladesh - data analysis and modeling",
+      ],
+      current: false,
+    },
+    {
+      title: "Research Assistant",
+      company: "American International University-Bangladesh (AIUB)",
+      period: "July 2024 - January 2025",
+      responsibilities: [
+        "Research under Dr. Shameem Ahmad (now Associate Professor at BRAC University)",
+        "AI/ML applications in power systems optimization",
+        "Published research papers on deep learning applications",
+      ],
+      current: false,
+    },
+    {
+      title: "Engineer Intern",
+      company: "Dhaka Electric Supply Company (DESCO)",
+      period: "May 2023 - June 2023",
+      responsibilities: [
+        "Practical experience in power distribution systems",
+        "Grid operations and maintenance procedures",
+        "Electrical engineering applications in real-world scenarios",
       ],
       current: false,
     },
   ];
 
+  const teaching = [
+    {
+      title: "Instructor",
+      program: "8-Weeks Skill Development Program in Advanced Power System Analysis",
+      tool: "DIgSILENT PowerFactory",
+      description: "Teaching advanced power system analysis techniques using industry-standard simulation software.",
+    },
+  ];
+
   const skills = {
-    "Programming Languages": ["Python", "MATLAB", "C/C++", "JavaScript"],
-    "AI/ML Frameworks": ["TensorFlow", "PyTorch", "Scikit-learn", "Keras"],
-    "Engineering Tools": ["ETAP", "Simulink", "PSpice", "AutoCAD"],
-    "Other Skills": ["Research Writing", "Data Analysis", "LaTeX", "Git"],
+    "Power System Tools": ["DIgSILENT PowerFactory", "PSCAD", "ETAP", "Simulink", "PSpice"],
+    "Programming & AI/ML": ["Python", "TensorFlow", "PyTorch", "MATLAB", "Scikit-learn", "Keras"],
+    "Networking (CCNA)": ["Routing & Switching", "Network Security", "TCP/IP", "Cisco IOS"],
+    "Other Skills": ["PLC Programming", "SCADA", "Research Writing", "LaTeX", "Git", "Data Analysis"],
   };
 
+  const certifications = [
+    { title: "CCNA: Introduction to Networks", organization: "Cisco", year: "2024" },
+    { title: "CCNA: Switching, Routing, and Wireless Essentials", organization: "Cisco", year: "2024" },
+    { title: "CCNA: Enterprise Networking, Security, and Automation", organization: "Cisco", year: "2024" },
+    { title: "PSCAD Power System Simulation", organization: "Manitoba Hydro", year: "2024" },
+    { title: "Research Methodology", organization: "AIUB", year: "2024" },
+    { title: "DIgSILENT PowerFactory", organization: "Professional Training", year: "2024" },
+  ];
+
   const awards = [
-    { title: "Academic Excellence Award", organization: "University Name", year: "2023" },
-    { title: "Best Paper Award", organization: "Conference Name", year: "2023" },
-    { title: "Research Grant Recipient", organization: "Funding Organization", year: "2022" },
+    { title: "Dean's List Honors", organization: "AIUB", year: "2023", description: "For Academic Excellence" },
+    { title: "Dean's Award - Best Capstone Project", organization: "AIUB", year: "2023", description: "Deep Learning Based ATM-Booth Security System" },
   ];
 
   // If there's dynamic content, show that instead
@@ -117,7 +157,7 @@ export default function CV() {
                 {page.title || 'Curriculum Vitae'}
               </h1>
               <p className="text-xl text-muted-foreground mb-8">
-                Academic and Professional Background
+                Raihan Uddin (Raaz) - Research Assistant at BRAC University
               </p>
               <Button size="lg">
                 <Download className="mr-2 h-5 w-5" />
@@ -147,8 +187,11 @@ export default function CV() {
           <div className="max-w-3xl mx-auto text-center">
             <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
             <h1 className="text-5xl md:text-6xl font-bold font-serif mb-6">Curriculum Vitae</h1>
-            <p className="text-xl text-muted-foreground mb-8">
-              Academic and Professional Background
+            <p className="text-xl text-muted-foreground mb-2">
+              Raihan Uddin (Raaz)
+            </p>
+            <p className="text-lg text-primary mb-8">
+              Research Assistant at BRAC University
             </p>
             <Button size="lg">
               <Download className="mr-2 h-5 w-5" />
@@ -182,15 +225,14 @@ export default function CV() {
                   {education.map((edu, index) => (
                     <div 
                       key={index}
-                      className={`relative pl-8 pb-6 ${index !== education.length - 1 ? 'border-l-2' : ''} ${edu.current ? 'border-primary' : 'border-border'}`}
+                      className={`relative pl-8 pb-6 ${index !== education.length - 1 ? 'border-l-2' : ''} border-border`}
                     >
                       {/* Timeline Dot */}
-                      <div className={`absolute -left-2.5 top-0 h-5 w-5 rounded-full border-4 ${edu.current ? 'bg-primary border-primary/20' : 'bg-muted border-border'}`} />
+                      <div className="absolute -left-2.5 top-0 h-5 w-5 rounded-full border-4 bg-amber-500 border-amber-500/20" />
                       
                       <div className="p-6 rounded-2xl bg-muted/50 border border-border hover:border-primary/30 transition-colors">
                         <div className="flex items-start justify-between gap-4 mb-2">
                           <h3 className="font-semibold text-lg">{edu.degree}</h3>
-                          {edu.current && <Badge className="bg-green-500 text-white border-0">Current</Badge>}
                         </div>
                         <p className="text-primary font-medium mb-1">{edu.institution}</p>
                         <p className="text-sm text-muted-foreground mb-3">{edu.period}</p>
@@ -239,6 +281,34 @@ export default function CV() {
                 </div>
               </section>
 
+              {/* Teaching */}
+              <section>
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="p-3 rounded-xl bg-primary/10">
+                    <BookOpen className="h-6 w-6 text-primary" />
+                  </div>
+                  <h2 className="text-3xl font-bold font-serif">Teaching</h2>
+                </div>
+                
+                <div className="space-y-4">
+                  {teaching.map((item, index) => (
+                    <div 
+                      key={index}
+                      className="p-6 rounded-2xl bg-muted/50 border border-border hover:border-primary/30 transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-4 mb-2">
+                        <h3 className="font-semibold text-lg">{item.title}</h3>
+                        <Badge variant="outline" className="border-amber-500/50 text-amber-600 dark:text-amber-400">
+                          {item.tool}
+                        </Badge>
+                      </div>
+                      <p className="text-primary font-medium mb-2">{item.program}</p>
+                      <p className="text-muted-foreground">{item.description}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
               {/* Skills */}
               <section>
                 <div className="flex items-center gap-4 mb-8">
@@ -274,25 +344,52 @@ export default function CV() {
                 </div>
               </section>
 
-              {/* Awards */}
+              {/* Certifications */}
               <section>
                 <div className="flex items-center gap-4 mb-8">
                   <div className="p-3 rounded-xl bg-primary/10">
                     <Award className="h-6 w-6 text-primary" />
                   </div>
+                  <h2 className="text-3xl font-bold font-serif">Certifications</h2>
+                </div>
+                
+                <div className="grid md:grid-cols-2 gap-4">
+                  {certifications.map((cert, index) => (
+                    <div 
+                      key={index}
+                      className="p-4 rounded-xl bg-muted/50 border border-border hover:border-primary/30 transition-colors flex items-start gap-4"
+                    >
+                      <div className="p-2 rounded-lg bg-amber-500/10">
+                        <Award className="h-5 w-5 text-amber-500" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-sm mb-1">{cert.title}</h4>
+                        <p className="text-xs text-muted-foreground">{cert.organization} • {cert.year}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Awards */}
+              <section>
+                <div className="flex items-center gap-4 mb-8">
+                  <div className="p-3 rounded-xl bg-amber-500/10">
+                    <Award className="h-6 w-6 text-amber-500" />
+                  </div>
                   <h2 className="text-3xl font-bold font-serif">Awards & Achievements</h2>
                 </div>
                 
-                <div className="grid md:grid-cols-3 gap-4">
+                <div className="grid md:grid-cols-2 gap-4">
                   {awards.map((award, index) => (
                     <div 
                       key={index}
-                      className="p-6 rounded-2xl bg-muted/50 border border-border hover:border-amber-500/50 transition-colors group"
+                      className="p-6 rounded-2xl bg-gradient-to-br from-amber-500/10 to-amber-500/5 border border-amber-500/20 hover:border-amber-500/50 transition-colors group"
                     >
                       <Award className="h-8 w-8 text-amber-500 mb-3 group-hover:scale-110 transition-transform" />
                       <h4 className="font-semibold mb-1">{award.title}</h4>
-                      <p className="text-sm text-muted-foreground">{award.organization}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{award.year}</p>
+                      <p className="text-sm text-primary mb-1">{award.organization} • {award.year}</p>
+                      <p className="text-sm text-muted-foreground">{award.description}</p>
                     </div>
                   ))}
                 </div>
@@ -312,6 +409,13 @@ export default function CV() {
                   </Button>
                   <Button asChild variant="outline" size="lg">
                     <Link to="/projects">View Projects</Link>
+                  </Button>
+                  <Button asChild variant="outline" size="lg">
+                    <a href="https://scholar.google.com/citations?user=SG5fTiYAAAAJ&hl=en" target="_blank" rel="noopener noreferrer">
+                      <GraduationCap className="mr-2 h-4 w-4" />
+                      Google Scholar
+                      <ExternalLink className="ml-2 h-4 w-4" />
+                    </a>
                   </Button>
                 </div>
               </section>
