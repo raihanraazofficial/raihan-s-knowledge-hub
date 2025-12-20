@@ -48,12 +48,40 @@ const FONT_MAP: Record<string, string> = {
   'montserrat': "'Montserrat', sans-serif",
 };
 
-// Callout icons and styles
-const CALLOUT_CONFIG: Record<string, { icon: typeof Info; bgClass: string; borderClass: string; iconClass: string }> = {
-  info: { icon: Info, bgClass: 'bg-blue-500/10', borderClass: 'border-blue-500/50', iconClass: 'text-blue-500' },
-  warning: { icon: AlertTriangle, bgClass: 'bg-amber-500/10', borderClass: 'border-amber-500/50', iconClass: 'text-amber-500' },
-  tip: { icon: Lightbulb, bgClass: 'bg-green-500/10', borderClass: 'border-green-500/50', iconClass: 'text-green-500' },
-  danger: { icon: AlertCircle, bgClass: 'bg-red-500/10', borderClass: 'border-red-500/50', iconClass: 'text-red-500' },
+// Callout icons and styles with distinct colors
+const CALLOUT_CONFIG: Record<string, { icon: typeof Info; label: string; bgClass: string; borderClass: string; iconClass: string; textClass: string }> = {
+  info: { 
+    icon: Info, 
+    label: 'তথ্য',
+    bgClass: 'bg-sky-500/10 dark:bg-sky-500/20', 
+    borderClass: 'border-sky-500', 
+    iconClass: 'text-sky-600 dark:text-sky-400',
+    textClass: 'text-sky-900 dark:text-sky-100'
+  },
+  warning: { 
+    icon: AlertTriangle, 
+    label: 'সতর্কতা',
+    bgClass: 'bg-amber-500/10 dark:bg-amber-500/20', 
+    borderClass: 'border-amber-500', 
+    iconClass: 'text-amber-600 dark:text-amber-400',
+    textClass: 'text-amber-900 dark:text-amber-100'
+  },
+  tip: { 
+    icon: Lightbulb, 
+    label: 'টিপস',
+    bgClass: 'bg-emerald-500/10 dark:bg-emerald-500/20', 
+    borderClass: 'border-emerald-500', 
+    iconClass: 'text-emerald-600 dark:text-emerald-400',
+    textClass: 'text-emerald-900 dark:text-emerald-100'
+  },
+  danger: { 
+    icon: AlertCircle, 
+    label: 'বিপদ',
+    bgClass: 'bg-rose-500/10 dark:bg-rose-500/20', 
+    borderClass: 'border-rose-500', 
+    iconClass: 'text-rose-600 dark:text-rose-400',
+    textClass: 'text-rose-900 dark:text-rose-100'
+  },
 };
 
 export function MarkdownRenderer({ content, className, showToc = true }: MarkdownRendererProps) {
@@ -171,11 +199,16 @@ export function MarkdownRenderer({ content, className, showToc = true }: Markdow
       (_, url, filename) => `<!--DOWNLOAD:${url}:${filename || 'file'}-->`
     );
 
-    // Callouts: :::info, :::warning, :::tip, :::danger (handle various line endings)
+    // Callouts: :::info, :::warning, :::tip, :::danger
+    // Supports both single-line (:::info content :::) and multi-line formats
     ['info', 'warning', 'tip', 'danger'].forEach(type => {
-      // Match callouts with flexible line endings and content
-      const regex = new RegExp(`:::${type}[\\r\\n]+([\\s\\S]*?)[\\r\\n]+:::`, 'g');
-      processed = processed.replace(regex, (_, content) => `<!--CALLOUT:${type}:${content.trim()}-->`);
+      // Multi-line format: :::type\ncontent\n:::
+      const multiLineRegex = new RegExp(`:::${type}[\\r\\n]+([\\s\\S]*?)[\\r\\n]*:::`, 'g');
+      processed = processed.replace(multiLineRegex, (_, content) => `<!--CALLOUT:${type}:${content.trim()}-->`);
+      
+      // Single-line format: :::type content :::
+      const singleLineRegex = new RegExp(`:::${type}\\s+([^:]+?)\\s*:::`, 'g');
+      processed = processed.replace(singleLineRegex, (_, content) => `<!--CALLOUT:${type}:${content.trim()}-->`);
     });
 
     // Spoiler: :::spoiler[title]...:::
@@ -235,75 +268,129 @@ export function MarkdownRenderer({ content, className, showToc = true }: Markdow
       );
     }
 
-    // PDF
+    // PDF with embedded preview
     const pdfMatch = text.match(/<!--PDF:(.+?):(.+?)-->/);
     if (pdfMatch) {
       const [, url, title] = pdfMatch;
       return (
-        <Card className="my-4">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <FileText className="h-8 w-8 text-red-500" />
-              <div>
-                <p className="font-medium">{title}</p>
-                <p className="text-sm text-muted-foreground">PDF Document</p>
+        <Card className="my-6 overflow-hidden">
+          <div className="bg-gradient-to-r from-rose-500/10 to-rose-600/10 dark:from-rose-500/20 dark:to-rose-600/20 p-4 border-b">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-rose-500/20 rounded-lg">
+                  <FileText className="h-6 w-6 text-rose-600 dark:text-rose-400" />
+                </div>
+                <div>
+                  <p className="font-semibold text-rose-900 dark:text-rose-100">{title}</p>
+                  <p className="text-xs text-rose-700/70 dark:text-rose-300/70">PDF ডকুমেন্ট</p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" className="border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-700 dark:text-rose-300 dark:hover:bg-rose-900/30" asChild>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    <Play className="h-4 w-4 mr-1" /> খুলুন
+                  </a>
+                </Button>
+                <Button size="sm" className="bg-rose-600 hover:bg-rose-700 text-white" asChild>
+                  <a href={url} download={title.replace(/\s+/g, '-') + '.pdf'}>
+                    <Download className="h-4 w-4 mr-1" /> ডাউনলোড
+                  </a>
+                </Button>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" asChild>
-                <a href={url} target="_blank" rel="noopener noreferrer">
-                  <Play className="h-4 w-4 mr-1" /> View
-                </a>
-              </Button>
-              <Button size="sm" asChild>
-                <a href={url} download>
-                  <Download className="h-4 w-4 mr-1" /> Download
-                </a>
-              </Button>
-            </div>
+          </div>
+          <CardContent className="p-0">
+            <iframe 
+              src={`${url}#toolbar=0&navpanes=0`}
+              className="w-full h-[400px] border-0"
+              title={title}
+            />
           </CardContent>
         </Card>
       );
     }
 
-    // Download
+    // Download button with enhanced styling
     const downloadMatch = text.match(/<!--DOWNLOAD:(.+?):(.+?)-->/);
     if (downloadMatch) {
       const [, url, filename] = downloadMatch;
       const ext = filename.split('.').pop()?.toUpperCase() || 'FILE';
+      const isImage = ['JPG', 'JPEG', 'PNG', 'GIF', 'WEBP', 'SVG'].includes(ext);
+      const isPdf = ext === 'PDF';
+      const isDoc = ['DOC', 'DOCX', 'XLS', 'XLSX', 'PPT', 'PPTX'].includes(ext);
+      const isZip = ['ZIP', 'RAR', '7Z', 'TAR', 'GZ'].includes(ext);
+      
+      const getBgColor = () => {
+        if (isPdf) return 'from-rose-500/10 to-rose-600/10 dark:from-rose-500/20 dark:to-rose-600/20';
+        if (isImage) return 'from-violet-500/10 to-violet-600/10 dark:from-violet-500/20 dark:to-violet-600/20';
+        if (isDoc) return 'from-blue-500/10 to-blue-600/10 dark:from-blue-500/20 dark:to-blue-600/20';
+        if (isZip) return 'from-amber-500/10 to-amber-600/10 dark:from-amber-500/20 dark:to-amber-600/20';
+        return 'from-slate-500/10 to-slate-600/10 dark:from-slate-500/20 dark:to-slate-600/20';
+      };
+      
+      const getIconColor = () => {
+        if (isPdf) return 'text-rose-600 dark:text-rose-400';
+        if (isImage) return 'text-violet-600 dark:text-violet-400';
+        if (isDoc) return 'text-blue-600 dark:text-blue-400';
+        if (isZip) return 'text-amber-600 dark:text-amber-400';
+        return 'text-slate-600 dark:text-slate-400';
+      };
+      
+      const getBtnColor = () => {
+        if (isPdf) return 'bg-rose-600 hover:bg-rose-700';
+        if (isImage) return 'bg-violet-600 hover:bg-violet-700';
+        if (isDoc) return 'bg-blue-600 hover:bg-blue-700';
+        if (isZip) return 'bg-amber-600 hover:bg-amber-700';
+        return 'bg-slate-600 hover:bg-slate-700';
+      };
+
       return (
-        <Card className="my-4">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Download className="h-8 w-8 text-blue-500" />
-              <div>
-                <p className="font-medium">{filename}</p>
-                <p className="text-sm text-muted-foreground">{ext} File</p>
+        <Card className="my-6 overflow-hidden">
+          <div className={cn('bg-gradient-to-r p-4', getBgColor())}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={cn('p-2 rounded-lg', getBgColor())}>
+                  <Download className={cn('h-6 w-6', getIconColor())} />
+                </div>
+                <div>
+                  <p className="font-semibold">{filename}</p>
+                  <p className="text-xs text-muted-foreground">{ext} ফাইল</p>
+                </div>
               </div>
+              <Button size="sm" className={cn('text-white', getBtnColor())} asChild>
+                <a href={url} download={filename}>
+                  <Download className="h-4 w-4 mr-2" /> ডাউনলোড করুন
+                </a>
+              </Button>
             </div>
-            <Button size="sm" asChild>
-              <a href={url} download={filename}>
-                <Download className="h-4 w-4 mr-1" /> Download
-              </a>
-            </Button>
-          </CardContent>
+          </div>
         </Card>
       );
     }
 
-    // Callout
+    // Callout with enhanced styling
     const calloutMatch = text.match(/<!--CALLOUT:(info|warning|tip|danger):(.+?)-->/s);
     if (calloutMatch) {
-      const [, type, content] = calloutMatch;
+      const [, type, calloutContent] = calloutMatch;
       const config = CALLOUT_CONFIG[type];
       const Icon = config.icon;
       return (
-        <div className={cn('my-4 p-4 rounded-lg border-l-4', config.bgClass, config.borderClass)}>
+        <div className={cn(
+          'my-6 p-4 rounded-xl border-l-4 shadow-sm',
+          config.bgClass, 
+          config.borderClass
+        )}>
           <div className="flex items-start gap-3">
-            <Icon className={cn('h-5 w-5 mt-0.5 flex-shrink-0', config.iconClass)} />
-            <div className="flex-1">
-              <p className="font-semibold capitalize mb-1">{type}</p>
-              <p className="text-sm">{content}</p>
+            <div className={cn('p-1.5 rounded-full', config.bgClass)}>
+              <Icon className={cn('h-5 w-5 flex-shrink-0', config.iconClass)} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className={cn('font-bold text-sm uppercase tracking-wide mb-1', config.iconClass)}>
+                {config.label}
+              </p>
+              <p className={cn('text-sm leading-relaxed', config.textClass)}>
+                {calloutContent}
+              </p>
             </div>
           </div>
         </div>
