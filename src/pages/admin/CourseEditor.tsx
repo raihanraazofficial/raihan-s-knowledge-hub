@@ -21,7 +21,8 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock, FolderOpen, Target, AlertCircle, X } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock, FolderOpen, Target, AlertCircle, X, FileText } from 'lucide-react';
+import { LessonMaterialsEditor } from '@/components/lesson/LessonMaterialsEditor';
 import { CourseStudentAnalytics } from '@/components/admin/CourseStudentAnalytics';
 import { CourseAnalytics } from '@/components/admin/CourseAnalytics';
 import { CourseTeachersManager } from '@/components/admin/CourseTeachersManager';
@@ -73,6 +74,12 @@ const courseSchema = z.object({
 
 type CourseFormData = z.infer<typeof courseSchema>;
 
+interface Material {
+  type: string;
+  name: string;
+  url: string;
+}
+
 interface Lesson {
   id: string;
   title: string;
@@ -86,6 +93,7 @@ interface Lesson {
   quiz_passing_score: number | null;
   parent_id: string | null;
   lesson_type: 'section' | 'lesson' | 'quiz';
+  materials: Material[];
 }
 
 interface SortableSectionCardProps {
@@ -213,6 +221,12 @@ function SortableLessonCard({
             className="font-mono text-sm"
           />
         </div>
+
+        {/* Lesson Materials */}
+        <LessonMaterialsEditor
+          materials={lesson.materials || []}
+          onChange={(materials) => onUpdate(lesson.id, 'materials', materials)}
+        />
 
         {/* Quiz Settings */}
         <div className="grid gap-4 md:grid-cols-2">
@@ -609,6 +623,7 @@ export default function CourseEditor() {
         ...l,
         lesson_type: (l.lesson_type || 'lesson') as 'section' | 'lesson' | 'quiz',
         parent_id: l.parent_id || null,
+        materials: Array.isArray(l.materials) ? (l.materials as unknown as Material[]) : [],
       })));
     }
   }, [courseLessons]);
@@ -810,6 +825,7 @@ export default function CourseEditor() {
       quiz_passing_score: 70,
       parent_id: parentId,
       lesson_type: type,
+      materials: [],
     };
     setLessons([...lessons, newLesson]);
   };

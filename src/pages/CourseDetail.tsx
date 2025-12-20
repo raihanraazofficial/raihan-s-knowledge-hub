@@ -22,6 +22,8 @@ import { CourseInstructors } from '@/components/course/CourseInstructors';
 import { CourseShare } from '@/components/course/CourseShare';
 import { CourseReviews } from '@/components/course/CourseReviews';
 import { WishlistButton } from '@/components/course/WishlistButton';
+import { RelatedCourses } from '@/components/course/RelatedCourses';
+import { ActivityFeed } from '@/components/course/ActivityFeed';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import confetti from 'canvas-confetti';
 
@@ -905,6 +907,20 @@ export default function CourseDetail() {
                   )}
                 </CardContent>
               </Card>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Related Courses & Activity Feed Section */}
+      <section className="py-12 bg-slate-900">
+        <div className="container">
+          <div className="grid lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2">
+              <RelatedCourses courseId={course.id} />
+            </div>
+            <div>
+              <ActivityFeed />
             </div>
           </div>
         </div>

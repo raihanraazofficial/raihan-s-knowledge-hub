@@ -575,6 +575,7 @@ export type Database = {
           id: string
           is_free: boolean | null
           lesson_type: string
+          materials: Json | null
           order_index: number | null
           parent_id: string | null
           quiz_passing_score: number | null
@@ -592,6 +593,7 @@ export type Database = {
           id?: string
           is_free?: boolean | null
           lesson_type?: string
+          materials?: Json | null
           order_index?: number | null
           parent_id?: string | null
           quiz_passing_score?: number | null
@@ -609,6 +611,7 @@ export type Database = {
           id?: string
           is_free?: boolean | null
           lesson_type?: string
+          materials?: Json | null
           order_index?: number | null
           parent_id?: string | null
           quiz_passing_score?: number | null
