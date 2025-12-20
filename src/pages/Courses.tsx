@@ -5,12 +5,15 @@ import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
-import { Star, Users, Clock, Award, Loader2 } from 'lucide-react';
+import { Star, Users, Clock, Award, Loader2, ShoppingCart, Check } from 'lucide-react';
 import { AnimatedSection } from '@/hooks/useScrollAnimation';
 import { CourseShare } from '@/components/course/CourseShare';
 import { WishlistButton } from '@/components/course/WishlistButton';
+import { useCart } from '@/hooks/useCart';
 
 export default function Courses() {
+  const { addItem, isInCart } = useCart();
+  
   const { data: courses = [], isLoading } = useQuery({
     queryKey: ['all-courses'],
     queryFn: async () => {
@@ -22,6 +25,18 @@ export default function Courses() {
       return data;
     },
   });
+
+  const handleAddToCart = (course: typeof courses[0]) => {
+    addItem({
+      id: course.id,
+      title: course.title,
+      price: course.price,
+      originalPrice: course.original_price || undefined,
+      image: course.featured_image || undefined,
+      type: 'course',
+      slug: course.slug,
+    });
+  };
 
   return (
     <Layout>
@@ -95,9 +110,20 @@ export default function Courses() {
                         <div className="flex items-center gap-2">
                           <WishlistButton courseId={course.id} />
                           <CourseShare courseTitle={course.title} courseSlug={course.slug} />
-                          <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
-                            <Link to={`/courses/${course.slug}`}>Enroll Now</Link>
-                          </Button>
+                          {isInCart(course.id) ? (
+                            <Button disabled className="bg-green-600 text-white">
+                              <Check className="h-4 w-4 mr-1" />
+                              In Cart
+                            </Button>
+                          ) : (
+                            <Button 
+                              onClick={() => handleAddToCart(course)}
+                              className="bg-amber-500 hover:bg-amber-600 text-slate-900"
+                            >
+                              <ShoppingCart className="h-4 w-4 mr-1" />
+                              Add to Cart
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </CardFooter>
