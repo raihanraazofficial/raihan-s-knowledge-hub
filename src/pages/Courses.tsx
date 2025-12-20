@@ -5,7 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
-import { Star, Users, Clock, Award, Loader2, ShoppingCart, Check } from 'lucide-react';
+import { Star, Users, Clock, Award, Loader2, ShoppingCart, Check, Eye } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatedSection } from '@/hooks/useScrollAnimation';
 import { CourseShare } from '@/components/course/CourseShare';
 import { WishlistButton } from '@/components/course/WishlistButton';
@@ -13,6 +14,7 @@ import { useCart } from '@/hooks/useCart';
 
 export default function Courses() {
   const { addItem, isInCart } = useCart();
+  const navigate = useNavigate();
   
   const { data: courses = [], isLoading } = useQuery({
     queryKey: ['all-courses'],
@@ -111,17 +113,20 @@ export default function Courses() {
                           <WishlistButton courseId={course.id} />
                           <CourseShare courseTitle={course.title} courseSlug={course.slug} />
                           {isInCart(course.id) ? (
-                            <Button disabled className="bg-green-600 text-white">
-                              <Check className="h-4 w-4 mr-1" />
-                              In Cart
+                            <Button 
+                              onClick={() => navigate('/cart')}
+                              className="bg-green-600 hover:bg-green-700 text-white"
+                            >
+                              <Eye className="h-4 w-4 mr-1" />
+                              View Cart
                             </Button>
                           ) : (
                             <Button 
                               onClick={() => handleAddToCart(course)}
+                              size="icon"
                               className="bg-amber-500 hover:bg-amber-600 text-slate-900"
                             >
-                              <ShoppingCart className="h-4 w-4 mr-1" />
-                              Add to Cart
+                              <ShoppingCart className="h-4 w-4" />
                             </Button>
                           )}
                         </div>

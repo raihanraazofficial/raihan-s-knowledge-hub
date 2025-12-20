@@ -34,10 +34,78 @@ export default function CartCheckout() {
 
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
 
   const finalPrice = Math.max(0, totalPrice - discountAmount);
+
+  const applyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    
+    setCouponLoading(true);
+    try {
+      const { data: coupon, error } = await supabase
+        .from('coupons')
+        .select('*')
+        .eq('code', couponCode.toUpperCase())
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!coupon) {
+        toast({ title: 'Invalid coupon', description: 'This coupon code is not valid.', variant: 'destructive' });
+        return;
+      }
+
+      // Check validity dates
+      const now = new Date();
+      if (coupon.valid_from && new Date(coupon.valid_from) > now) {
+        toast({ title: 'Coupon not active', description: 'This coupon is not yet active.', variant: 'destructive' });
+        return;
+      }
+      if (coupon.valid_until && new Date(coupon.valid_until) < now) {
+        toast({ title: 'Coupon expired', description: 'This coupon has expired.', variant: 'destructive' });
+        return;
+      }
+
+      // Check usage limit
+      if (coupon.max_uses && coupon.used_count >= coupon.max_uses) {
+        toast({ title: 'Coupon exhausted', description: 'This coupon has reached its usage limit.', variant: 'destructive' });
+        return;
+      }
+
+      // Check minimum purchase
+      if (coupon.min_purchase && totalPrice < coupon.min_purchase) {
+        toast({ title: 'Minimum not met', description: `Minimum purchase of ৳${coupon.min_purchase} required.`, variant: 'destructive' });
+        return;
+      }
+
+      // Calculate discount
+      let discount = 0;
+      if (coupon.discount_type === 'percentage') {
+        discount = (totalPrice * coupon.discount_value) / 100;
+      } else {
+        discount = coupon.discount_value;
+      }
+      discount = Math.min(discount, totalPrice); // Can't discount more than total
+
+      setAppliedCoupon(coupon);
+      setDiscountAmount(discount);
+      toast({ title: 'Coupon applied!', description: `You saved ৳${discount.toFixed(0)}` });
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message || 'Failed to apply coupon.', variant: 'destructive' });
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setDiscountAmount(0);
+    setCouponCode('');
+    toast({ title: 'Coupon removed' });
+  };
 
   const PAYMENT_NUMBERS = {
     bkash: '01970736970',
@@ -241,10 +309,65 @@ export default function CartCheckout() {
                   </div>
                 ))}
 
-                <div className="border-t border-slate-700 pt-4">
+                {/* Coupon Section */}
+                <div className="border-t border-slate-700 pt-4 space-y-3">
+                  <Label className="text-slate-300 flex items-center gap-2">
+                    <Tag className="h-4 w-4" />
+                    Apply Coupon
+                  </Label>
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
+                      <div>
+                        <span className="text-emerald-400 font-medium">{appliedCoupon.code}</span>
+                        <p className="text-sm text-slate-400">
+                          {appliedCoupon.discount_type === 'percentage' 
+                            ? `${appliedCoupon.discount_value}% off` 
+                            : `৳${appliedCoupon.discount_value} off`}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-red-400 hover:text-red-300"
+                        onClick={removeCoupon}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <Input
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value)}
+                        placeholder="Enter coupon code"
+                        className="bg-slate-900 border-slate-700 text-white uppercase"
+                      />
+                      <Button
+                        type="button"
+                        onClick={applyCoupon}
+                        disabled={couponLoading || !couponCode.trim()}
+                        className="bg-amber-500 hover:bg-amber-600 text-slate-900"
+                      >
+                        {couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-t border-slate-700 pt-4 space-y-2">
+                  <div className="flex justify-between text-slate-400">
+                    <span>Subtotal</span>
+                    <span>৳{totalPrice}</span>
+                  </div>
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>Discount</span>
+                      <span>-৳{discountAmount.toFixed(0)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-xl font-bold">
                     <span className="text-white">Total</span>
-                    <span className="text-amber-400">৳{finalPrice}</span>
+                    <span className="text-amber-400">৳{finalPrice.toFixed(0)}</span>
                   </div>
                 </div>
               </CardContent>
