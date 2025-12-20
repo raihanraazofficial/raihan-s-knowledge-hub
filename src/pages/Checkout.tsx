@@ -377,7 +377,7 @@ export default function Checkout() {
                   WhatsApp: <a href="https://wa.me/8801970736970" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">+880 1970-736970</a>
                 </p>
                 <p className="text-xs text-slate-500 mb-6">
-                  লিঙ্ক কাজ না করলে এই নম্বরে WhatsApp করে Invoice পাঠিয়ে দিন
+                  If the link doesn't work, message this number on WhatsApp and send your invoice
                 </p>
 
                 <div className="bg-slate-900/50 p-6 rounded-lg mb-6 text-left">
