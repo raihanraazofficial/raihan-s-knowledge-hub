@@ -454,6 +454,8 @@ export default function CourseEditor() {
   const [prerequisites, setPrerequisites] = useState<string[]>([]);
   const [manualStudentCount, setManualStudentCount] = useState<number>(0);
   const [manualRating, setManualRating] = useState<number>(0);
+  const [founderSignatureUrl, setFounderSignatureUrl] = useState<string>('');
+  const [teacherSignatureUrl, setTeacherSignatureUrl] = useState<string>('');
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -619,6 +621,8 @@ export default function CourseEditor() {
       setPrerequisites((course as any).prerequisites || []);
       setManualStudentCount(course.students_count || 0);
       setManualRating(Number(course.rating) || 0);
+      setFounderSignatureUrl((course as any).founder_signature_url || '');
+      setTeacherSignatureUrl((course as any).teacher_signature_url || '');
     }
   }, [course, form]);
 
@@ -691,6 +695,8 @@ export default function CourseEditor() {
         prerequisites: prerequisites.filter(p => p.trim() !== ''),
         students_count: manualStudentCount,
         rating: manualRating,
+        founder_signature_url: founderSignatureUrl || null,
+        teacher_signature_url: teacherSignatureUrl || null,
       };
 
       let courseId = id;
@@ -1325,6 +1331,42 @@ export default function CourseEditor() {
                         </Select>
                         <p className="text-xs text-muted-foreground">
                           Assign a teacher to manage this course
+                        </p>
+                      </div>
+
+                      {/* Certificate Signatures */}
+                      <div className="space-y-4 rounded-lg border p-3">
+                        <div className="flex items-center gap-2 mb-3">
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                          <label className="text-sm font-medium">Certificate Signatures</label>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground">Founder Signature (Raihan Uddin)</label>
+                          <Input
+                            value={founderSignatureUrl}
+                            onChange={(e) => setFounderSignatureUrl(e.target.value)}
+                            placeholder="https://... signature image URL"
+                          />
+                          {founderSignatureUrl && (
+                            <img src={founderSignatureUrl} alt="Founder signature" className="h-12 object-contain border rounded p-1" />
+                          )}
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <label className="text-xs font-medium text-muted-foreground">Course Teacher Signature</label>
+                          <Input
+                            value={teacherSignatureUrl}
+                            onChange={(e) => setTeacherSignatureUrl(e.target.value)}
+                            placeholder="https://... signature image URL"
+                          />
+                          {teacherSignatureUrl && (
+                            <img src={teacherSignatureUrl} alt="Teacher signature" className="h-12 object-contain border rounded p-1" />
+                          )}
+                        </div>
+                        
+                        <p className="text-xs text-muted-foreground">
+                          Add signature images for the certificate. These will appear on the PDF.
                         </p>
                       </div>
                       <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
