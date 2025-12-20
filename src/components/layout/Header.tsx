@@ -1,8 +1,8 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings, ShoppingBag, ShoppingCart, Download, Mail } from 'lucide-react';
-import { useState } from 'react';
+import { Menu, X, User, LogOut, GraduationCap, BookOpen, PenSquare, Presentation, Settings, ShoppingBag, ShoppingCart, Mail, Sun, Moon } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -24,7 +24,6 @@ const navLinks = [
   { href: '/blog', label: 'Blog' },
   { href: '/courses', label: 'Courses' },
   { href: '/products', label: 'Products' },
-  { href: '/cv', label: 'Download CV', icon: Download },
   { href: '/contact', label: 'Contact', icon: Mail },
 ];
 
@@ -35,6 +34,26 @@ export function Header() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { itemCount } = useCart();
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+
+  // Initialize theme from localStorage or system preference
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
+    if (savedTheme) {
+      setTheme(savedTheme);
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      setTheme('dark');
+      document.documentElement.classList.add('dark');
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = theme === 'light' ? 'dark' : 'light';
+    setTheme(newTheme);
+    localStorage.setItem('theme', newTheme);
+    document.documentElement.classList.toggle('dark', newTheme === 'dark');
+  };
 
   // Fetch user roles
   const { data: userRoles } = useQuery({
@@ -107,6 +126,14 @@ export function Header() {
 
         {/* Auth & Cart Buttons */}
         <div className="hidden md:flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleTheme}
+            className="text-slate-300 hover:text-white hover:bg-slate-700/50"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </Button>
           <CartSheet />
           {user ? (
             <DropdownMenu>
@@ -175,6 +202,14 @@ export function Header() {
 
         {/* Mobile Cart & Menu Toggle */}
         <div className="md:hidden flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleTheme}
+            className="text-slate-300 hover:text-white p-2"
+          >
+            {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
           <Link to="/cart-checkout" className="relative p-2 text-amber-400">
             <ShoppingCart className="h-5 w-5" />
             {itemCount > 0 && (
