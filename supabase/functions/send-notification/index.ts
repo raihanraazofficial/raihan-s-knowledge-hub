@@ -9,7 +9,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply" | "shipment_processing" | "shipment_shipped" | "shipment_in_transit" | "shipment_delivered" | "order_returned";
+  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply" | "shipment_processing" | "shipment_shipped" | "shipment_in_transit" | "shipment_delivered" | "order_returned" | "order_replacement";
   to: string;
   customerName: string;
   productName: string;
@@ -361,6 +361,28 @@ const handler = async (req: Request): Promise<Response> => {
               <p style="margin: 10px 0 0 0;"><strong>Status:</strong> <span style="color: #f59e0b; font-weight: bold;">Returned</span></p>
             </div>
             <p>If you have any questions about your refund or the return process, please contact our support team.</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "order_replacement":
+        subject = "🔄 Replacement Product Being Shipped";
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #3b82f6;">Replacement Product On The Way!</h1>
+            <p>Dear ${customerName},</p>
+            <p>Great news! We are sending a replacement product for your order <strong>${orderNumber}</strong>.</p>
+            <div style="background: #eff6ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Order Number:</strong> ${orderNumber}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Product:</strong> ${productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Status:</strong> <span style="color: #3b82f6; font-weight: bold;">Replacement Processing</span></p>
+            </div>
+            <p>Your replacement is being prepared and will be shipped soon. You will receive tracking information once it's dispatched.</p>
+            <p>We apologize for any inconvenience and appreciate your patience.</p>
             <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
               Best regards,<br>
               The Team
