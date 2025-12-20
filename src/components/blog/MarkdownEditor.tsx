@@ -41,7 +41,13 @@ import {
   CheckSquare,
   Superscript,
   Subscript,
+  Smile,
 } from 'lucide-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface MarkdownEditorProps {
@@ -50,6 +56,15 @@ interface MarkdownEditorProps {
   placeholder?: string;
   className?: string;
 }
+
+// Common emojis for quick access
+const COMMON_EMOJIS = [
+  '😀', '😂', '🤣', '😊', '😍', '🥰', '😎', '🤔', '😢', '😭',
+  '😡', '🥳', '🎉', '👍', '👎', '👏', '🙏', '💪', '🔥', '⭐',
+  '❤️', '💯', '✅', '❌', '⚡', '💡', '📚', '💻', '🎯', '🚀',
+  '📝', '📌', '🔗', '📧', '☎️', '🏆', '🎓', '🔬', '🌍', '⚙️',
+  '🌟', '💎', '🎨', '📸', '🎵', '🎬', '📱', '🖥️', '⌨️', '🔒',
+];
 
 // Font definitions
 const FONTS = {
@@ -134,6 +149,21 @@ export function MarkdownEditor({
     if (!font) return;
     insertText(`::font[${fontValue}]{`, '}', 'Your text here');
   }, [insertText]);
+
+  const insertEmoji = useCallback((emoji: string) => {
+    const textarea = document.getElementById('markdown-textarea') as HTMLTextAreaElement;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const newText = value.substring(0, start) + emoji + value.substring(start);
+    onChange(newText);
+
+    setTimeout(() => {
+      textarea.focus();
+      const newPos = start + emoji.length;
+      textarea.setSelectionRange(newPos, newPos);
+    }, 0);
+  }, [value, onChange]);
 
   const toolbarButtons = [
     { icon: Heading1, label: 'H1', action: () => insertText('# ', '', 'Heading 1') },
@@ -235,7 +265,7 @@ export function MarkdownEditor({
               </div>
 
               {/* Toolbar Buttons */}
-              <div className="flex flex-wrap gap-0.5">
+              <div className="flex flex-wrap gap-0.5 items-center">
                 {toolbarButtons.map((btn, idx) => (
                   btn.divider ? (
                     <div key={idx} className="w-px h-6 bg-border mx-1 self-center" />
@@ -253,6 +283,36 @@ export function MarkdownEditor({
                     </Button>
                   )
                 ))}
+                
+                {/* Emoji Picker */}
+                <div className="w-px h-6 bg-border mx-1 self-center" />
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0"
+                      title="Insert Emoji"
+                    >
+                      <Smile className="h-3.5 w-3.5" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-72 p-2" align="end">
+                    <div className="grid grid-cols-10 gap-1">
+                      {COMMON_EMOJIS.map((emoji, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => insertEmoji(emoji)}
+                          className="h-7 w-7 text-lg hover:bg-muted rounded flex items-center justify-center transition-colors"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
           )}
