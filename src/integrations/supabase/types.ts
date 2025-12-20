@@ -823,6 +823,7 @@ export type Database = {
           description: string | null
           dimensions: string | null
           featured_image: string | null
+          fixed_costs: number | null
           id: string
           is_featured: boolean | null
           is_physical: boolean | null
@@ -848,6 +849,7 @@ export type Database = {
           description?: string | null
           dimensions?: string | null
           featured_image?: string | null
+          fixed_costs?: number | null
           id?: string
           is_featured?: boolean | null
           is_physical?: boolean | null
@@ -873,6 +875,7 @@ export type Database = {
           description?: string | null
           dimensions?: string | null
           featured_image?: string | null
+          fixed_costs?: number | null
           id?: string
           is_featured?: boolean | null
           is_physical?: boolean | null
@@ -1189,20 +1192,28 @@ export type Database = {
         Row: {
           amount: number
           coupon_id: string | null
+          courier_name: string | null
           created_at: string | null
           currency: string | null
           customer_email: string | null
           customer_name: string | null
           customer_phone: string | null
+          delivered_at: string | null
           discount_amount: number | null
           id: string
+          is_physical_product: boolean | null
           notes: string | null
           order_number: string
           payment_method: string | null
           payment_phone: string | null
           product_id: string
           product_type: string
+          shipment_notes: string | null
+          shipment_status: string | null
+          shipped_at: string | null
+          shipping_address: string | null
           status: string | null
+          tracking_number: string | null
           transaction_id: string | null
           updated_at: string | null
           user_id: string | null
@@ -1212,20 +1223,28 @@ export type Database = {
         Insert: {
           amount: number
           coupon_id?: string | null
+          courier_name?: string | null
           created_at?: string | null
           currency?: string | null
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          delivered_at?: string | null
           discount_amount?: number | null
           id?: string
+          is_physical_product?: boolean | null
           notes?: string | null
           order_number: string
           payment_method?: string | null
           payment_phone?: string | null
           product_id: string
           product_type: string
+          shipment_notes?: string | null
+          shipment_status?: string | null
+          shipped_at?: string | null
+          shipping_address?: string | null
           status?: string | null
+          tracking_number?: string | null
           transaction_id?: string | null
           updated_at?: string | null
           user_id?: string | null
@@ -1235,20 +1254,28 @@ export type Database = {
         Update: {
           amount?: number
           coupon_id?: string | null
+          courier_name?: string | null
           created_at?: string | null
           currency?: string | null
           customer_email?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          delivered_at?: string | null
           discount_amount?: number | null
           id?: string
+          is_physical_product?: boolean | null
           notes?: string | null
           order_number?: string
           payment_method?: string | null
           payment_phone?: string | null
           product_id?: string
           product_type?: string
+          shipment_notes?: string | null
+          shipment_status?: string | null
+          shipped_at?: string | null
+          shipping_address?: string | null
           status?: string | null
+          tracking_number?: string | null
           transaction_id?: string | null
           updated_at?: string | null
           user_id?: string | null
@@ -1841,6 +1868,44 @@ export type Database = {
             columns: ["coupon_id"]
             isOneToOne: false
             referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shipment_tracking: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          location: string | null
+          notes: string | null
+          order_id: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          order_id?: string | null
+          status: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          order_id?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipment_tracking_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]

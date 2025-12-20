@@ -13,7 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Trash2, Tag, X, MessageCircle, Bookmark, BookmarkCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Trash2, Tag, X, MessageCircle, Bookmark, BookmarkCheck, Sparkles, Package } from 'lucide-react';
 
 export default function CartCheckout() {
   const navigate = useNavigate();
@@ -34,6 +34,7 @@ export default function CartCheckout() {
   const [transactionId, setTransactionId] = useState('');
   const [paymentPhone, setPaymentPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [shippingAddress, setShippingAddress] = useState('');
 
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
@@ -324,6 +325,17 @@ export default function CartCheckout() {
       
       // Create orders for each item in cart
       for (const item of items) {
+        // Check if item is a physical product
+        let isPhysical = false;
+        if (item.type === 'product') {
+          const { data: productData } = await supabase
+            .from('digital_resources')
+            .select('is_physical')
+            .eq('id', item.id)
+            .single();
+          isPhysical = productData?.is_physical || false;
+        }
+
         const { data: orderData, error } = await supabase.from('orders').insert({
           order_number: newOrderNumber,
           user_id: user?.id || null,
@@ -341,6 +353,9 @@ export default function CartCheckout() {
           notes: notes,
           coupon_id: appliedCoupon?.id || null,
           discount_amount: discountAmount || null,
+          is_physical_product: isPhysical,
+          shipping_address: isPhysical ? shippingAddress : null,
+          shipment_status: isPhysical ? 'pending' : null,
         }).select('id').single();
 
         if (error) throw error;
@@ -745,6 +760,24 @@ export default function CartCheckout() {
                       required
                     />
                   </div>
+
+                  {/* Shipping Address for Physical Products */}
+                  {items.some(item => item.type === 'product') && (
+                    <div className="space-y-2">
+                      <Label className="text-slate-300 flex items-center gap-2">
+                        <Package className="h-4 w-4" />
+                        Shipping Address (for physical products)
+                      </Label>
+                      <Textarea
+                        value={shippingAddress}
+                        onChange={(e) => setShippingAddress(e.target.value)}
+                        placeholder="Full address with area, city, postal code..."
+                        className="bg-slate-900 border-slate-700 text-white"
+                        rows={3}
+                      />
+                      <p className="text-xs text-slate-500">Required for physical products only</p>
+                    </div>
+                  )}
 
                   <div className="space-y-4">
                     <Label className="text-slate-300">Payment Method *</Label>
