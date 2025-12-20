@@ -32,7 +32,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Edit, Trash2, Copy, Ticket, Percent, DollarSign } from 'lucide-react';
+import { Plus, Edit, Trash2, Copy, Ticket, Percent, DollarSign, Layers, Download, Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -66,6 +66,7 @@ interface DigitalProduct {
 
 export default function AdminCoupons() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -82,6 +83,16 @@ export default function AdminCoupons() {
   const [productType, setProductType] = useState<'all' | 'course' | 'digital'>('all');
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+
+  // Bulk generation state
+  const [bulkPrefix, setBulkPrefix] = useState('BULK');
+  const [bulkCount, setBulkCount] = useState('10');
+  const [bulkDiscountType, setBulkDiscountType] = useState<'percentage' | 'fixed'>('percentage');
+  const [bulkDiscountValue, setBulkDiscountValue] = useState('');
+  const [bulkValidUntil, setBulkValidUntil] = useState('');
+  const [bulkMaxUses, setBulkMaxUses] = useState('1');
+  const [bulkGenerating, setBulkGenerating] = useState(false);
+  const [generatedCodes, setGeneratedCodes] = useState<string[]>([]);
 
   const { data: coupons, isLoading } = useQuery({
     queryKey: ['admin-coupons'],
@@ -250,17 +261,93 @@ export default function AdminCoupons() {
     return <Badge className="bg-green-500">Active</Badge>;
   };
 
+  // Generate random code
+  const generateRandomCode = (prefix: string) => {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let result = prefix + '-';
+    for (let i = 0; i < 6; i++) {
+      result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return result;
+  };
+
+  // Bulk generation function
+  const handleBulkGenerate = async () => {
+    const count = parseInt(bulkCount);
+    if (!bulkDiscountValue || count < 1 || count > 100) {
+      toast({ title: 'Error', description: 'Please enter valid values (1-100 coupons)', variant: 'destructive' });
+      return;
+    }
+
+    setBulkGenerating(true);
+    const codes: string[] = [];
+    
+    try {
+      for (let i = 0; i < count; i++) {
+        const newCode = generateRandomCode(bulkPrefix);
+        codes.push(newCode);
+        
+        const { error } = await supabase.from('coupons').insert({
+          code: newCode,
+          description: `Bulk generated coupon (${bulkPrefix})`,
+          discount_type: bulkDiscountType,
+          discount_value: parseFloat(bulkDiscountValue),
+          max_uses: parseInt(bulkMaxUses) || 1,
+          valid_until: bulkValidUntil || null,
+          is_active: true,
+          product_type: 'all',
+          applicable_courses: [],
+          applicable_products: [],
+        });
+        
+        if (error) {
+          console.error('Error creating coupon:', error);
+        }
+      }
+      
+      setGeneratedCodes(codes);
+      queryClient.invalidateQueries({ queryKey: ['admin-coupons'] });
+      toast({ title: `${codes.length} coupons created!` });
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } finally {
+      setBulkGenerating(false);
+    }
+  };
+
+  const downloadCodes = () => {
+    const content = generatedCodes.join('\n');
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `coupons-${bulkPrefix}-${new Date().toISOString().split('T')[0]}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const copyAllCodes = () => {
+    navigator.clipboard.writeText(generatedCodes.join('\n'));
+    toast({ title: 'All codes copied!' });
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
           <h2 className="text-2xl font-bold">Coupon Management</h2>
           <p className="text-muted-foreground">Create and manage discount coupons</p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          Create Coupon
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setBulkDialogOpen(true)}>
+            <Layers className="h-4 w-4 mr-2" />
+            Bulk Generate
+          </Button>
+          <Button onClick={() => setDialogOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Create Coupon
+          </Button>
+        </div>
       </div>
 
       {/* Stats */}
@@ -590,6 +677,119 @@ export default function AdminCoupons() {
             </Button>
             <Button onClick={handleSubmit} disabled={saveMutation.isPending} className="flex-1 sm:flex-none">
               {saveMutation.isPending ? 'Saving...' : editingCoupon ? 'Update' : 'Create'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Generate Dialog */}
+      <Dialog open={bulkDialogOpen} onOpenChange={setBulkDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Layers className="h-5 w-5" />
+              Bulk Generate Coupons
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Code Prefix</Label>
+                <Input
+                  value={bulkPrefix}
+                  onChange={(e) => setBulkPrefix(e.target.value.toUpperCase())}
+                  placeholder="BULK"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Number of Codes (1-100)</Label>
+                <Input
+                  type="number"
+                  value={bulkCount}
+                  onChange={(e) => setBulkCount(e.target.value)}
+                  min="1"
+                  max="100"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Discount Type</Label>
+                <Select value={bulkDiscountType} onValueChange={(v) => setBulkDiscountType(v as 'percentage' | 'fixed')}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="percentage">Percentage (%)</SelectItem>
+                    <SelectItem value="fixed">Fixed (৳)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Discount Value</Label>
+                <Input
+                  type="number"
+                  value={bulkDiscountValue}
+                  onChange={(e) => setBulkDiscountValue(e.target.value)}
+                  placeholder={bulkDiscountType === 'percentage' ? '10' : '500'}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Valid Until</Label>
+                <Input
+                  type="date"
+                  value={bulkValidUntil}
+                  onChange={(e) => setBulkValidUntil(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Max Uses Per Code</Label>
+                <Input
+                  type="number"
+                  value={bulkMaxUses}
+                  onChange={(e) => setBulkMaxUses(e.target.value)}
+                  min="1"
+                />
+              </div>
+            </div>
+
+            {generatedCodes.length > 0 && (
+              <div className="space-y-2">
+                <Label>Generated Codes ({generatedCodes.length})</Label>
+                <div className="bg-muted p-3 rounded-lg max-h-32 overflow-y-auto">
+                  <code className="text-xs whitespace-pre-wrap">
+                    {generatedCodes.join('\n')}
+                  </code>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={copyAllCodes}>
+                    <Copy className="h-3 w-3 mr-1" />
+                    Copy All
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={downloadCodes}>
+                    <Download className="h-3 w-3 mr-1" />
+                    Download TXT
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setBulkDialogOpen(false);
+              setGeneratedCodes([]);
+            }}>
+              Close
+            </Button>
+            <Button onClick={handleBulkGenerate} disabled={bulkGenerating}>
+              {bulkGenerating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Generate {bulkCount} Coupons
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -431,6 +431,38 @@ export type Database = {
           },
         ]
       }
+      coupon_expiry_notifications: {
+        Row: {
+          coupon_id: string
+          id: string
+          notification_type: string
+          sent_at: string
+          user_id: string
+        }
+        Insert: {
+          coupon_id: string
+          id?: string
+          notification_type?: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          coupon_id?: string
+          id?: string
+          notification_type?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_expiry_notifications_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coupon_usage: {
         Row: {
           coupon_id: string
@@ -481,9 +513,11 @@ export type Database = {
           discount_value: number
           id: string
           is_active: boolean | null
+          is_referral_coupon: boolean | null
           max_uses: number | null
           min_purchase: number | null
           product_type: string | null
+          referrer_id: string | null
           updated_at: string | null
           used_count: number | null
           valid_from: string | null
@@ -499,9 +533,11 @@ export type Database = {
           discount_value: number
           id?: string
           is_active?: boolean | null
+          is_referral_coupon?: boolean | null
           max_uses?: number | null
           min_purchase?: number | null
           product_type?: string | null
+          referrer_id?: string | null
           updated_at?: string | null
           used_count?: number | null
           valid_from?: string | null
@@ -517,9 +553,11 @@ export type Database = {
           discount_value?: number
           id?: string
           is_active?: boolean | null
+          is_referral_coupon?: boolean | null
           max_uses?: number | null
           min_purchase?: number | null
           product_type?: string | null
+          referrer_id?: string | null
           updated_at?: string | null
           used_count?: number | null
           valid_from?: string | null
@@ -1582,6 +1620,56 @@ export type Database = {
             columns: ["lesson_id"]
             isOneToOne: false
             referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referrals: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          expires_at: string | null
+          id: string
+          referral_code: string
+          referred_id: string | null
+          referred_order_id: string | null
+          referrer_id: string
+          reward_claimed: boolean
+          reward_points: number
+          status: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          referral_code: string
+          referred_id?: string | null
+          referred_order_id?: string | null
+          referrer_id: string
+          reward_claimed?: boolean
+          reward_points?: number
+          status?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          referral_code?: string
+          referred_id?: string | null
+          referred_order_id?: string | null
+          referrer_id?: string
+          reward_claimed?: boolean
+          reward_points?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referred_order_id_fkey"
+            columns: ["referred_order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
             referencedColumns: ["id"]
           },
         ]
