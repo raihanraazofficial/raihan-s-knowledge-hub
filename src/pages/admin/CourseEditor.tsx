@@ -451,6 +451,8 @@ export default function CourseEditor() {
   const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
   const [learningObjectives, setLearningObjectives] = useState<string[]>([]);
   const [prerequisites, setPrerequisites] = useState<string[]>([]);
+  const [manualStudentCount, setManualStudentCount] = useState<number>(0);
+  const [manualRating, setManualRating] = useState<number>(0);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -614,6 +616,8 @@ export default function CourseEditor() {
       setSelectedTeacherId((course as any).teacher_id || null);
       setLearningObjectives((course as any).learning_objectives || []);
       setPrerequisites((course as any).prerequisites || []);
+      setManualStudentCount(course.students_count || 0);
+      setManualRating(Number(course.rating) || 0);
     }
   }, [course, form]);
 
@@ -684,6 +688,8 @@ export default function CourseEditor() {
         teacher_id: selectedTeacherId || null,
         learning_objectives: learningObjectives.filter(o => o.trim() !== ''),
         prerequisites: prerequisites.filter(p => p.trim() !== ''),
+        students_count: manualStudentCount,
+        rating: manualRating,
       };
 
       let courseId = id;
@@ -1152,6 +1158,45 @@ export default function CourseEditor() {
                           </FormItem>
                         )}
                       />
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Users className="h-5 w-5" />
+                        Manual Override
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Student Count</label>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={manualStudentCount}
+                          onChange={(e) => setManualStudentCount(parseInt(e.target.value) || 0)}
+                          placeholder="Manual student count override"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Overrides automatic count. Set to 0 to use automatic counting.
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Rating</label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={5}
+                          step={0.1}
+                          value={manualRating}
+                          onChange={(e) => setManualRating(parseFloat(e.target.value) || 0)}
+                          placeholder="Manual rating override"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Overrides automatic rating. Set to 0 to use automatic rating from reviews.
+                        </p>
+                      </div>
                     </CardContent>
                   </Card>
 
