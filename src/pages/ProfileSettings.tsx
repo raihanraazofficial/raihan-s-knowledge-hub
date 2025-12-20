@@ -14,8 +14,8 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Navigate } from 'react-router-dom';
-import { User, Save, Award, CheckCircle, Smartphone, Monitor, LogOut, Shield, Loader2 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { User, Save, Award, CheckCircle, Smartphone, Monitor, LogOut, Shield, Loader2, History, Globe, Clock } from 'lucide-react';
+import { formatDistanceToNow, format } from 'date-fns';
 
 export default function ProfileSettings() {
   const { user, loading: authLoading } = useAuth();
@@ -56,6 +56,23 @@ export default function ProfileSettings() {
       return data;
     },
     enabled: !!user && !!isStudent,
+  });
+
+  // Get login history
+  const { data: loginLogs, isLoading: logsLoading } = useQuery({
+    queryKey: ['login-logs', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('login_logs')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
   });
 
   const { data: profile, isLoading: profileLoading } = useQuery({
@@ -423,6 +440,87 @@ export default function ProfileSettings() {
               </CardContent>
             </Card>
           )}
+
+          {/* Login History */}
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-5 w-5" />
+                Login History
+              </CardTitle>
+              <CardDescription>
+                Recent login activity on your account
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {logsLoading ? (
+                <div className="space-y-3">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <Skeleton key={i} className="h-16 w-full" />
+                  ))}
+                </div>
+              ) : loginLogs && loginLogs.length > 0 ? (
+                <div className="space-y-3">
+                  {loginLogs.map((log, index) => (
+                    <div 
+                      key={log.id} 
+                      className={`flex items-start gap-4 p-3 rounded-lg border ${
+                        log.login_status === 'success' ? 'bg-muted/30' : 'bg-destructive/10 border-destructive/30'
+                      }`}
+                    >
+                      <div className={`p-2 rounded-full ${
+                        log.login_status === 'success' ? 'bg-emerald-500/10' : 'bg-destructive/10'
+                      }`}>
+                        {log.device_type === 'Mobile' ? (
+                          <Smartphone className={`h-4 w-4 ${log.login_status === 'success' ? 'text-emerald-600' : 'text-destructive'}`} />
+                        ) : (
+                          <Monitor className={`h-4 w-4 ${log.login_status === 'success' ? 'text-emerald-600' : 'text-destructive'}`} />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-medium text-sm">
+                            {log.device_type || 'Unknown'} - {log.browser || 'Unknown Browser'}
+                          </p>
+                          <Badge 
+                            variant={log.login_status === 'success' ? 'outline' : 'destructive'}
+                            className={log.login_status === 'success' ? 'border-emerald-500 text-emerald-600' : ''}
+                          >
+                            {log.login_status === 'success' ? 'Success' : 'Failed'}
+                          </Badge>
+                          {index === 0 && log.login_status === 'success' && (
+                            <Badge variant="secondary">Current</Badge>
+                          )}
+                        </div>
+                        {log.ip_address && (
+                          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                            <Globe className="h-3 w-3" />
+                            IP: {log.ip_address}
+                          </p>
+                        )}
+                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                          <Clock className="h-3 w-3" />
+                          {format(new Date(log.created_at), 'MMM d, yyyy h:mm a')} 
+                          ({formatDistanceToNow(new Date(log.created_at), { addSuffix: true })})
+                        </p>
+                        {log.failure_reason && (
+                          <p className="text-xs text-destructive mt-1">
+                            Reason: {log.failure_reason}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-6 text-muted-foreground">
+                  <History className="h-10 w-10 mx-auto mb-3 opacity-50" />
+                  <p>No login history yet</p>
+                  <p className="text-sm">Your login activity will appear here</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </section>
     </Layout>
