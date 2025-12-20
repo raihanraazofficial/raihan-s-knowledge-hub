@@ -557,7 +557,7 @@ export default function CourseDetail() {
                           <Button 
                             variant="outline" 
                             className="w-full border-amber-500 text-amber-400 hover:bg-amber-500/10"
-                            onClick={() => setActiveLesson(lessons[0].id)}
+                            onClick={() => navigate(`/learn/${slug}`)}
                           >
                             <PlayCircle className="mr-2 h-4 w-4" />
                             Continue Learning
