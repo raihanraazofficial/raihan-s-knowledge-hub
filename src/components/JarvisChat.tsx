@@ -698,9 +698,36 @@ How can I help you today?`
         toast.error("File size must be less than 5MB");
         return;
       }
-      toast.success(`File "${file.name}" attached`);
-      setInput(prev => prev + ` [Attached: ${file.name}]`);
+      
+      // Read file content for text files
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const content = event.target?.result as string;
+        const preview = content.substring(0, 500);
+        toast.success(`File "${file.name}" attached!`);
+        setInput(prev => {
+          const prefix = prev ? `${prev}\n\n` : '';
+          return `${prefix}[Attached file: ${file.name}]\n---\n${preview}${content.length > 500 ? '\n...(truncated)' : ''}`;
+        });
+      };
+      reader.onerror = () => {
+        toast.error("Failed to read file");
+      };
+      
+      // Read as text for supported file types
+      const textTypes = ['.txt', '.csv', '.json', '.md', '.xml', '.html', '.css', '.js', '.ts'];
+      const isTextFile = textTypes.some(ext => file.name.toLowerCase().endsWith(ext));
+      
+      if (isTextFile) {
+        reader.readAsText(file);
+      } else {
+        // For non-text files, just mention it
+        toast.success(`File "${file.name}" attached!`);
+        setInput(prev => prev ? `${prev} [Attached: ${file.name} (${(file.size / 1024).toFixed(1)}KB)]` : `[Attached: ${file.name} (${(file.size / 1024).toFixed(1)}KB)]`);
+      }
     }
+    // Reset file input so same file can be selected again
+    e.target.value = '';
   };
 
   const startNewConversation = () => {
