@@ -509,7 +509,7 @@ How can I help you today?`
               Jarvis
               <span className="text-xs px-1.5 py-0.5 bg-amber-500/20 text-amber-600 rounded-full">Pro</span>
             </h3>
-            <p className="text-xs text-muted-foreground">Powered by Jarvis • Made by RR</p>
+            <p className="text-xs text-muted-foreground">Advanced AI Analytics • Made by RR</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
