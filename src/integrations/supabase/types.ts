@@ -851,6 +851,7 @@ export type Database = {
           description: string | null
           duration_hours: number | null
           featured_image: string | null
+          founder_signature_url: string | null
           id: string
           is_bestseller: boolean | null
           is_featured: boolean | null
@@ -862,6 +863,7 @@ export type Database = {
           slug: string
           students_count: number | null
           teacher_id: string | null
+          teacher_signature_url: string | null
           title: string
           updated_at: string | null
         }
@@ -872,6 +874,7 @@ export type Database = {
           description?: string | null
           duration_hours?: number | null
           featured_image?: string | null
+          founder_signature_url?: string | null
           id?: string
           is_bestseller?: boolean | null
           is_featured?: boolean | null
@@ -883,6 +886,7 @@ export type Database = {
           slug: string
           students_count?: number | null
           teacher_id?: string | null
+          teacher_signature_url?: string | null
           title: string
           updated_at?: string | null
         }
@@ -893,6 +897,7 @@ export type Database = {
           description?: string | null
           duration_hours?: number | null
           featured_image?: string | null
+          founder_signature_url?: string | null
           id?: string
           is_bestseller?: boolean | null
           is_featured?: boolean | null
@@ -904,6 +909,7 @@ export type Database = {
           slug?: string
           students_count?: number | null
           teacher_id?: string | null
+          teacher_signature_url?: string | null
           title?: string
           updated_at?: string | null
         }

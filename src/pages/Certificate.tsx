@@ -23,7 +23,10 @@ export default function Certificate() {
           courses (
             title,
             slug,
-            duration_hours
+            duration_hours,
+            teacher_id,
+            founder_signature_url,
+            teacher_signature_url
           )
         `)
         .eq('certificate_number', certificateNumber)
@@ -41,7 +44,18 @@ export default function Certificate() {
         profile = profileData;
       }
 
-      return { ...cert, profile };
+      // Fetch teacher profile if exists
+      let teacherProfile = null;
+      if (cert.courses?.teacher_id) {
+        const { data: teacherData } = await supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('id', cert.courses.teacher_id)
+          .single();
+        teacherProfile = teacherData;
+      }
+
+      return { ...cert, profile, teacherProfile };
     },
   });
 
@@ -96,6 +110,9 @@ export default function Certificate() {
 
   const recipientName = certificate.profile?.full_name || 'Student';
   const courseName = certificate.courses?.title || 'Course';
+  const teacherName = certificate.teacherProfile?.full_name || null;
+  const founderSignature = certificate.courses?.founder_signature_url || null;
+  const teacherSignature = certificate.courses?.teacher_signature_url || null;
   const issueDate = new Date(certificate.issued_at).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -274,40 +291,51 @@ export default function Certificate() {
                         </div>
 
                         {/* Decorative Divider */}
-                        <div className="flex items-center justify-center gap-2 mb-8">
+                        <div className="flex items-center justify-center gap-2 mb-6">
                           <div className="h-px w-20 md:w-32 bg-gradient-to-r from-transparent to-primary/30"></div>
                           <div className="w-3 h-3 rotate-45 border border-primary/40"></div>
                           <div className="h-px w-20 md:w-32 bg-gradient-to-l from-transparent to-primary/30"></div>
                         </div>
 
-                        {/* Signatures Section */}
-                        <div className="grid grid-cols-2 gap-8 md:gap-16 max-w-2xl mx-auto mb-8">
-                          <div className="text-center">
-                            <div className="border-b-2 border-primary/30 mb-2 h-12 flex items-end justify-center pb-1">
-                              <span className="font-serif italic text-primary/60 text-sm">Signature</span>
-                            </div>
-                            <p className="font-semibold text-foreground text-sm md:text-base">Raihan Uddin</p>
-                            <p className="text-xs md:text-sm text-primary">Founder & Lead Instructor</p>
-                            <p className="text-xs text-muted-foreground">Raihan Raaz Academy</p>
-                          </div>
-                          <div className="text-center">
-                            <div className="border-b-2 border-primary/30 mb-2 h-12 flex items-end justify-center pb-1">
-                              <span className="font-serif italic text-primary/60 text-sm">Signature</span>
-                            </div>
-                            <p className="font-semibold text-foreground text-sm md:text-base">Academic Director</p>
-                            <p className="text-xs md:text-sm text-primary">Program Coordinator</p>
-                            <p className="text-xs text-muted-foreground">Raihan Raaz Academy</p>
-                          </div>
-                        </div>
-
-                        {/* Certificate ID */}
-                        <div className="text-center pt-4 border-t border-primary/20">
+                        {/* Certificate ID - Before Signatures */}
+                        <div className="text-center mb-8">
                           <div className="inline-flex items-center gap-2 bg-primary/5 px-6 py-3 rounded-lg border border-primary/20">
                             <Award className="h-5 w-5 text-primary" />
                             <div>
                               <p className="text-xs text-muted-foreground">Certificate ID</p>
                               <p className="font-mono text-sm md:text-base font-semibold text-foreground">{certificate.certificate_number}</p>
                             </div>
+                          </div>
+                        </div>
+
+                        {/* Signatures Section */}
+                        <div className="grid grid-cols-2 gap-8 md:gap-16 max-w-2xl mx-auto pt-6 border-t border-primary/20">
+                          {/* Founder Signature */}
+                          <div className="text-center">
+                            <div className="border-b-2 border-primary/30 mb-2 h-16 flex items-end justify-center pb-1">
+                              {founderSignature ? (
+                                <img src={founderSignature} alt="Founder signature" className="h-14 object-contain" />
+                              ) : (
+                                <span className="font-serif italic text-primary/60 text-sm">Signature</span>
+                              )}
+                            </div>
+                            <p className="font-semibold text-foreground text-sm md:text-base">Raihan Uddin</p>
+                            <p className="text-xs md:text-sm text-primary">Founder & Lead Instructor</p>
+                            <p className="text-xs text-muted-foreground">Raihan Raaz Academy</p>
+                          </div>
+                          
+                          {/* Course Teacher Signature */}
+                          <div className="text-center">
+                            <div className="border-b-2 border-primary/30 mb-2 h-16 flex items-end justify-center pb-1">
+                              {teacherSignature ? (
+                                <img src={teacherSignature} alt="Teacher signature" className="h-14 object-contain" />
+                              ) : (
+                                <span className="font-serif italic text-primary/60 text-sm">Signature</span>
+                              )}
+                            </div>
+                            <p className="font-semibold text-foreground text-sm md:text-base">{teacherName || 'Course Instructor'}</p>
+                            <p className="text-xs md:text-sm text-primary">Course Teacher</p>
+                            <p className="text-xs text-muted-foreground">Raihan Raaz Academy</p>
                           </div>
                         </div>
 
