@@ -536,7 +536,7 @@ export default function CartCheckout() {
                     <Link to="/">Go Home</Link>
                   </Button>
                   <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
-                    <Link to="/courses">Browse More</Link>
+                    <Link to="/digital-products">Browse Products</Link>
                   </Button>
                 </div>
               </CardContent>
@@ -554,9 +554,14 @@ export default function CartCheckout() {
           <div className="container max-w-2xl text-center">
             <h1 className="text-3xl font-bold text-white mb-4">Your Cart is Empty</h1>
             <p className="text-slate-400 mb-6">Add some courses or products to your cart.</p>
-            <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
-              <Link to="/courses">Browse Courses</Link>
-            </Button>
+            <div className="flex gap-4 justify-center">
+              <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+                <Link to="/courses">Browse Courses</Link>
+              </Button>
+              <Button asChild variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700">
+                <Link to="/digital-products">Browse Products</Link>
+              </Button>
+            </div>
           </div>
         </section>
       </Layout>
