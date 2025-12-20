@@ -506,11 +506,14 @@ export default function Index() {
                   Bridging Research and{' '}
                   <span className="text-amber-500">Real-World Impact</span>
                 </h2>
-                <p className="text-muted-foreground text-lg leading-relaxed mb-6">
-                  I'm a researcher and educator based in Bangladesh, passionate about leveraging technology to solve pressing challenges in electrical engineering and beyond. My work spans power systems analysis, artificial intelligence applications, and innovative teaching methodologies.
+                <p className="text-muted-foreground text-lg leading-relaxed mb-4">
+                  I am Raihan Uddin Raaz, a researcher in Electrical and Electronic Engineering with a strong focus on power systems, artificial intelligence, and machine learning. I am currently working as a Research Assistant at BRAC University where my research concentrates on power system analysis, renewable energy integration, and data-driven optimization techniques.
+                </p>
+                <p className="text-muted-foreground text-lg leading-relaxed mb-4">
+                  My academic background includes a Master of Science and Bachelor of Science in Electrical and Electronic Engineering from American International University-Bangladesh, where I achieved high academic distinction. My research interests lie at the intersection of modern power systems, advanced simulation tools, and intelligent algorithms.
                 </p>
                 <p className="text-muted-foreground text-lg leading-relaxed mb-8">
-                  With a strong foundation in both theoretical concepts and practical applications, I strive to make complex topics accessible and actionable. Whether through academic publications, online courses, or hands-on projects, my goal is to contribute meaningfully to the engineering community.
+                  I have hands-on experience with industry-standard tools such as DIgSILENT PowerFactory, PSCAD, ETAP, MATLAB, and Python-based machine learning frameworks. Alongside research, I am actively involved in teaching and training. I am passionate about translating theoretical research into practical solutions that contribute to sustainable and resilient energy systems.
                 </p>
                 <Button asChild size="lg" className="rounded-full bg-slate-800 hover:bg-slate-700 text-white transition-transform hover:scale-105">
                   <Link to="/about">

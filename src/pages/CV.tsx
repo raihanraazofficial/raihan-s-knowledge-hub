@@ -78,7 +78,7 @@ export default function CV() {
       institution: "American International University-Bangladesh (AIUB)",
       period: "Sep 2019 - May 2023",
       cgpa: "3.98/4.00",
-      description: "Graduated with Dean's List Honors for Academic Excellence. Best Capstone Project Award for Deep Learning Based ATM-Booth Security System.",
+      description: "Graduated Summa Cum Laude with Gold Medal and Highest Distinction. Dean's List Honors for Academic Excellence. Best Capstone Project Award for Deep Learning Based ATM-Booth Security System.",
       current: false,
     },
     {
