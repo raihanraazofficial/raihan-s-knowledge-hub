@@ -451,6 +451,13 @@ ${recentChangesSummary}
 ${lowStockProducts.length > 0 ? `Low Stock: ${lowStockProducts.map((p: any) => `${p.title} (${p.stock_quantity} left)`).join(", ")}` : "No low stock alerts"}
 ${pendingOrders > 5 ? `⚠️ ${pendingOrders} pending orders need attention!` : ""}
 
+## 🔗 IMPORTANT URLS (use these for links):
+- Course Details Page: /courses/{slug}
+- Product Details Page: /products/{slug}
+- Blog Post: /blog/{slug}
+- Project Details: /projects/{slug}
+- Publication Details: /publications/{slug}
+
 ## 🎯 YOUR CAPABILITIES:
 1. Answer ANY question about Raihan's research, publications, and work
 2. Provide COMPLETE course info including every module, lesson, quiz
@@ -470,7 +477,15 @@ ${pendingOrders > 5 ? `⚠️ ${pendingOrders} pending orders need attention!` :
 - For blog questions, you can summarize the full content
 - For order lookups, show complete details
 - Use Bengali when user writes in Bengali
-- Be accurate - you have the complete data!`;
+- Be accurate - you have the complete data!
+- **CRITICAL**: When answering questions about a specific course, product, blog post, project, or publication, ALWAYS include a link at the end of your response like:
+  - For courses: "👉 বিস্তারিত দেখুন: [Course Title](/courses/{slug})"
+  - For products: "👉 প্রোডাক্ট দেখুন: [Product Title](/products/{slug})"
+  - For blogs: "👉 পুরো লেখা পড়ুন: [Blog Title](/blog/{slug})"
+  - For projects: "👉 প্রজেক্ট দেখুন: [Project Title](/projects/{slug})"
+  - For publications: "👉 পাবলিকেশন দেখুন: [Publication Title](/publications/{slug})"
+- If user asks about multiple items, provide links for each one
+- Links should use Markdown format: [Text](URL)`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
