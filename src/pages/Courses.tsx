@@ -141,13 +141,13 @@ export default function Courses() {
 
   return (
     <Layout>
-      <section className="py-20 bg-gradient-to-b from-slate-900 to-slate-800">
+      <section className="py-20 bg-background">
         <div className="container">
           <AnimatedSection animation="fade-up" className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4 font-serif">
+            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4 font-serif">
               Courses
             </h1>
-            <p className="text-xl text-slate-300 max-w-2xl mx-auto">
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
               Master power systems, AI/ML, and engineering with expert-led courses
             </p>
           </AnimatedSection>
@@ -158,7 +158,7 @@ export default function Courses() {
             </div>
           ) : courses.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-slate-400 text-lg">No courses available yet. Check back soon!</p>
+              <p className="text-muted-foreground text-lg">No courses available yet. Check back soon!</p>
             </div>
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -167,7 +167,7 @@ export default function Courses() {
                 
                 return (
                   <AnimatedSection key={course.id} animation="fade-up" delay={index * 100}>
-                    <Card className="bg-slate-800/50 border-slate-700 overflow-hidden hover:border-amber-500/50 transition-all duration-300 h-full flex flex-col">
+                    <Card className="bg-card border-border overflow-hidden hover:border-amber-500/50 transition-all duration-300 h-full flex flex-col">
                       <Link to={`/courses/${course.slug}`} className="block">
                         <div className="relative">
                           <img
@@ -192,12 +192,12 @@ export default function Courses() {
                       </Link>
                       <Link to={`/courses/${course.slug}`} className="block">
                         <CardHeader className="pb-2">
-                          <h3 className="text-xl font-semibold text-white line-clamp-2 hover:text-amber-400 transition-colors">{course.title}</h3>
+                          <h3 className="text-xl font-semibold text-foreground line-clamp-2 hover:text-amber-400 transition-colors">{course.title}</h3>
                         </CardHeader>
                       </Link>
                       <CardContent className="flex-1">
-                        <p className="text-slate-400 text-sm line-clamp-2 mb-4">{course.description}</p>
-                        <div className="flex items-center gap-4 text-sm text-slate-400">
+                        <p className="text-muted-foreground text-sm line-clamp-2 mb-4">{course.description}</p>
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Users className="h-4 w-4" />
                             {course.students_count || 0}
@@ -213,12 +213,12 @@ export default function Courses() {
                         </div>
                         {recentEnrollees[course.id] && recentEnrollees[course.id].length > 0 && (
                           <div className="flex items-center gap-2 mt-3">
-                            <span className="text-xs text-slate-500">Recent:</span>
+                            <span className="text-xs text-muted-foreground">Recent:</span>
                             <div className="flex -space-x-2">
                               {recentEnrollees[course.id].slice(0, 3).map((enrollee, idx) => (
-                                <Avatar key={idx} className="h-6 w-6 border-2 border-slate-800 animate-scale-in">
+                                <Avatar key={idx} className="h-6 w-6 border-2 border-background animate-scale-in">
                                   <AvatarImage src={enrollee.avatar} />
-                                  <AvatarFallback className="text-xs bg-amber-500 text-slate-900">
+                                  <AvatarFallback className="text-xs bg-amber-500 text-foreground">
                                     {enrollee.name.charAt(0).toUpperCase()}
                                   </AvatarFallback>
                                 </Avatar>
@@ -227,14 +227,14 @@ export default function Courses() {
                           </div>
                         )}
                       </CardContent>
-                      <CardFooter className="pt-4 border-t border-slate-700">
+                      <CardFooter className="pt-4 border-t border-border">
                         <div className="flex items-center justify-between w-full">
                           <div className="flex items-center gap-2">
-                            <span className="text-2xl font-bold text-amber-400">
+                            <span className="text-2xl font-bold text-amber-500">
                               {course.price === 0 ? 'Free' : `৳${course.price}`}
                             </span>
                             {course.original_price && course.original_price > course.price && (
-                              <span className="text-sm text-slate-500 line-through">৳{course.original_price}</span>
+                              <span className="text-sm text-muted-foreground line-through">৳{course.original_price}</span>
                             )}
                           </div>
                           <div className="flex items-center gap-2">
