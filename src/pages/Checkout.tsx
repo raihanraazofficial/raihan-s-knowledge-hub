@@ -353,7 +353,7 @@ export default function Checkout() {
                   Your order <span className="text-amber-400 font-mono">{orderNumber}</span> has been submitted for verification.
                 </p>
                 
-                <div className="flex flex-wrap gap-3 justify-center mb-6">
+                <div className="flex flex-wrap gap-3 justify-center mb-4">
                   <Button asChild className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
                     <a href={`https://wa.me/8801970736970?text=${encodeURIComponent(`🛒 *New Order - Payment Verification Request*\n\n📋 *Order Number:* ${orderNumber}\n👤 *Customer Name:* ${customerName}\n📧 *Email:* ${customerEmail}\n📱 *Phone:* ${customerPhone}\n\n📦 *Product:* ${product?.title || 'N/A'}\n📂 *Type:* ${productType}\n💰 *Amount:* ৳${finalPrice}\n💳 *Payment Method:* ${paymentMethod.toUpperCase()}\n🆔 *Transaction ID:* ${transactionId}\n\n*Payment Numbers:*\nbKash/Nagad: 01970736970 (Personal)\nRocket: 019707369709 (Personal)\n\nPlease verify this payment and confirm the order.`)}`} target="_blank" rel="noopener noreferrer">
                       <MessageCircle className="h-5 w-5 mr-2" />
@@ -373,8 +373,11 @@ export default function Checkout() {
                     Download Invoice
                   </Button>
                 </div>
-                <p className="text-sm text-slate-400 mb-6">
-                  Invoice shows "Pending Payment" until verified
+                <p className="text-sm text-slate-400 mb-2">
+                  WhatsApp: <a href="https://wa.me/8801970736970" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">+880 1970-736970</a>
+                </p>
+                <p className="text-xs text-slate-500 mb-6">
+                  লিঙ্ক কাজ না করলে এই নম্বরে WhatsApp করে Invoice পাঠিয়ে দিন
                 </p>
 
                 <div className="bg-slate-900/50 p-6 rounded-lg mb-6 text-left">
