@@ -14,6 +14,7 @@ import {
   ArrowLeft, Loader2, Star, ShoppingCart, Download, Package,
   Truck, Shield, CheckCircle, Tag, Box, Scale, Heart, Share2, FileText, Info
 } from 'lucide-react';
+import { MarkdownRenderer } from '@/components/blog/MarkdownRenderer';
 import { AnimatedSection } from '@/hooks/useScrollAnimation';
 import { ProductShare } from '@/components/product/ProductShare';
 import { ProductReviews } from '@/components/product/ProductReviews';
@@ -314,7 +315,11 @@ export default function ProductDetail() {
             <TabsContent value="description" className="mt-6">
               <Card>
                 <CardContent className="p-6 prose prose-slate dark:prose-invert max-w-none">
-                  <p className="text-lg leading-relaxed">{product.description || 'এই প্রোডাক্টের বিস্তারিত বিবরণ শীঘ্রই যুক্ত করা হবে।'}</p>
+                  {product.description ? (
+                    <MarkdownRenderer content={product.description} />
+                  ) : (
+                    <p className="text-muted-foreground">এই প্রোডাক্টের বিস্তারিত বিবরণ শীঘ্রই যুক্ত করা হবে।</p>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

@@ -21,7 +21,18 @@ export function JarvisChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "👋 Hi! I'm Jarvis, your AI assistant for managing this platform.\n\nI can help you with:\n\n• Information about Raihan and his work\n• Course details, modules, and content\n• Product inventory and availability\n• Order tracking and status\n• Sales and enrollment statistics\n• Recent changes and updates\n\nHow can I assist you today?"
+      content: `👋 Hi! I'm Jarvis, your AI assistant for managing this platform.
+
+I can help you with:
+
+- Information about Raihan and his work
+- Course details, modules, and content
+- Product inventory and availability
+- Order tracking and status
+- Sales and enrollment statistics
+- Recent changes and updates
+
+How can I assist you today?`
     }
   ]);
   const [input, setInput] = useState("");

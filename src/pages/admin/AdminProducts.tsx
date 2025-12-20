@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { MarkdownEditor } from '@/components/blog/MarkdownEditor';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -937,12 +938,12 @@ export default function AdminProducts() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Textarea
+              <Label>Description (Markdown supported)</Label>
+              <MarkdownEditor
                 value={editProduct?.description || ''}
-                onChange={(e) => setEditProduct({ ...editProduct, description: e.target.value })}
-                placeholder="Product description"
-                rows={3}
+                onChange={(value) => setEditProduct({ ...editProduct, description: value })}
+                placeholder="Write product description using Markdown..."
+                className="min-h-[300px]"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">

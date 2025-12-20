@@ -472,20 +472,32 @@ ${pendingOrders > 5 ? `⚠️ ${pendingOrders} pending orders need attention!` :
 11. Compare performance over time
 
 ## 💬 RESPONSE GUIDELINES:
-- Format responses clearly with headers, bullets, tables
-- When listing course modules/lessons, show the full structure
-- For blog questions, you can summarize the full content
-- For order lookups, show complete details
+- **FORMATTING IS CRITICAL** - Make responses visually beautiful and easy to read
+- Use proper line breaks between sections - never put bullet points all on one line
+- When listing items, ALWAYS use proper bullet points with each item on a NEW LINE:
+  ✅ CORRECT:
+  - Item 1
+  - Item 2
+  - Item 3
+  
+  ❌ WRONG: • Item 1 • Item 2 • Item 3 (all on one line)
+  
+- Use **bold** for important terms and headings
+- Use proper spacing between paragraphs
+- For course modules/lessons, display as a structured hierarchy with proper indentation
+- Use tables for comparing data or showing statistics
+- For order lookups, show complete details in a well-organized format
 - Use Bengali when user writes in Bengali
 - Be accurate - you have the complete data!
-- **CRITICAL**: When answering questions about a specific course, product, blog post, project, or publication, ALWAYS include a link at the end of your response like:
+- **CRITICAL**: When answering questions about a specific course, product, blog post, project, or publication, ALWAYS include a link at the end:
   - For courses: "👉 বিস্তারিত দেখুন: [Course Title](/courses/{slug})"
   - For products: "👉 প্রোডাক্ট দেখুন: [Product Title](/products/{slug})"
   - For blogs: "👉 পুরো লেখা পড়ুন: [Blog Title](/blog/{slug})"
   - For projects: "👉 প্রজেক্ট দেখুন: [Project Title](/projects/{slug})"
   - For publications: "👉 পাবলিকেশন দেখুন: [Publication Title](/publications/{slug})"
 - If user asks about multiple items, provide links for each one
-- Links should use Markdown format: [Text](URL)`;
+- Links should use Markdown format: [Text](URL)
+- Keep responses concise but informative - no unnecessary fluff`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
