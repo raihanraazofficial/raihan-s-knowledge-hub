@@ -19,7 +19,8 @@ import {
   Activity,
   History,
   Gift,
-  MessageSquare
+  MessageSquare,
+  Monitor
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -64,6 +65,7 @@ const contentItems = [
 
 const settingsItems = [
   { title: 'Contact Messages', url: '/admin/contact-submissions', icon: MessageSquare },
+  { title: 'Student Sessions', url: '/admin/student-sessions', icon: Monitor },
   { title: 'Login History', url: '/admin/login-history', icon: History },
   { title: 'Email Templates', url: '/admin/email-templates', icon: Mail },
   { title: 'Settings', url: '/admin/settings', icon: Settings },

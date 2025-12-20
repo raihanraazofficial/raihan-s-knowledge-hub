@@ -72,7 +72,7 @@ import AdminLoginHistory from "./pages/admin/AdminLoginHistory";
 import AdminCouponAnalytics from "./pages/admin/AdminCouponAnalytics";
 import AdminContactSubmissions from "./pages/admin/AdminContactSubmissions";
 import AdminReferralAnalytics from "./pages/admin/AdminReferralAnalytics";
-
+import AdminStudentSessions from "./pages/admin/AdminStudentSessions";
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -150,6 +150,7 @@ const App = () => (
               <Route path="cv" element={<AdminCV />} />
               <Route path="login-history" element={<AdminLoginHistory />} />
               <Route path="contact-submissions" element={<AdminContactSubmissions />} />
+              <Route path="student-sessions" element={<AdminStudentSessions />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
             

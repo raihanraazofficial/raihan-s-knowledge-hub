@@ -38,6 +38,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { MarkdownGuide } from '@/components/blog/MarkdownGuide';
+import { TagCategoryManager } from '@/components/admin/TagCategoryManager';
 
 export default function BloggerDashboard() {
   const { user, loading: authLoading } = useAuth();
@@ -251,6 +252,11 @@ export default function BloggerDashboard() {
           {/* Markdown Writing Guide */}
           <div className="mb-6">
             <MarkdownGuide />
+          </div>
+
+          {/* Tag and Category Manager */}
+          <div className="mb-6">
+            <TagCategoryManager />
           </div>
 
           <Tabs defaultValue="all" className="space-y-6">
