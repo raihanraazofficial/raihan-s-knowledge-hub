@@ -595,7 +595,7 @@ export default function CourseDetail() {
                           {isInCart(course.id) ? (
                             <Button 
                               className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white" 
-                              onClick={() => navigate('/cart')}
+                              onClick={() => navigate('/cart-checkout')}
                             >
                               <Check className="mr-2 h-4 w-4" />
                               View Cart
