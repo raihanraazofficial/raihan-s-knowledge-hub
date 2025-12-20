@@ -667,57 +667,98 @@ export default function AdminProducts() {
           </Card>
 
           {/* Loss Products Alert */}
-          {products?.some(p => {
-            const totalUnitsPurchased = (p.stock_quantity || 0) + (p.sales_count || 0);
-            const totalInvestment = totalUnitsPurchased * (p.cost_price || 0);
-            const totalRevenue = (p.sales_count || 0) * p.price;
-            return totalRevenue < totalInvestment && totalInvestment > 0;
-          }) && (
-            <Card className="border-destructive">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-destructive">
-                  <AlertTriangle className="h-5 w-5" />
-                  Products Not Yet at Breakeven
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {products
-                    ?.filter(p => {
-                      // Total investment = (current stock + units sold) * cost per unit
-                      const totalUnitsPurchased = (p.stock_quantity || 0) + (p.sales_count || 0);
-                      const totalInvestment = totalUnitsPurchased * (p.cost_price || 0);
-                      const totalRevenue = (p.sales_count || 0) * p.price;
-                      return totalRevenue < totalInvestment && totalInvestment > 0;
-                    })
-                    .map(p => {
-                      const totalUnitsPurchased = (p.stock_quantity || 0) + (p.sales_count || 0);
-                      const totalInvestment = totalUnitsPurchased * (p.cost_price || 0);
-                      const totalRevenue = (p.sales_count || 0) * p.price;
-                      const remaining = totalInvestment - totalRevenue;
-                      const profitPerUnit = p.price - (p.cost_price || 0);
-                      const unitsNeeded = profitPerUnit > 0 
-                        ? Math.ceil(remaining / profitPerUnit)
-                        : 'N/A (no margin)';
-                      return (
-                        <div key={p.id} className="flex items-center justify-between p-3 bg-destructive/10 rounded-lg">
-                          <div>
-                            <p className="font-medium">{p.title}</p>
-                            <p className="text-sm text-muted-foreground">
-                              Investment: ৳{totalInvestment.toLocaleString()} | Sold: {p.sales_count || 0} | Need {typeof unitsNeeded === 'number' ? `${unitsNeeded} more units` : unitsNeeded}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-destructive font-bold">৳{remaining.toLocaleString()} to recover</p>
-                            <p className="text-xs text-muted-foreground">Revenue: ৳{totalRevenue.toLocaleString()}</p>
-                          </div>
+          {/* Breakeven Analysis for All Products */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Breakeven Analysis
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {products
+                  ?.filter(p => (p.cost_price || 0) > 0)
+                  .sort((a, b) => {
+                    // Sort by: not yet breakeven first, then by amount to recover
+                    const aInvestment = ((a.stock_quantity || 0) + (a.sales_count || 0)) * (a.cost_price || 0);
+                    const aRevenue = (a.sales_count || 0) * a.price;
+                    const bInvestment = ((b.stock_quantity || 0) + (b.sales_count || 0)) * (b.cost_price || 0);
+                    const bRevenue = (b.sales_count || 0) * b.price;
+                    const aStatus = aRevenue >= aInvestment ? 1 : 0;
+                    const bStatus = bRevenue >= bInvestment ? 1 : 0;
+                    if (aStatus !== bStatus) return aStatus - bStatus;
+                    return (bInvestment - bRevenue) - (aInvestment - aRevenue);
+                  })
+                  .map(p => {
+                    const totalUnitsPurchased = (p.stock_quantity || 0) + (p.sales_count || 0);
+                    const totalInvestment = totalUnitsPurchased * (p.cost_price || 0);
+                    const totalRevenue = (p.sales_count || 0) * p.price;
+                    const netAmount = totalRevenue - totalInvestment;
+                    
+                    // Need units = (Total Investment / Sale Price) - Units Sold
+                    const unitsToBreakeven = p.price > 0 
+                      ? Math.ceil(totalInvestment / p.price) - (p.sales_count || 0)
+                      : 0;
+                    
+                    const hasPassedBreakeven = totalRevenue > totalInvestment;
+                    const isAtBreakeven = totalRevenue === totalInvestment;
+                    const isNotYetBreakeven = totalRevenue < totalInvestment;
+                    
+                    return (
+                      <div 
+                        key={p.id} 
+                        className={`flex items-center justify-between p-3 rounded-lg ${
+                          hasPassedBreakeven 
+                            ? 'bg-emerald-500/10 border border-emerald-500/20' 
+                            : isAtBreakeven 
+                              ? 'bg-amber-500/10 border border-amber-500/20'
+                              : 'bg-destructive/10 border border-destructive/20'
+                        }`}
+                      >
+                        <div>
+                          <p className="font-medium">{p.title}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Investment: ৳{totalInvestment.toLocaleString()} | Sold: {p.sales_count || 0}
+                            {isNotYetBreakeven && unitsToBreakeven > 0 && (
+                              <span className="text-destructive"> | Need {unitsToBreakeven} more units</span>
+                            )}
+                          </p>
                         </div>
-                      );
-                    })}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                        <div className="text-right">
+                          {hasPassedBreakeven ? (
+                            <>
+                              <p className="text-emerald-600 font-bold flex items-center gap-1 justify-end">
+                                <TrendingUp className="h-4 w-4" />
+                                Net Profit: ৳{netAmount.toLocaleString()}
+                              </p>
+                              <p className="text-xs text-emerald-600">Passed breakeven</p>
+                            </>
+                          ) : isAtBreakeven ? (
+                            <>
+                              <p className="text-amber-600 font-bold">No Loss</p>
+                              <p className="text-xs text-amber-600">At breakeven point</p>
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-destructive font-bold flex items-center gap-1 justify-end">
+                                <TrendingDown className="h-4 w-4" />
+                                Net Loss: ৳{Math.abs(netAmount).toLocaleString()}
+                              </p>
+                              <p className="text-xs text-destructive">৳{Math.abs(netAmount).toLocaleString()} to recover</p>
+                            </>
+                          )}
+                          <p className="text-xs text-muted-foreground mt-1">Revenue: ৳{totalRevenue.toLocaleString()}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                {(!products || products.filter(p => (p.cost_price || 0) > 0).length === 0) && (
+                  <p className="text-center text-muted-foreground py-4">No products with cost price set</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Summary Cards */}
           <div className="grid md:grid-cols-4 gap-4">
