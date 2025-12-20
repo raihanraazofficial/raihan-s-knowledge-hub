@@ -483,10 +483,10 @@ export default function CourseDetail() {
               )}
 
               {isEnrolled && (
-                <div className="mt-6 p-4 bg-muted/50 rounded-lg border border-border">
+                <div className="mt-6 p-4 bg-card rounded-lg border border-border shadow-sm">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-foreground font-medium">Your Progress</span>
-                    <span className="text-amber-500">{Math.round(progressPercent)}%</span>
+                    <span className="text-foreground font-semibold">Your Progress</span>
+                    <span className="text-primary font-semibold">{Math.round(progressPercent)}%</span>
                   </div>
                   <Progress value={progressPercent} className="h-2" />
                   <p className="text-sm text-muted-foreground mt-2">
@@ -537,7 +537,7 @@ export default function CourseDetail() {
 
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-3">
-                        <span className="text-3xl font-bold text-amber-500">
+                        <span className="text-3xl font-bold text-primary">
                           {course.price === 0 ? 'Free' : `৳${course.price}`}
                         </span>
                         {course.original_price && course.original_price > course.price && (
@@ -556,7 +556,7 @@ export default function CourseDetail() {
                         {lessons.length > 0 && (
                           <Button 
                             variant="outline" 
-                            className="w-full border-amber-500 text-amber-400 hover:bg-amber-500/10"
+                            className="w-full border-primary text-primary hover:bg-primary/10"
                             onClick={() => navigate(`/learn/${slug}`)}
                           >
                             <PlayCircle className="mr-2 h-4 w-4" />
@@ -567,7 +567,7 @@ export default function CourseDetail() {
                     ) : (
                       <div className="space-y-3">
                         <Button 
-                          className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
+                          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-lg"
                           onClick={handleEnroll}
                           disabled={enrolling}
                         >
@@ -577,7 +577,7 @@ export default function CourseDetail() {
                         <div className="flex gap-2">
                           {isInCart(course.id) ? (
                             <Button 
-                              className="flex-1 bg-green-600 text-white" 
+                              className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white" 
                               onClick={() => navigate('/cart')}
                             >
                               <Check className="mr-2 h-4 w-4" />
@@ -586,7 +586,7 @@ export default function CourseDetail() {
                           ) : (
                             <Button 
                               variant="outline"
-                              className="flex-1 border-amber-500 text-amber-400 hover:bg-amber-500/10"
+                              className="flex-1 border-primary text-primary hover:bg-primary/10"
                               onClick={() => addItem({
                                 id: course.id,
                                 title: course.title,
