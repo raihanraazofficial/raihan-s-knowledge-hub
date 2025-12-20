@@ -283,6 +283,7 @@ export default function AdminProducts() {
       weight_kg: 0,
       inside_dhaka_delivery_per_kg: 20,
       outside_dhaka_delivery_per_kg: 40,
+      download_url: '',
     });
     setEditDialogOpen(true);
   };
