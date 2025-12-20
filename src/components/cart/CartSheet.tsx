@@ -37,7 +37,7 @@ export function CartSheet() {
               <Link to="/courses">
                 <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">Browse Courses</Button>
               </Link>
-              <Link to="/digital-products">
+              <Link to="/products">
                 <Button variant="outline">Browse Products</Button>
               </Link>
             </div>
