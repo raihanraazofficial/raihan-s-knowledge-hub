@@ -191,7 +191,7 @@ export default function AdminOrders() {
             // Update sales_count in digital_resources
             const { data: productData } = await supabase
               .from('digital_resources')
-              .select('sales_count, stock_quantity, is_physical')
+              .select('sales_count, stock_quantity, is_physical, download_url')
               .eq('id', order.product_id)
               .single();
 
@@ -230,6 +230,20 @@ export default function AdminOrders() {
                   previous_quantity: productData.stock_quantity || 0,
                   new_quantity: Math.max(0, (productData.stock_quantity || 0) - 1),
                   notes: `Order ${order.order_number}`,
+                });
+              }
+
+              // Send digital product access email for non-physical products
+              if (!productData.is_physical && order.customer_email) {
+                await supabase.functions.invoke('send-notification', {
+                  body: {
+                    type: 'digital_product_access',
+                    to: order.customer_email,
+                    customerName: order.customer_name || 'Customer',
+                    productName: order.product_name || order.product_type,
+                    orderNumber: order.order_number,
+                    downloadUrl: productData.download_url || null,
+                  },
                 });
               }
             }

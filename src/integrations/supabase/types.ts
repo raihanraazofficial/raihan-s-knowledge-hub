@@ -894,6 +894,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           dimensions: string | null
+          download_url: string | null
           featured_image: string | null
           fixed_costs: number | null
           id: string
@@ -922,6 +923,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           dimensions?: string | null
+          download_url?: string | null
           featured_image?: string | null
           fixed_costs?: number | null
           id?: string
@@ -950,6 +952,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           dimensions?: string | null
+          download_url?: string | null
           featured_image?: string | null
           fixed_costs?: number | null
           id?: string

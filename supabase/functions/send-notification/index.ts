@@ -9,7 +9,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply" | "shipment_processing" | "shipment_shipped" | "shipment_in_transit" | "shipment_delivered" | "order_returned" | "order_replacement";
+  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply" | "shipment_processing" | "shipment_shipped" | "shipment_in_transit" | "shipment_delivered" | "order_returned" | "order_replacement" | "digital_product_access";
   to: string;
   customerName: string;
   productName: string;
@@ -36,6 +36,8 @@ interface NotificationRequest {
   trackingNumber?: string;
   courierName?: string;
   shippingAddress?: string;
+  // Digital product specific
+  downloadUrl?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -68,7 +70,8 @@ const handler = async (req: Request): Promise<Response> => {
       lessonTitle,
       trackingNumber,
       courierName,
-      shippingAddress
+      shippingAddress,
+      downloadUrl
     }: NotificationRequest = await req.json();
 
     console.log(`Sending ${type} notification to ${to}`);
@@ -383,6 +386,38 @@ const handler = async (req: Request): Promise<Response> => {
             </div>
             <p>Your replacement is being prepared and will be shipped soon. You will receive tracking information once it's dispatched.</p>
             <p>We apologize for any inconvenience and appreciate your patience.</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "digital_product_access":
+        subject = "📥 Your Digital Product is Ready for Download!";
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #8b5cf6;">Your Download is Ready!</h1>
+            <p>Dear ${customerName},</p>
+            <p>Great news! Your payment for <strong>${productName}</strong> has been verified and your download is now available.</p>
+            <div style="background: #f5f3ff; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Order Number:</strong> ${orderNumber}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Product:</strong> ${productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Status:</strong> <span style="color: #16a34a; font-weight: bold;">Ready for Download ✓</span></p>
+            </div>
+            ${downloadUrl ? `
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${downloadUrl}" style="display: inline-block; background: linear-gradient(135deg, #8b5cf6, #6366f1); color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;">
+                  📥 Download Now
+                </a>
+              </div>
+              <p style="color: #6b7280; font-size: 14px; text-align: center;">
+                You can also download from your <a href="https://your-domain.com/customer-dashboard" style="color: #8b5cf6;">Customer Dashboard</a>
+              </p>
+            ` : `
+              <p>Please log in to your <strong>Customer Dashboard</strong> to access your download.</p>
+            `}
             <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
               Best regards,<br>
               The Team
