@@ -713,6 +713,11 @@ export default function CourseEditor() {
 
       // Save lessons with order and parent relationships
       if (courseId && lessons.length > 0) {
+        console.log('[CourseEditor] saving lessons', lessons.map(l => ({
+          id: l.id,
+          title: l.title,
+          materialsCount: Array.isArray((l as any).materials) ? (l as any).materials.length : 'not-array',
+        })));
         for (let i = 0; i < lessons.length; i++) {
           const lesson = lessons[i];
           const lessonData = {
@@ -839,7 +844,19 @@ export default function CourseEditor() {
   };
 
   const updateLesson = (lessonId: string, field: keyof Lesson, value: any) => {
-    setLessons(prev => prev.map(l => l.id === lessonId ? { ...l, [field]: value } : l));
+    setLessons(prev => {
+      const next = prev.map(l => (l.id === lessonId ? { ...l, [field]: value } : l));
+      if (field === 'materials') {
+        const updated = next.find(l => l.id === lessonId);
+        // Debug: verify materials are in state before saving
+        console.log('[CourseEditor] materials updated', {
+          lessonId,
+          count: Array.isArray((updated as any)?.materials) ? (updated as any).materials.length : 'not-array',
+          materials: (updated as any)?.materials,
+        });
+      }
+      return next;
+    });
   };
 
   if (courseLoading) {
