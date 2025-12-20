@@ -1,0 +1,22 @@
+-- Insert sample products with various discounts
+INSERT INTO public.digital_resources (title, slug, description, price, original_price, featured_image, resource_type, is_featured, sku, stock_quantity, low_stock_threshold, is_physical, category, tags, rating, reviews_count)
+VALUES
+  ('Power Systems Analysis eBook', 'power-systems-ebook', 'Comprehensive 400+ page guide covering advanced power systems analysis, load flow, fault analysis, and protection systems.', 799, 1299, 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=600&fit=crop', 'ebook', true, 'SKU-PS-001', 0, 5, false, 'eBooks', ARRAY['power systems', 'electrical', 'engineering'], 4.8, 156),
+  
+  ('Machine Learning Templates Bundle', 'ml-templates-bundle', 'Professional ML project templates including data preprocessing, model training, and deployment scripts for 15+ use cases.', 1499, 2499, 'https://images.unsplash.com/photo-1555949963-aa79dcee981c?w=800&h=600&fit=crop', 'template', true, 'SKU-ML-002', 0, 5, false, 'Templates', ARRAY['machine learning', 'python', 'data science'], 4.9, 234),
+  
+  ('Engineering Report Templates', 'engineering-report-templates', 'Professional templates for technical reports, presentations, and documentation. Includes Word, PowerPoint, and LaTeX formats.', 599, 899, 'https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=800&h=600&fit=crop', 'template', false, 'SKU-ERT-003', 0, 5, false, 'Templates', ARRAY['templates', 'reports', 'documentation'], 4.5, 89),
+  
+  ('Arduino IoT Starter Kit', 'arduino-iot-kit', 'Complete IoT development kit with Arduino board, sensors, LCD display, jumper wires, and project guide. Perfect for beginners.', 2999, 3999, 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop', 'physical', true, 'SKU-ARD-004', 25, 5, true, 'Electronics', ARRAY['arduino', 'iot', 'electronics', 'starter kit'], 4.7, 178),
+  
+  ('Raspberry Pi Smart Home Bundle', 'raspberry-pi-bundle', 'Build your own smart home! Includes Raspberry Pi 4, sensors, relays, camera module, and step-by-step tutorials.', 5499, 6999, 'https://images.unsplash.com/photo-1558346490-a72e53ae2d4f?w=800&h=600&fit=crop', 'physical', true, 'SKU-RPI-005', 12, 3, true, 'Electronics', ARRAY['raspberry pi', 'smart home', 'iot'], 4.9, 145),
+  
+  ('Python Programming Cheat Sheet Pack', 'python-cheatsheets', 'Printable cheat sheets covering Python basics, NumPy, Pandas, Matplotlib, and machine learning libraries.', 199, 399, 'https://images.unsplash.com/photo-1526379095098-d400fd0bf935?w=800&h=600&fit=crop', 'digital', false, 'SKU-PY-006', 0, 5, false, 'Digital', ARRAY['python', 'cheat sheets', 'programming'], 4.6, 312),
+  
+  ('Solar Panel Installation Guide', 'solar-installation-guide', 'Complete guide to residential solar panel installation with calculations, safety guidelines, and maintenance tips.', 499, NULL, 'https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&h=600&fit=crop', 'ebook', false, 'SKU-SOL-007', 0, 5, false, 'eBooks', ARRAY['solar', 'renewable energy', 'installation'], 4.4, 67),
+  
+  ('Multimeter Digital Professional', 'digital-multimeter', 'High-precision digital multimeter with auto-ranging, True RMS, and capacitance measurement. Includes carrying case.', 1899, 2499, 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&h=600&fit=crop', 'physical', false, 'SKU-DMM-008', 8, 5, true, 'Electronics', ARRAY['multimeter', 'tools', 'measurement'], 4.8, 203),
+  
+  ('Deep Learning Course Materials', 'deep-learning-materials', 'Complete course materials including slides, Jupyter notebooks, datasets, and assignments for deep learning mastery.', 999, 1499, 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800&h=600&fit=crop', 'course', true, 'SKU-DL-009', 0, 5, false, 'Course Materials', ARRAY['deep learning', 'AI', 'neural networks'], 4.9, 423),
+  
+  ('Oscilloscope USB Mini', 'usb-oscilloscope', 'Portable USB oscilloscope with 100MHz bandwidth, 2 channels, and PC software. Great for electronics debugging.', 3499, 4299, 'https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?w=800&h=600&fit=crop', 'physical', false, 'SKU-OSC-010', 3, 5, true, 'Electronics', ARRAY['oscilloscope', 'measurement', 'debugging'], 4.6, 98);
