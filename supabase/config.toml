@@ -66,3 +66,6 @@ verify_jwt = false
 # Cron job to run coupon expiry notifications daily at 9 AM UTC
 [functions.send-coupon-expiry-notifications.schedule]
 cron = "0 9 * * *"
+
+[functions.jarvis-chat]
+verify_jwt = false

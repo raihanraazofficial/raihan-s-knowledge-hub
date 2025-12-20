@@ -456,7 +456,7 @@ export default function Index() {
                 specializing in <span className="text-amber-400 font-medium">Power Systems</span>,{' '}
                 <span className="text-amber-400 font-medium">AI/Machine Learning</span>, and{' '}
                 <span className="text-amber-400 font-medium">DIgSILENT PowerFactory</span>.{' '}
-                M.Sc. & B.Sc. in EEE from AIUB with Dean's List Honors.
+                M.Sc. & B.Sc. in EEE from AIUB.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 animate-fade-in" style={{ animationDelay: '2.8s', animationFillMode: 'both' }}>
