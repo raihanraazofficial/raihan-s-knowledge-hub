@@ -894,6 +894,34 @@ export default function AdminOrders() {
                 </div>
               )}
 
+              {/* For returned orders that need replacement - show full shipment flow */}
+              {selectedOrder.is_physical_product && selectedOrder.status === 'returned' && (
+                <div className="border rounded-lg p-4 space-y-4 bg-amber-500/10 border-amber-500">
+                  <h4 className="font-semibold flex items-center gap-2 text-amber-600">
+                    <RotateCcw className="h-4 w-4" />
+                    Product Returned
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    This product has been returned. Stock has been restored. You can send a replacement product to the customer.
+                  </p>
+                  <div className="flex items-center justify-between">
+                    {['pending', 'processing', 'shipped', 'in_transit', 'delivered', 'returned'].map((step, idx) => {
+                      const isReturned = step === 'returned';
+                      const labels = ['Ordered', 'Processed', 'Shipped', 'Transit', 'Delivered', 'Returned'];
+                      return (
+                        <div key={step} className="flex flex-col items-center flex-1">
+                          <div className={`w-7 h-7 rounded-full flex items-center justify-center ${isReturned ? 'bg-amber-500 text-white' : 'bg-muted'}`}>
+                            {idx === 5 && <RotateCcw className="h-3 w-3" />}
+                            {idx < 5 && <CheckCircle className="h-3 w-3" />}
+                          </div>
+                          <span className={`text-[10px] mt-1 ${isReturned ? 'font-bold text-amber-600' : 'text-muted-foreground'}`}>{labels[idx]}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="text-sm text-muted-foreground">Admin Notes</label>
                 <Textarea

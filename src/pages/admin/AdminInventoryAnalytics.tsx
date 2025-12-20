@@ -42,8 +42,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
+import { RotateCcw, RefreshCcw } from 'lucide-react';
 const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
 export default function AdminInventoryAnalytics() {
@@ -127,11 +127,40 @@ export default function AdminInventoryAnalytics() {
         .from('inventory_logs')
         .select('*, digital_resources(title)')
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(100);
       if (error) throw error;
       return data;
     },
   });
+
+  // Calculate return and replacement stats from inventory logs
+  const returnStats = inventoryLogs?.reduce((acc, log) => {
+    if (log.change_type === 'return') {
+      acc.totalReturns += 1;
+      acc.returnedUnits += log.quantity_change || 0;
+    } else if (log.change_type === 'replacement') {
+      acc.totalReplacements += 1;
+      acc.replacementUnits += Math.abs(log.quantity_change || 0);
+    }
+    return acc;
+  }, { totalReturns: 0, returnedUnits: 0, totalReplacements: 0, replacementUnits: 0 }) || { totalReturns: 0, returnedUnits: 0, totalReplacements: 0, replacementUnits: 0 };
+
+  // Return/replacement by product
+  const returnByProduct = inventoryLogs?.reduce((acc, log) => {
+    if (log.change_type === 'return' || log.change_type === 'replacement') {
+      const productName = log.digital_resources?.title || 'Unknown';
+      if (!acc[productName]) {
+        acc[productName] = { name: productName, returns: 0, replacements: 0 };
+      }
+      if (log.change_type === 'return') {
+        acc[productName].returns += 1;
+      } else {
+        acc[productName].replacements += 1;
+      }
+    }
+    return acc;
+  }, {} as Record<string, { name: string; returns: number; replacements: number }>) || {};
+  const returnByProductData = Object.values(returnByProduct);
 
   const handleExportCSV = async () => {
     try {
@@ -425,6 +454,44 @@ export default function AdminInventoryAnalytics() {
           </tbody>
         </table>
 
+        ${returnStats.totalReturns > 0 || returnStats.totalReplacements > 0 ? `
+        <h2>🔄 Returns & Replacements Summary</h2>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <h3>Total Returns</h3>
+            <div class="value" style="color: #f59e0b">${returnStats.totalReturns}</div>
+            <div class="subtext">+${returnStats.returnedUnits} units returned to stock</div>
+          </div>
+          <div class="summary-card">
+            <h3>Total Replacements</h3>
+            <div class="value" style="color: #3b82f6">${returnStats.totalReplacements}</div>
+            <div class="subtext">-${returnStats.replacementUnits} units shipped</div>
+          </div>
+          <div class="summary-card">
+            <h3>Net Stock Impact</h3>
+            <div class="value ${returnStats.returnedUnits - returnStats.replacementUnits >= 0 ? 'positive' : 'negative'}">${returnStats.returnedUnits - returnStats.replacementUnits >= 0 ? '+' : ''}${returnStats.returnedUnits - returnStats.replacementUnits}</div>
+            <div class="subtext">units from returns/replacements</div>
+          </div>
+        </div>
+        ${Object.keys(returnByProduct).length > 0 ? `
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Returns</th><th>Replacements</th><th>Net Impact</th></tr>
+          </thead>
+          <tbody>
+            ${Object.values(returnByProduct).map((item: any) => `
+              <tr>
+                <td>${item.name}</td>
+                <td style="color: #f59e0b; font-weight: bold">${item.returns}</td>
+                <td style="color: #3b82f6; font-weight: bold">${item.replacements}</td>
+                <td class="${item.returns - item.replacements >= 0 ? 'positive' : 'negative'}">${item.returns - item.replacements > 0 ? '+' : ''}${item.returns - item.replacements}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        ` : ''}
+        ` : ''}
+
         ${inventoryLogs && inventoryLogs.length > 0 ? `
         <h2>📋 Recent Inventory Activity</h2>
         <table>
@@ -436,7 +503,7 @@ export default function AdminInventoryAnalytics() {
               <tr>
                 <td>${new Date(log.created_at).toLocaleDateString()}</td>
                 <td>${log.digital_resources?.title || 'Unknown'}</td>
-                <td>${log.change_type}</td>
+                <td style="${log.change_type === 'return' ? 'color: #f59e0b' : log.change_type === 'replacement' ? 'color: #3b82f6' : ''}">${log.change_type}</td>
                 <td class="${log.quantity_change > 0 ? 'positive' : 'negative'}">${log.quantity_change > 0 ? '+' : ''}${log.quantity_change}</td>
                 <td>${log.previous_quantity} → ${log.new_quantity}</td>
                 <td>${log.notes || '-'}</td>
@@ -630,7 +697,7 @@ export default function AdminInventoryAnalytics() {
       </div>
 
       {/* Inventory Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Stock</CardTitle>
@@ -663,6 +730,26 @@ export default function AdminInventoryAnalytics() {
               {outOfStockProducts.length}
             </div>
             <p className="text-xs text-muted-foreground">products unavailable</p>
+          </CardContent>
+        </Card>
+        <Card className="border-amber-500/50">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Returns</CardTitle>
+            <RotateCcw className="h-4 w-4 text-amber-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-amber-500">{returnStats.totalReturns}</div>
+            <p className="text-xs text-muted-foreground">+{returnStats.returnedUnits} units returned</p>
+          </CardContent>
+        </Card>
+        <Card className="border-blue-500/50">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Replacements</CardTitle>
+            <RefreshCcw className="h-4 w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-500">{returnStats.totalReplacements}</div>
+            <p className="text-xs text-muted-foreground">-{returnStats.replacementUnits} units sent</p>
           </CardContent>
         </Card>
       </div>
@@ -910,6 +997,74 @@ export default function AdminInventoryAnalytics() {
         </CardContent>
       </Card>
 
+      {/* Returns & Replacements Analytics */}
+      {(returnStats.totalReturns > 0 || returnStats.totalReplacements > 0) && (
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <RotateCcw className="h-5 w-5 text-amber-500" />
+                Returns & Replacements by Product
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {returnByProductData.length > 0 ? (
+                <ChartContainer config={{}} className="h-[250px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={returnByProductData} layout="vertical">
+                      <XAxis type="number" />
+                      <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 11 }} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Bar dataKey="returns" fill="hsl(var(--chart-4))" name="Returns" radius={4} />
+                      <Bar dataKey="replacements" fill="hsl(var(--chart-2))" name="Replacements" radius={4} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              ) : (
+                <p className="text-center text-muted-foreground py-8">No return/replacement data yet</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <RefreshCcw className="h-5 w-5 text-blue-500" />
+                Return & Replacement Summary
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Product</TableHead>
+                    <TableHead>Returns</TableHead>
+                    <TableHead>Replacements</TableHead>
+                    <TableHead>Net Impact</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {returnByProductData.slice(0, 10).map((item) => (
+                    <TableRow key={item.name}>
+                      <TableCell className="font-medium">{item.name}</TableCell>
+                      <TableCell>
+                        <Badge className="bg-amber-500">{item.returns}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className="bg-blue-500">{item.replacements}</Badge>
+                      </TableCell>
+                      <TableCell className={item.returns - item.replacements >= 0 ? 'text-emerald-500' : 'text-destructive'}>
+                        {item.returns - item.replacements > 0 ? '+' : ''}{item.returns - item.replacements} units
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Recent Inventory Activity */}
       <Card>
         <CardHeader>
@@ -934,7 +1089,13 @@ export default function AdminInventoryAnalytics() {
                     <TableCell>{new Date(log.created_at).toLocaleDateString()}</TableCell>
                     <TableCell>{log.digital_resources?.title || 'Unknown'}</TableCell>
                     <TableCell>
-                      <Badge variant={log.change_type === 'sale' ? 'destructive' : 'default'}>
+                      <Badge 
+                        variant={log.change_type === 'sale' ? 'destructive' : 'default'}
+                        className={
+                          log.change_type === 'return' ? 'bg-amber-500' : 
+                          log.change_type === 'replacement' ? 'bg-blue-500' : ''
+                        }
+                      >
                         {log.change_type}
                       </Badge>
                     </TableCell>
