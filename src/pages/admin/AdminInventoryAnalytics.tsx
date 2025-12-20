@@ -1,7 +1,13 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { exportToCSV } from '@/lib/export';
 import { 
   Package, 
   TrendingUp, 
@@ -9,7 +15,10 @@ import {
   AlertTriangle,
   BarChart3,
   DollarSign,
-  ShoppingCart
+  ShoppingCart,
+  Download,
+  FileText,
+  Calendar
 } from 'lucide-react';
 import {
   Table,
@@ -25,11 +34,27 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
 export default function AdminInventoryAnalytics() {
+  const { toast } = useToast();
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - 1);
+    return d.toISOString().split('T')[0];
+  });
+  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+
   const { data: products, isLoading } = useQuery({
     queryKey: ['inventory-analytics-products'],
     queryFn: async () => {
@@ -67,6 +92,119 @@ export default function AdminInventoryAnalytics() {
       return data;
     },
   });
+
+  const handleExportCSV = async () => {
+    const { data: filteredLogs, error } = await supabase
+      .from('inventory_logs')
+      .select('*, digital_resources(title)')
+      .gte('created_at', startDate)
+      .lte('created_at', endDate + 'T23:59:59')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      toast({ title: 'Export failed', description: error.message, variant: 'destructive' });
+      return;
+    }
+
+    const csvData = (filteredLogs || []).map((log: any) => ({
+      'Date': new Date(log.created_at).toLocaleDateString(),
+      'Product': log.digital_resources?.title || 'Unknown',
+      'Change Type': log.change_type,
+      'Quantity Change': log.quantity_change,
+      'Previous Stock': log.previous_quantity,
+      'New Stock': log.new_quantity,
+      'Notes': log.notes || '',
+    }));
+
+    exportToCSV(csvData, `inventory-report-${startDate}-to-${endDate}`);
+    toast({ title: 'CSV exported successfully' });
+  };
+
+  const handleExportPDF = async () => {
+    const { data: filteredLogs, error } = await supabase
+      .from('inventory_logs')
+      .select('*, digital_resources(title)')
+      .gte('created_at', startDate)
+      .lte('created_at', endDate + 'T23:59:59')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      toast({ title: 'Export failed', description: error.message, variant: 'destructive' });
+      return;
+    }
+
+    // Generate PDF-style HTML
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Inventory Report ${startDate} to ${endDate}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 20px; }
+          h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
+          .meta { color: #666; margin-bottom: 20px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+          th { background-color: #f5f5f5; font-weight: bold; }
+          tr:nth-child(even) { background-color: #fafafa; }
+          .positive { color: green; }
+          .negative { color: red; }
+          .summary { margin-top: 30px; padding: 15px; background: #f0f0f0; border-radius: 8px; }
+        </style>
+      </head>
+      <body>
+        <h1>Inventory Report</h1>
+        <div class="meta">
+          <p><strong>Period:</strong> ${startDate} to ${endDate}</p>
+          <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
+          <p><strong>Total Records:</strong> ${filteredLogs?.length || 0}</p>
+        </div>
+        
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Product</th>
+              <th>Type</th>
+              <th>Change</th>
+              <th>Previous</th>
+              <th>New Stock</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(filteredLogs || []).map((log: any) => `
+              <tr>
+                <td>${new Date(log.created_at).toLocaleDateString()}</td>
+                <td>${log.digital_resources?.title || 'Unknown'}</td>
+                <td>${log.change_type}</td>
+                <td class="${log.quantity_change > 0 ? 'positive' : 'negative'}">${log.quantity_change > 0 ? '+' : ''}${log.quantity_change}</td>
+                <td>${log.previous_quantity}</td>
+                <td>${log.new_quantity}</td>
+                <td>${log.notes || '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="summary">
+          <h3>Summary</h3>
+          <p><strong>Total Stock In:</strong> ${(filteredLogs || []).filter((l: any) => l.quantity_change > 0).reduce((sum: number, l: any) => sum + l.quantity_change, 0)}</p>
+          <p><strong>Total Stock Out:</strong> ${Math.abs((filteredLogs || []).filter((l: any) => l.quantity_change < 0).reduce((sum: number, l: any) => sum + l.quantity_change, 0))}</p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => printWindow.print(), 500);
+    }
+    toast({ title: 'PDF generated - use print dialog to save' });
+  };
 
   if (isLoading) {
     return (
@@ -122,9 +260,59 @@ export default function AdminInventoryAnalytics() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold">Inventory Analytics</h2>
-        <p className="text-muted-foreground">Track inventory, sales performance, and product insights</p>
+      <div className="flex justify-between items-start">
+        <div>
+          <h2 className="text-2xl font-bold">Inventory Analytics</h2>
+          <p className="text-muted-foreground">Track inventory, sales performance, and product insights</p>
+        </div>
+        <Dialog open={exportDialogOpen} onOpenChange={setExportDialogOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline">
+              <Download className="h-4 w-4 mr-2" />
+              Export Report
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Export Inventory Report
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="start-date">Start Date</Label>
+                  <Input
+                    id="start-date"
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="end-date">End Date</Label>
+                  <Input
+                    id="end-date"
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={handleExportCSV} className="flex-1">
+                  <Download className="h-4 w-4 mr-2" />
+                  Export CSV
+                </Button>
+                <Button onClick={handleExportPDF} variant="outline" className="flex-1">
+                  <FileText className="h-4 w-4 mr-2" />
+                  Export PDF
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Stats Cards */}
