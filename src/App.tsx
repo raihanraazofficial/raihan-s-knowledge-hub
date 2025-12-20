@@ -33,6 +33,7 @@ import TeacherCourseEditor from "./pages/TeacherCourseEditor";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import Wishlist from "./pages/Wishlist";
 import CartCheckout from "./pages/CartCheckout";
+import MyCoupons from "./pages/MyCoupons";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -59,6 +60,7 @@ import AdminCV from "./pages/admin/AdminCV";
 import AdminRevenue from "./pages/admin/AdminRevenue";
 import AdminEngagementAnalytics from "./pages/admin/AdminEngagementAnalytics";
 import AdminLoginHistory from "./pages/admin/AdminLoginHistory";
+import AdminCouponAnalytics from "./pages/admin/AdminCouponAnalytics";
 
 const queryClient = new QueryClient();
 
@@ -100,6 +102,7 @@ const App = () => (
             <Route path="/customer" element={<CustomerDashboard />} />
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/cart-checkout" element={<CartCheckout />} />
+            <Route path="/my-coupons" element={<MyCoupons />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
@@ -118,6 +121,7 @@ const App = () => (
               <Route path="certificates" element={<CertificateTemplates />} />
               <Route path="badges" element={<AdminBadges />} />
               <Route path="coupons" element={<AdminCoupons />} />
+              <Route path="coupon-analytics" element={<AdminCouponAnalytics />} />
               <Route path="email-templates" element={<EmailTemplateEditor />} />
               <Route path="projects" element={<AdminProjects />} />
               <Route path="publications" element={<AdminPublications />} />
