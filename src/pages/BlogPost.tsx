@@ -530,8 +530,16 @@ export default function BlogPost() {
       if (data.author_id) {
         fetchAuthor(data.author_id);
       }
-      // Increment view count
-      supabase.from('blog_posts').update({ view_count: (data.view_count || 0) + 1 }).eq('id', data.id);
+      // Increment view count on page visit
+      const newViewCount = (data.view_count || 0) + 1;
+      const { error: updateError } = await supabase
+        .from('blog_posts')
+        .update({ view_count: newViewCount })
+        .eq('id', data.id);
+      
+      if (!updateError) {
+        setRealtimeViewCount(newViewCount);
+      }
     }
     setLoading(false);
   };
