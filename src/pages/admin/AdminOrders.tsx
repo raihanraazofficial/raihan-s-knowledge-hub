@@ -28,7 +28,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Download, Search, Eye, CheckCircle, XCircle, Truck, Package, MapPin, Trash2, RotateCcw } from 'lucide-react';
+import { Download, Search, Eye, CheckCircle, XCircle, Truck, Package, MapPin, Trash2, RotateCcw, RefreshCw } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { exportToCSV } from '@/lib/export';
@@ -387,6 +387,94 @@ export default function AdminOrders() {
     },
   });
 
+  const replaceProductMutation = useMutation({
+    mutationFn: async (order: Order) => {
+      // Only for returned physical product orders
+      if (order.status !== 'returned' || !order.is_physical_product) {
+        throw new Error('Can only replace returned physical products');
+      }
+
+      // 1. Get product data and reduce stock for replacement
+      const { data: productData } = await supabase
+        .from('digital_resources')
+        .select('stock_quantity, title')
+        .eq('id', order.product_id)
+        .single();
+
+      if (!productData || (productData.stock_quantity || 0) < 1) {
+        throw new Error('Product out of stock, cannot process replacement');
+      }
+
+      // 2. Update order status back to verified with fresh shipment details
+      await supabase
+        .from('orders')
+        .update({ 
+          status: 'verified',
+          shipment_status: 'processing',
+          shipped_at: null,
+          delivered_at: null,
+          tracking_number: null,
+          courier_name: null,
+          shipment_notes: `Replacement for returned order. Original return processed.`,
+        })
+        .eq('id', order.id);
+
+      // 3. Reduce stock for replacement
+      await supabase
+        .from('digital_resources')
+        .update({
+          stock_quantity: (productData.stock_quantity || 0) - 1,
+        })
+        .eq('id', order.product_id);
+
+      // 4. Add inventory log for replacement
+      await supabase.from('inventory_logs').insert({
+        product_id: order.product_id,
+        change_type: 'replacement',
+        quantity_change: -1,
+        previous_quantity: productData.stock_quantity || 0,
+        new_quantity: (productData.stock_quantity || 0) - 1,
+        notes: `Replacement for order ${order.order_number}`,
+      });
+
+      // 5. Add shipment tracking entry
+      await supabase.from('shipment_tracking').insert({
+        order_id: order.id,
+        status: 'processing',
+        notes: 'Replacement product being processed',
+      });
+
+      // 6. Send replacement notification email
+      if (order.customer_email) {
+        try {
+          await supabase.functions.invoke('send-notification', {
+            body: {
+              type: 'order_replacement',
+              to: order.customer_email,
+              customerName: order.customer_name || 'Customer',
+              productName: order.product_name || productData.title || 'Product',
+              orderNumber: order.order_number,
+            },
+          });
+        } catch (e) {
+          console.error('Failed to send replacement email:', e);
+        }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      toast({ title: 'Replacement processed', description: 'Order is now ready for re-shipment.' });
+      setDetailsDialogOpen(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Replacement failed',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
   const filteredOrders = orders?.filter(order => {
     const matchesSearch = 
       order.order_number.toLowerCase().includes(search.toLowerCase()) ||
@@ -470,6 +558,7 @@ export default function AdminOrders() {
             <SelectItem value="pending">Pending</SelectItem>
             <SelectItem value="verified">Verified</SelectItem>
             <SelectItem value="rejected">Rejected</SelectItem>
+            <SelectItem value="returned">Returned</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -875,6 +964,34 @@ export default function AdminOrders() {
                     >
                       <RotateCcw className="h-4 w-4 mr-2" />
                       Confirm Return
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+            )}
+            {selectedOrder?.status === 'returned' && selectedOrder?.is_physical_product && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" className="border-blue-500 text-blue-600 hover:bg-blue-50">
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Send Replacement
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Send Replacement Product?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will process a replacement for order {selectedOrder?.order_number}. Stock will be reduced by 1 and shipment status reset to "Processing". The customer will receive an email notification.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-blue-500 text-white hover:bg-blue-600"
+                      onClick={() => selectedOrder && replaceProductMutation.mutate(selectedOrder)}
+                    >
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Confirm Replacement
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
