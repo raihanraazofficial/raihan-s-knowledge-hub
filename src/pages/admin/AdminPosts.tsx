@@ -29,11 +29,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Download, Search, Plus, Edit, Trash2, Eye, EyeOff } from 'lucide-react';
+import { Download, Search, Plus, Edit, Trash2, Eye, EyeOff, Settings } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { exportToCSV } from '@/lib/export';
+import { TagCategoryManager } from '@/components/admin/TagCategoryManager';
 
 interface BlogPost {
   id: string;
@@ -52,6 +59,7 @@ export default function AdminPosts() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [deletePostId, setDeletePostId] = useState<string | null>(null);
+  const [showTagCategoryManager, setShowTagCategoryManager] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -161,6 +169,10 @@ export default function AdminPosts() {
           <p className="text-muted-foreground">Manage your blog content</p>
         </div>
         <div className="flex gap-2">
+          <Button onClick={() => setShowTagCategoryManager(true)} variant="outline">
+            <Settings className="h-4 w-4 mr-2" />
+            Tags & Categories
+          </Button>
           <Button onClick={handleExport} variant="outline">
             <Download className="h-4 w-4 mr-2" />
             Export
@@ -303,6 +315,16 @@ export default function AdminPosts() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Tag & Category Manager Dialog */}
+      <Dialog open={showTagCategoryManager} onOpenChange={setShowTagCategoryManager}>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Manage Tags & Categories</DialogTitle>
+          </DialogHeader>
+          <TagCategoryManager />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
