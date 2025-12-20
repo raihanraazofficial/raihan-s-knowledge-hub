@@ -145,7 +145,6 @@ export default function PublicationDetail() {
       .from('publication_comments')
       .select('*')
       .eq('publication_id', publication.id)
-      .eq('status', 'approved')
       .order('created_at', { ascending: false });
 
     if (data) {
@@ -230,7 +229,7 @@ export default function PublicationDetail() {
         publication_id: publication.id,
         author_name: authorName,
         content: newComment,
-        status: 'pending'
+        status: 'approved'
       });
 
     setSubmittingComment(false);
@@ -243,10 +242,12 @@ export default function PublicationDetail() {
       });
     } else {
       toast({
-        title: 'Comment submitted!',
-        description: 'Your comment will appear after approval'
+        title: 'Comment posted!',
+        description: 'Your comment is now visible.'
       });
       setNewComment('');
+      setAuthorName('');
+      fetchComments();
     }
   };
 
@@ -586,17 +587,14 @@ export default function PublicationDetail() {
                       onChange={(e) => setNewComment(e.target.value)}
                       rows={3}
                     />
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs text-muted-foreground">
-                        Comments are moderated and will appear after approval.
-                      </p>
+                    <div className="flex items-center justify-end">
                       <Button 
                         onClick={handleSubmitComment} 
                         disabled={submittingComment || !newComment.trim() || !authorName.trim()}
                         className="gap-2"
                       >
                         <Send className="h-4 w-4" />
-                        {submittingComment ? 'Submitting...' : 'Submit'}
+                        {submittingComment ? 'Posting...' : 'Post Comment'}
                       </Button>
                     </div>
                   </div>
