@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Tag, X } from 'lucide-react';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Tag, X, MessageCircle } from 'lucide-react';
 
 interface Coupon {
   id: string;
@@ -204,6 +204,27 @@ export default function Checkout() {
     }
   };
 
+  // Generate WhatsApp URL for order notification
+  const generateWhatsAppUrl = () => {
+    const message = encodeURIComponent(
+      `🛒 *New Order - Payment Verification Request*\n\n` +
+      `📋 *Order Number:* ${orderNumber}\n` +
+      `👤 *Customer Name:* ${customerName}\n` +
+      `📧 *Email:* ${customerEmail}\n` +
+      `📱 *Phone:* ${customerPhone}\n\n` +
+      `📦 *Product:* ${product?.title || 'N/A'}\n` +
+      `📂 *Type:* ${productType}\n` +
+      `💰 *Amount:* ৳${finalPrice}\n` +
+      `💳 *Payment Method:* ${paymentMethod.toUpperCase()}\n` +
+      `🆔 *Transaction ID:* ${transactionId}\n\n` +
+      `*Payment Numbers:*\n` +
+      `bKash/Nagad: 01970736970 (Personal)\n` +
+      `Rocket: 019707369709 (Personal)\n\n` +
+      `Please verify this payment and confirm the order.`
+    );
+    return `https://wa.me/8801970736970?text=${message}`;
+  };
+
   if (orderComplete) {
     return (
       <Layout>
@@ -216,12 +237,25 @@ export default function Checkout() {
                 <p className="text-slate-300 mb-6">
                   Your order <span className="text-amber-400 font-mono">{orderNumber}</span> has been submitted for verification.
                 </p>
+                
+                <div className="mb-6">
+                  <Button asChild className="bg-emerald-500 hover:bg-emerald-600 text-white">
+                    <a href={generateWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="h-5 w-5 mr-2" />
+                      Notify via WhatsApp
+                    </a>
+                  </Button>
+                  <p className="text-sm text-slate-400 mt-2">
+                    Click to send order details to our WhatsApp for faster verification
+                  </p>
+                </div>
+
                 <div className="bg-slate-900/50 p-6 rounded-lg mb-6 text-left">
                   <h3 className="text-lg font-semibold text-white mb-3">What happens next?</h3>
                   <ol className="list-decimal list-inside text-slate-400 space-y-2">
-                    <li>Our team will verify your payment within 24 hours</li>
-                    <li>You'll receive a confirmation email once verified</li>
-                    <li>Access will be granted to your purchased content</li>
+                    <li>Send us a WhatsApp message with your order details for faster processing</li>
+                    <li>We will verify your payment within 24 hours</li>
+                    <li>You'll receive products via email once verified</li>
                   </ol>
                 </div>
                 <div className="flex gap-4 justify-center">

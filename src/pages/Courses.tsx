@@ -114,9 +114,8 @@ export default function Courses() {
                           <CourseShare courseTitle={course.title} courseSlug={course.slug} />
                           <Button 
                             asChild
-                            variant="outline"
                             size="sm"
-                            className="border-amber-500/50 text-amber-400 hover:bg-amber-500/10"
+                            className="bg-amber-500 hover:bg-amber-600 text-slate-900"
                           >
                             <Link to={`/checkout/course/${course.id}`}>
                               Enroll
