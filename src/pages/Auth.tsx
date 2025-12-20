@@ -37,6 +37,11 @@ export default function Auth() {
   const [captchaAnswer, setCaptchaAnswer] = useState('');
   const [captchaQuestion, setCaptchaQuestion] = useState({ a: 0, b: 0, answer: 0 });
 
+  // Rate limiting state
+  const [loginAttempts, setLoginAttempts] = useState(0);
+  const [isLocked, setIsLocked] = useState(false);
+  const [lockoutTime, setLockoutTime] = useState<Date | null>(null);
+
   // Sign In form state
   const [signInEmail, setSignInEmail] = useState('');
   const [signInPassword, setSignInPassword] = useState('');
@@ -60,7 +65,38 @@ export default function Auth() {
 
   useEffect(() => {
     generateCaptcha();
+    // Check for existing lockout
+    const storedLockout = localStorage.getItem('login_lockout');
+    const storedAttempts = localStorage.getItem('login_attempts');
+    if (storedLockout) {
+      const lockoutDate = new Date(storedLockout);
+      if (lockoutDate > new Date()) {
+        setIsLocked(true);
+        setLockoutTime(lockoutDate);
+      } else {
+        localStorage.removeItem('login_lockout');
+        localStorage.removeItem('login_attempts');
+      }
+    }
+    if (storedAttempts) {
+      setLoginAttempts(parseInt(storedAttempts));
+    }
   }, [generateCaptcha]);
+
+  // Countdown for lockout
+  useEffect(() => {
+    if (!isLocked || !lockoutTime) return;
+    const interval = setInterval(() => {
+      if (lockoutTime <= new Date()) {
+        setIsLocked(false);
+        setLockoutTime(null);
+        setLoginAttempts(0);
+        localStorage.removeItem('login_lockout');
+        localStorage.removeItem('login_attempts');
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isLocked, lockoutTime]);
 
   useEffect(() => {
     if (user) {
@@ -83,6 +119,17 @@ export default function Auth() {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check if locked out
+    if (isLocked) {
+      toast({
+        title: 'Too Many Attempts',
+        description: 'Please wait before trying again.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
     if (!verifyCaptcha()) return;
     setLoading(true);
 
@@ -100,12 +147,34 @@ export default function Auth() {
 
       const { error } = await signIn(signInEmail, signInPassword);
       if (error) {
-        toast({
-          title: 'Sign In Failed',
-          description: error.message,
-          variant: 'destructive',
-        });
+        const newAttempts = loginAttempts + 1;
+        setLoginAttempts(newAttempts);
+        localStorage.setItem('login_attempts', newAttempts.toString());
+        
+        // Lock after 5 failed attempts
+        if (newAttempts >= 5) {
+          const lockout = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes lockout
+          setIsLocked(true);
+          setLockoutTime(lockout);
+          localStorage.setItem('login_lockout', lockout.toISOString());
+          toast({
+            title: 'Account Temporarily Locked',
+            description: 'Too many failed attempts. Please wait 5 minutes.',
+            variant: 'destructive',
+          });
+        } else {
+          toast({
+            title: 'Sign In Failed',
+            description: `${error.message} (${5 - newAttempts} attempts remaining)`,
+            variant: 'destructive',
+          });
+        }
         generateCaptcha();
+      } else {
+        // Reset on successful login
+        setLoginAttempts(0);
+        localStorage.removeItem('login_attempts');
+        localStorage.removeItem('login_lockout');
       }
     } finally {
       setLoading(false);
