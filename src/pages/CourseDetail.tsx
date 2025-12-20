@@ -14,7 +14,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { 
   ArrowLeft, Loader2, Star, Users, Clock, Award, PlayCircle, 
-  CheckCircle, Lock, BookOpen, Download, Eye, HelpCircle
+  CheckCircle, Lock, BookOpen, Download, Eye, HelpCircle, Target, AlertCircle
 } from 'lucide-react';
 import { CourseInstructors } from '@/components/course/CourseInstructors';
 import { CourseShare } from '@/components/course/CourseShare';
@@ -436,6 +436,59 @@ export default function CourseDetail() {
           </div>
         </div>
       </section>
+
+      {/* Learning Objectives & Prerequisites */}
+      {(((course as any).learning_objectives?.length > 0) || ((course as any).prerequisites?.length > 0)) && (
+        <section className="py-12 bg-slate-800">
+          <div className="container">
+            <div className="grid md:grid-cols-2 gap-8">
+              {/* Learning Objectives */}
+              {(course as any).learning_objectives?.length > 0 && (
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="text-white flex items-center gap-2">
+                      <Target className="h-5 w-5 text-emerald-400" />
+                      What You'll Learn
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-3">
+                      {(course as any).learning_objectives.map((objective: string, index: number) => (
+                        <li key={index} className="flex items-start gap-3 text-slate-300">
+                          <CheckCircle className="h-5 w-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                          <span>{objective}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Prerequisites */}
+              {(course as any).prerequisites?.length > 0 && (
+                <Card className="bg-slate-800/50 border-slate-700">
+                  <CardHeader>
+                    <CardTitle className="text-white flex items-center gap-2">
+                      <AlertCircle className="h-5 w-5 text-amber-400" />
+                      Prerequisites
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-3">
+                      {(course as any).prerequisites.map((prereq: string, index: number) => (
+                        <li key={index} className="flex items-start gap-3 text-slate-300">
+                          <BookOpen className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                          <span>{prereq}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Video Player & Lessons */}
       <section className="py-12 bg-slate-900">
