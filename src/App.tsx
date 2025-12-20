@@ -34,6 +34,7 @@ import CustomerDashboard from "./pages/CustomerDashboard";
 import Wishlist from "./pages/Wishlist";
 import CartCheckout from "./pages/CartCheckout";
 import MyCoupons from "./pages/MyCoupons";
+import Referrals from "./pages/Referrals";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -103,6 +104,7 @@ const App = () => (
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/cart-checkout" element={<CartCheckout />} />
             <Route path="/my-coupons" element={<MyCoupons />} />
+            <Route path="/referrals" element={<Referrals />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />

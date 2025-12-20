@@ -169,7 +169,7 @@ export default function CustomerDashboard() {
           </div>
 
           <Tabs defaultValue="purchases" className="space-y-6">
-            <TabsList>
+            <TabsList className="flex-wrap">
               <TabsTrigger value="purchases" className="gap-2">
                 <Package className="h-4 w-4" />
                 My Purchases
@@ -181,6 +181,10 @@ export default function CustomerDashboard() {
               <TabsTrigger value="coupons" className="gap-2">
                 <FileText className="h-4 w-4" />
                 My Coupons
+              </TabsTrigger>
+              <TabsTrigger value="referrals" className="gap-2">
+                <User className="h-4 w-4" />
+                Referrals
               </TabsTrigger>
               <TabsTrigger value="profile" className="gap-2">
                 <User className="h-4 w-4" />
@@ -301,6 +305,21 @@ export default function CustomerDashboard() {
                   </p>
                   <Button asChild>
                     <Link to="/my-coupons">Go to My Coupons</Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="referrals">
+              <Card>
+                <CardContent className="py-12 text-center">
+                  <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">Referral Program</h3>
+                  <p className="text-muted-foreground mb-4">
+                    Invite friends and earn rewards when they make a purchase!
+                  </p>
+                  <Button asChild>
+                    <Link to="/referrals">Go to Referrals</Link>
                   </Button>
                 </CardContent>
               </Card>
