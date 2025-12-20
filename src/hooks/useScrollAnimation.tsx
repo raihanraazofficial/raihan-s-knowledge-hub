@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, forwardRef } from 'react';
 
 interface UseScrollAnimationOptions {
   threshold?: number;
@@ -47,49 +47,56 @@ interface AnimatedSectionProps {
   animation?: 'fade-up' | 'fade-in' | 'scale-in' | 'slide-left' | 'slide-right';
 }
 
-export function AnimatedSection({ 
-  children, 
-  className = '', 
-  delay = 0,
-  animation = 'fade-up'
-}: AnimatedSectionProps) {
-  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
+export const AnimatedSection = forwardRef<HTMLDivElement, AnimatedSectionProps>(
+  ({ children, className = '', delay = 0, animation = 'fade-up' }, forwardedRef) => {
+    const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
-  const animationStyles: Record<string, { initial: string; visible: string }> = {
-    'fade-up': {
-      initial: 'opacity-0 translate-y-8',
-      visible: 'opacity-100 translate-y-0',
-    },
-    'fade-in': {
-      initial: 'opacity-0',
-      visible: 'opacity-100',
-    },
-    'scale-in': {
-      initial: 'opacity-0 scale-95',
-      visible: 'opacity-100 scale-100',
-    },
-    'slide-left': {
-      initial: 'opacity-0 translate-x-8',
-      visible: 'opacity-100 translate-x-0',
-    },
-    'slide-right': {
-      initial: 'opacity-0 -translate-x-8',
-      visible: 'opacity-100 translate-x-0',
-    },
-  };
+    const animationStyles: Record<string, { initial: string; visible: string }> = {
+      'fade-up': {
+        initial: 'opacity-0 translate-y-8',
+        visible: 'opacity-100 translate-y-0',
+      },
+      'fade-in': {
+        initial: 'opacity-0',
+        visible: 'opacity-100',
+      },
+      'scale-in': {
+        initial: 'opacity-0 scale-95',
+        visible: 'opacity-100 scale-100',
+      },
+      'slide-left': {
+        initial: 'opacity-0 translate-x-8',
+        visible: 'opacity-100 translate-x-0',
+      },
+      'slide-right': {
+        initial: 'opacity-0 -translate-x-8',
+        visible: 'opacity-100 translate-x-0',
+      },
+    };
 
-  const style = animationStyles[animation];
+    const style = animationStyles[animation];
 
-  return (
-    <div
-      ref={ref}
-      className={`transition-all duration-700 ease-out ${isVisible ? style.visible : style.initial} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
-    >
-      {children}
-    </div>
-  );
-}
+    return (
+      <div
+        ref={(node) => {
+          // Handle both the internal ref and any forwarded ref
+          (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
+          if (typeof forwardedRef === 'function') {
+            forwardedRef(node);
+          } else if (forwardedRef) {
+            forwardedRef.current = node;
+          }
+        }}
+        className={`transition-all duration-700 ease-out ${isVisible ? style.visible : style.initial} ${className}`}
+        style={{ transitionDelay: `${delay}ms` }}
+      >
+        {children}
+      </div>
+    );
+  }
+);
+
+AnimatedSection.displayName = 'AnimatedSection';
 
 // Hook for staggered children animations
 export function useStaggeredAnimation<T extends HTMLElement = HTMLDivElement>(

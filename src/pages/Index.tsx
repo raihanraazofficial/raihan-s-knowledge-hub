@@ -446,7 +446,7 @@ export default function Index() {
               </div>
               
               <h1 className="text-5xl md:text-7xl font-bold mb-6 font-serif">
-                <span className="text-white animate-fade-in" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>Hi, I'm </span>
+                <span className="text-white animate-fade-in" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>I am </span>
                 <br />
                 <RotatingTypingText />
               </h1>
@@ -506,14 +506,8 @@ export default function Index() {
                   Bridging Research and{' '}
                   <span className="text-amber-500">Real-World Impact</span>
                 </h2>
-                <p className="text-muted-foreground text-lg leading-relaxed mb-4">
-                  I am Raihan Uddin Raaz, a researcher in Electrical and Electronic Engineering with a strong focus on power systems, artificial intelligence, and machine learning. I am currently working as a Research Assistant at BRAC University where my research concentrates on power system analysis, renewable energy integration, and data-driven optimization techniques.
-                </p>
-                <p className="text-muted-foreground text-lg leading-relaxed mb-4">
-                  My academic background includes a Master of Science and Bachelor of Science in Electrical and Electronic Engineering from American International University-Bangladesh, where I achieved Summa Cum Laude (Gold Medal) with Highest Distinction. My research interests lie at the intersection of modern power systems, advanced simulation tools, and intelligent algorithms.
-                </p>
-                <p className="text-muted-foreground text-lg leading-relaxed mb-8">
-                  I have hands-on experience with industry-standard tools such as DIgSILENT PowerFactory, PSCAD, ETAP, MATLAB, and Python-based machine learning frameworks. Alongside research, I am actively involved in teaching and training. I am passionate about translating theoretical research into practical solutions that contribute to sustainable and resilient energy systems.
+                <p className="text-muted-foreground text-lg leading-relaxed mb-8 text-justify">
+                  I am Raihan, a Research Assistant at BRAC University specializing in Power Systems, AI/ML, and data-driven optimization. With M.Sc. and B.Sc. degrees in EEE from AIUB (Summa Cum Laude, Gold Medal), my work bridges modern power system analysis, renewable energy integration, and intelligent algorithms. I have hands-on expertise in DIgSILENT PowerFactory, PSCAD, ETAP, MATLAB, and Python-based ML frameworks, and I am passionate about translating research into practical solutions for sustainable energy systems.
                 </p>
                 <Button asChild size="lg" className="rounded-full bg-slate-800 hover:bg-slate-700 text-white transition-transform hover:scale-105">
                   <Link to="/about">

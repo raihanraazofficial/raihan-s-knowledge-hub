@@ -36,15 +36,16 @@ export function Header() {
   const { itemCount } = useCart();
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
-  // Initialize theme from localStorage or system preference
+  // Initialize theme from localStorage (default to light mode)
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
     if (savedTheme) {
       setTheme(savedTheme);
       document.documentElement.classList.toggle('dark', savedTheme === 'dark');
-    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setTheme('dark');
-      document.documentElement.classList.add('dark');
+    } else {
+      // Default to light mode
+      setTheme('light');
+      document.documentElement.classList.remove('dark');
     }
   }, []);
 
