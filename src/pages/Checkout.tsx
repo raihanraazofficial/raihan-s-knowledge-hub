@@ -386,11 +386,14 @@ export default function Checkout() {
                     <li>Your invoice will update to "Payment Completed & Verified"</li>
                   </ol>
                 </div>
-                <div className="flex gap-4 justify-center">
+                <div className="flex flex-wrap gap-4 justify-center">
                   <Button asChild className="bg-slate-600 hover:bg-slate-500 text-white">
                     <Link to="/">Go Home</Link>
                   </Button>
                   <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+                    <Link to="/digital-products">Browse Products</Link>
+                  </Button>
+                  <Button asChild variant="outline" className="border-slate-600 text-slate-300 hover:bg-slate-700">
                     <Link to="/courses">Browse Courses</Link>
                   </Button>
                 </div>
