@@ -413,7 +413,7 @@ const handler = async (req: Request): Promise<Response> => {
                 </a>
               </div>
               <p style="color: #6b7280; font-size: 14px; text-align: center;">
-                You can also download from your <a href="https://your-domain.com/customer-dashboard" style="color: #8b5cf6;">Customer Dashboard</a>
+                You can also download from your <a href="https://raihanraaz.pages.dev/customer" style="color: #8b5cf6;">Customer Dashboard</a>
               </p>
             ` : `
               <p>Please log in to your <strong>Customer Dashboard</strong> to access your download.</p>
