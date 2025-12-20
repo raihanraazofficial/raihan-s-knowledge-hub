@@ -36,6 +36,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [isSessionValid, setIsSessionValid] = useState(true);
 
+  // Parse device info from user agent
+  const parseDeviceInfo = useCallback((userAgent: string) => {
+    let device = 'Desktop';
+    if (/mobile/i.test(userAgent)) device = 'Mobile';
+    else if (/tablet/i.test(userAgent)) device = 'Tablet';
+    
+    let browser = 'Browser';
+    if (/chrome/i.test(userAgent) && !/edge/i.test(userAgent)) browser = 'Chrome';
+    else if (/firefox/i.test(userAgent)) browser = 'Firefox';
+    else if (/safari/i.test(userAgent) && !/chrome/i.test(userAgent)) browser = 'Safari';
+    else if (/edge/i.test(userAgent)) browser = 'Edge';
+    else if (/opera/i.test(userAgent)) browser = 'Opera';
+    
+    return { device, browser };
+  }, []);
+
+  // Log login attempt
+  const logLoginAttempt = useCallback(async (userId: string, status: 'success' | 'failed', failureReason?: string) => {
+    try {
+      const userAgent = navigator.userAgent;
+      const { device, browser } = parseDeviceInfo(userAgent);
+      
+      await supabase.from('login_logs').insert({
+        user_id: userId,
+        user_agent: userAgent,
+        device_type: device,
+        browser: browser,
+        login_status: status,
+        failure_reason: failureReason || null,
+      });
+    } catch (error) {
+      console.error('Failed to log login attempt:', error);
+    }
+  }, [parseDeviceInfo]);
+
   // Check if user is a student
   const checkIfStudent = useCallback(async (userId: string): Promise<boolean> => {
     const { data } = await supabase
@@ -146,12 +181,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const newToken = generateSessionToken();
     localStorage.setItem('student_session_token', newToken);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     
-    if (!error) {
-      setIsSessionValid(true);
+    if (error) {
+      // We can't log failed attempts without user_id easily, 
+      // but successful logins will be logged
+      return { error };
     }
     
+    // Log successful login
+    if (data.user) {
+      setTimeout(() => {
+        logLoginAttempt(data.user.id, 'success');
+      }, 0);
+    }
+    
+    setIsSessionValid(true);
     return { error };
   };
 

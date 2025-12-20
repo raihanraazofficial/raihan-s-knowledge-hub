@@ -1027,6 +1027,42 @@ export type Database = {
           },
         ]
       }
+      login_logs: {
+        Row: {
+          browser: string | null
+          created_at: string
+          device_type: string | null
+          failure_reason: string | null
+          id: string
+          ip_address: string | null
+          login_status: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          browser?: string | null
+          created_at?: string
+          device_type?: string | null
+          failure_reason?: string | null
+          id?: string
+          ip_address?: string | null
+          login_status?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          browser?: string | null
+          created_at?: string
+          device_type?: string | null
+          failure_reason?: string | null
+          id?: string
+          ip_address?: string | null
+          login_status?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           amount: number
@@ -2001,6 +2037,7 @@ export type Database = {
     }
     Functions: {
       cleanup_expired_2fa_tokens: { Args: never; Returns: undefined }
+      cleanup_old_login_logs: { Args: never; Returns: undefined }
       cleanup_old_rate_limits: { Args: never; Returns: undefined }
       has_role: {
         Args: {

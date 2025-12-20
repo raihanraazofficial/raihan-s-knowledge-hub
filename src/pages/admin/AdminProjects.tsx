@@ -59,7 +59,7 @@ export default function AdminProjects() {
   const [tags, setTags] = useState('');
   const [featuredImage, setFeaturedImage] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
-  const [status, setStatus] = useState('published');
+  const [status, setStatus] = useState('completed');
   const [externalLink, setExternalLink] = useState('');
   const [githubLink, setGithubLink] = useState('');
 
@@ -135,7 +135,7 @@ export default function AdminProjects() {
     setTags('');
     setFeaturedImage('');
     setIsFeatured(false);
-    setStatus('published');
+    setStatus('completed');
     setExternalLink('');
     setGithubLink('');
   };
@@ -232,7 +232,7 @@ export default function AdminProjects() {
                     </TableCell>
                     <TableCell>{project.category || '-'}</TableCell>
                     <TableCell>
-                      <Badge variant={project.status === 'published' ? 'default' : 'secondary'}>
+                      <Badge variant={project.status === 'completed' ? 'default' : project.status === 'ongoing' ? 'secondary' : 'outline'}>
                         {project.status}
                       </Badge>
                     </TableCell>
@@ -371,6 +371,18 @@ export default function AdminProjects() {
               <div className="flex items-center gap-2">
                 <Switch checked={isFeatured} onCheckedChange={setIsFeatured} />
                 <Label>Featured</Label>
+              </div>
+              <div className="space-y-2 flex-1">
+                <Label>Status</Label>
+                <select 
+                  value={status} 
+                  onChange={(e) => setStatus(e.target.value)}
+                  className="w-full h-10 px-3 rounded-md border border-input bg-background"
+                >
+                  <option value="completed">Completed</option>
+                  <option value="ongoing">Ongoing</option>
+                  <option value="archived">Archived</option>
+                </select>
               </div>
             </div>
           </div>
