@@ -99,10 +99,12 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    font-family: 'Playfair Display', Georgia, serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply font-semibold tracking-tight;
+    font-family: 'Playfair Display', Georgia, serif;
   }
 }
 

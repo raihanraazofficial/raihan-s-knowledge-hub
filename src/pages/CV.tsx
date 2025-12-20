@@ -55,6 +55,7 @@ export default function CV() {
       degree: "Master of Science (M.Sc.) in Electrical and Electronic Engineering",
       institution: "American International University-Bangladesh (AIUB)",
       period: "July 2025",
+      cgpa: "3.XX/4.00",
       description: "Specialized in Power Systems and AI/ML applications in electrical engineering.",
       current: false,
     },
@@ -62,6 +63,7 @@ export default function CV() {
       degree: "Bachelor of Science (B.Sc.) in Electrical and Electronic Engineering",
       institution: "American International University-Bangladesh (AIUB)",
       period: "July 2023",
+      cgpa: "3.XX/4.00",
       description: "Graduated with Dean's List Honors for Academic Excellence. Best Capstone Project Award for Deep Learning Based ATM-Booth Security System.",
       current: false,
     },
@@ -76,6 +78,17 @@ export default function CV() {
         "Conducting research on power systems and renewable energy integration",
         "Working with advanced simulation tools for power system analysis",
         "Collaborating with faculty on research publications and projects",
+      ],
+      current: true,
+    },
+    {
+      title: "Instructor",
+      company: "8-Weeks Skill Development Program in Advanced Power System Analysis",
+      period: "2024 - Present",
+      responsibilities: [
+        "Teaching Advanced Power System Analysis using DIgSILENT PowerFactory",
+        "Developing course materials and hands-on exercises",
+        "Empowering students with industry-standard simulation tools",
       ],
       current: true,
     },
@@ -120,6 +133,7 @@ export default function CV() {
       program: "8-Weeks Skill Development Program in Advanced Power System Analysis",
       tool: "DIgSILENT PowerFactory",
       description: "Teaching advanced power system analysis techniques using industry-standard simulation software.",
+      current: true,
     },
   ];
 
@@ -142,6 +156,7 @@ export default function CV() {
   const awards = [
     { title: "Dean's List Honors", organization: "AIUB", year: "2023", description: "For Academic Excellence" },
     { title: "Dean's Award - Best Capstone Project", organization: "AIUB", year: "2023", description: "Deep Learning Based ATM-Booth Security System" },
+    { title: "Summa-Cum Laude (Gold Medalist)", organization: "AIUB", year: "2023", description: "Highest Distinction for High CGPA" },
   ];
 
   // If there's dynamic content, show that instead
@@ -235,7 +250,14 @@ export default function CV() {
                           <h3 className="font-semibold text-lg">{edu.degree}</h3>
                         </div>
                         <p className="text-primary font-medium mb-1">{edu.institution}</p>
-                        <p className="text-sm text-muted-foreground mb-3">{edu.period}</p>
+                        <div className="flex items-center gap-3 mb-3">
+                          <p className="text-sm text-muted-foreground">{edu.period}</p>
+                          {edu.cgpa && (
+                            <Badge variant="outline" className="border-amber-500/50 text-amber-600 dark:text-amber-400">
+                              CGPA: {edu.cgpa}
+                            </Badge>
+                          )}
+                        </div>
                         <p className="text-muted-foreground">{edu.description}</p>
                       </div>
                     </div>
@@ -298,9 +320,12 @@ export default function CV() {
                     >
                       <div className="flex items-start justify-between gap-4 mb-2">
                         <h3 className="font-semibold text-lg">{item.title}</h3>
-                        <Badge variant="outline" className="border-amber-500/50 text-amber-600 dark:text-amber-400">
-                          {item.tool}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          {item.current && <Badge className="bg-green-500 text-white border-0">Current</Badge>}
+                          <Badge variant="outline" className="border-amber-500/50 text-amber-600 dark:text-amber-400">
+                            {item.tool}
+                          </Badge>
+                        </div>
                       </div>
                       <p className="text-primary font-medium mb-2">{item.program}</p>
                       <p className="text-muted-foreground">{item.description}</p>
