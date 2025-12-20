@@ -4,9 +4,10 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Bot, X, Send, Minimize2, Maximize2, Sparkles } from "lucide-react";
+import { Bot, X, Send, Minimize2, Maximize2, Sparkles, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 interface Message {
   role: "user" | "assistant";
@@ -222,29 +223,49 @@ How can I assist you today?`
                     {message.role === "assistant" ? (
                       <div className="jarvis-markdown prose prose-sm dark:prose-invert max-w-none">
                         <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
                           components={{
-                            p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                            ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
-                            ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
-                            li: ({ children }) => <li className="text-sm">{children}</li>,
+                            p: ({ children }) => <p className="mb-3 last:mb-0 leading-relaxed">{children}</p>,
+                            ul: ({ children }) => <ul className="list-disc pl-4 mb-3 space-y-1.5">{children}</ul>,
+                            ol: ({ children }) => <ol className="list-decimal pl-4 mb-3 space-y-1.5">{children}</ol>,
+                            li: ({ children }) => <li className="text-sm leading-relaxed">{children}</li>,
                             strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
                             em: ({ children }) => <em className="italic">{children}</em>,
-                            h1: ({ children }) => <h1 className="text-base font-bold mb-2 mt-3 first:mt-0">{children}</h1>,
-                            h2: ({ children }) => <h2 className="text-sm font-bold mb-2 mt-3 first:mt-0">{children}</h2>,
-                            h3: ({ children }) => <h3 className="text-sm font-semibold mb-1 mt-2 first:mt-0">{children}</h3>,
+                            h1: ({ children }) => <h1 className="text-base font-bold mb-3 mt-4 first:mt-0 pb-1 border-b border-amber-500/30">{children}</h1>,
+                            h2: ({ children }) => <h2 className="text-sm font-bold mb-2 mt-4 first:mt-0 text-amber-600 dark:text-amber-400">{children}</h2>,
+                            h3: ({ children }) => <h3 className="text-sm font-semibold mb-1.5 mt-3 first:mt-0">{children}</h3>,
                             code: ({ children }) => (
-                              <code className="bg-muted-foreground/10 px-1 py-0.5 rounded text-xs font-mono">{children}</code>
+                              <code className="bg-amber-500/10 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded text-xs font-mono">{children}</code>
                             ),
                             pre: ({ children }) => (
-                              <pre className="bg-muted-foreground/10 p-2 rounded my-2 overflow-x-auto text-xs">{children}</pre>
+                              <pre className="bg-muted-foreground/10 p-3 rounded-lg my-3 overflow-x-auto text-xs border border-border">{children}</pre>
                             ),
                             blockquote: ({ children }) => (
-                              <blockquote className="border-l-2 border-amber-500 pl-3 italic my-2">{children}</blockquote>
+                              <blockquote className="border-l-3 border-amber-500 pl-4 italic my-3 bg-amber-500/5 py-2 rounded-r">{children}</blockquote>
                             ),
-                            a: ({ children, href }) => (
-                              <a href={href} className="text-amber-600 hover:underline" target="_blank" rel="noopener noreferrer">{children}</a>
+                            a: ({ children, href }) => {
+                              const isInternal = href?.startsWith('/');
+                              return (
+                                <a 
+                                  href={href} 
+                                  className="text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1 font-medium" 
+                                  target={isInternal ? "_self" : "_blank"} 
+                                  rel={isInternal ? undefined : "noopener noreferrer"}
+                                >
+                                  {children}
+                                  {!isInternal && <ExternalLink className="h-3 w-3 inline-block" />}
+                                </a>
+                              );
+                            },
+                            hr: () => <hr className="my-4 border-border" />,
+                            table: ({ children }) => (
+                              <div className="overflow-x-auto my-3">
+                                <table className="min-w-full text-xs border border-border rounded">{children}</table>
+                              </div>
                             ),
-                            hr: () => <hr className="my-3 border-border" />,
+                            thead: ({ children }) => <thead className="bg-muted">{children}</thead>,
+                            th: ({ children }) => <th className="px-2 py-1.5 text-left font-semibold border-b border-border">{children}</th>,
+                            td: ({ children }) => <td className="px-2 py-1.5 border-b border-border">{children}</td>,
                           }}
                         >
                           {message.content}
