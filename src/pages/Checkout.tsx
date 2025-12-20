@@ -354,8 +354,8 @@ export default function Checkout() {
                 </p>
                 
                 <div className="flex flex-wrap gap-3 justify-center mb-6">
-                  <Button asChild className="bg-emerald-500 hover:bg-emerald-600 text-white">
-                    <a href={generateWhatsAppUrl()} target="_blank" rel="noopener noreferrer">
+                  <Button asChild className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                    <a href={`https://wa.me/8801970736970?text=${encodeURIComponent(`🛒 *New Order - Payment Verification Request*\n\n📋 *Order Number:* ${orderNumber}\n👤 *Customer Name:* ${customerName}\n📧 *Email:* ${customerEmail}\n📱 *Phone:* ${customerPhone}\n\n📦 *Product:* ${product?.title || 'N/A'}\n📂 *Type:* ${productType}\n💰 *Amount:* ৳${finalPrice}\n💳 *Payment Method:* ${paymentMethod.toUpperCase()}\n🆔 *Transaction ID:* ${transactionId}\n\n*Payment Numbers:*\nbKash/Nagad: 01970736970 (Personal)\nRocket: 019707369709 (Personal)\n\nPlease verify this payment and confirm the order.`)}`} target="_blank" rel="noopener noreferrer">
                       <MessageCircle className="h-5 w-5 mr-2" />
                       Notify via WhatsApp
                     </a>
@@ -363,7 +363,7 @@ export default function Checkout() {
                   <Button 
                     onClick={downloadInvoice}
                     disabled={invoiceLoading}
-                    className="bg-amber-500 hover:bg-amber-600 text-slate-900"
+                    className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold"
                   >
                     {invoiceLoading ? (
                       <Loader2 className="h-5 w-5 mr-2 animate-spin" />
