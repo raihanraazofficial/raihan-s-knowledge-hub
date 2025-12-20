@@ -422,8 +422,8 @@ serve(async (req) => {
       color: primaryColor,
     });
 
-    // Signature section
-    const signatureY = 75;
+    // Signature section - moved up
+    const signatureY = 110;
     const signatureLineWidth = 160;
     const leftSignatureX = width / 2 - 200;
     const rightSignatureX = width / 2 + 40;
