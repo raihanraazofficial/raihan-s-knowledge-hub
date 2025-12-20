@@ -22,6 +22,8 @@ import { CourseInstructors } from '@/components/course/CourseInstructors';
 import { CourseShare } from '@/components/course/CourseShare';
 import { CourseReviews } from '@/components/course/CourseReviews';
 import { WishlistButton } from '@/components/course/WishlistButton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import confetti from 'canvas-confetti';
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -36,7 +38,18 @@ export default function CourseDetail() {
   const [courseRating, setCourseRating] = useState<number>(0);
   const [countAnimating, setCountAnimating] = useState(false);
   const [ratingAnimating, setRatingAnimating] = useState(false);
+  const [recentEnrollees, setRecentEnrollees] = useState<{name: string, avatar?: string}[]>([]);
   const { addItem, isInCart } = useCart();
+
+  // Fire confetti animation
+  const fireConfetti = () => {
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6']
+    });
+  };
 
   // Fetch course details
   const { data: course, isLoading: courseLoading } = useQuery({
@@ -61,6 +74,38 @@ export default function CourseDetail() {
     }
   }, [course]);
 
+  // Fetch recent enrollees
+  useEffect(() => {
+    if (!course?.id) return;
+    
+    const fetchRecentEnrollees = async () => {
+      const { data: enrolleeData } = await supabase
+        .from('enrollments')
+        .select('user_id')
+        .eq('course_id', course.id)
+        .eq('status', 'active')
+        .order('enrolled_at', { ascending: false })
+        .limit(5);
+      
+      if (enrolleeData && enrolleeData.length > 0) {
+        const userIds = enrolleeData.map(e => e.user_id);
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, full_name, avatar_url')
+          .in('id', userIds);
+        
+        if (profiles) {
+          setRecentEnrollees(profiles.map(p => ({
+            name: p.full_name || 'Student',
+            avatar: p.avatar_url || undefined
+          })));
+        }
+      }
+    };
+    
+    fetchRecentEnrollees();
+  }, [course?.id]);
+
   // Subscribe to realtime course updates (students_count, rating)
   useEffect(() => {
     if (!course?.id) return;
@@ -75,19 +120,44 @@ export default function CourseDetail() {
           table: 'courses',
           filter: `id=eq.${course.id}`,
         },
-        (payload) => {
+        async (payload) => {
           const newData = payload.new as any;
           const oldData = payload.old as any;
           
-          // Update student count with animation
+          // Update student count with animation and confetti
           if (newData.students_count !== oldData.students_count) {
             if (newData.students_count > oldData.students_count) {
+              fireConfetti();
               setCountAnimating(true);
               toast({
                 title: '🎉 New student enrolled!',
                 description: `This course now has ${newData.students_count} students`,
               });
               setTimeout(() => setCountAnimating(false), 600);
+              
+              // Fetch updated enrollees
+              const { data: enrolleeData } = await supabase
+                .from('enrollments')
+                .select('user_id')
+                .eq('course_id', course.id)
+                .eq('status', 'active')
+                .order('enrolled_at', { ascending: false })
+                .limit(5);
+              
+              if (enrolleeData && enrolleeData.length > 0) {
+                const userIds = enrolleeData.map(e => e.user_id);
+                const { data: profiles } = await supabase
+                  .from('profiles')
+                  .select('id, full_name, avatar_url')
+                  .in('id', userIds);
+                
+                if (profiles) {
+                  setRecentEnrollees(profiles.map(p => ({
+                    name: p.full_name || 'Student',
+                    avatar: p.avatar_url || undefined
+                  })));
+                }
+              }
             }
             setStudentCount(newData.students_count || 0);
           }
@@ -382,6 +452,22 @@ export default function CourseDetail() {
                   </span>
                 )}
               </div>
+
+              {recentEnrollees.length > 0 && (
+                <div className="flex items-center gap-3 mt-4">
+                  <span className="text-sm text-slate-500">Recent students:</span>
+                  <div className="flex -space-x-2">
+                    {recentEnrollees.slice(0, 5).map((enrollee, idx) => (
+                      <Avatar key={idx} className="h-8 w-8 border-2 border-slate-800 animate-scale-in">
+                        <AvatarImage src={enrollee.avatar} />
+                        <AvatarFallback className="text-xs bg-amber-500 text-slate-900">
+                          {enrollee.name.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {isEnrolled && (
                 <div className="mt-6 p-4 bg-slate-800/50 rounded-lg border border-slate-700">

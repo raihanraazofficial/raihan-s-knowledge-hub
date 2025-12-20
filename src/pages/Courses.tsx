@@ -11,16 +11,19 @@ import { AnimatedSection } from '@/hooks/useScrollAnimation';
 import { CourseShare } from '@/components/course/CourseShare';
 import { WishlistButton } from '@/components/course/WishlistButton';
 import { useCart } from '@/hooks/useCart';
-import { useEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import confetti from 'canvas-confetti';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function Courses() {
   const { addItem, isInCart } = useCart();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [recentEnrollees, setRecentEnrollees] = useState<{[courseId: string]: {name: string, avatar?: string}[]}>({});
   
-  const { data: courses = [], isLoading } = useQuery({
+  const { data: courses = [], isLoading, refetch } = useQuery({
     queryKey: ['all-courses'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -32,10 +35,20 @@ export default function Courses() {
     },
   });
 
+  // Fire confetti animation
+  const fireConfetti = () => {
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 },
+      colors: ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6']
+    });
+  };
+
   // Realtime subscription for courses table updates (triggered by enrollments/reviews)
   useEffect(() => {
     const coursesChannel = supabase
-      .channel('courses-updates')
+      .channel('courses-realtime-updates')
       .on(
         'postgres_changes',
         {
@@ -43,16 +56,59 @@ export default function Courses() {
           schema: 'public',
           table: 'courses'
         },
-        (payload) => {
-          queryClient.invalidateQueries({ queryKey: ['all-courses'] });
-          // Show toast for new enrollment
+        async (payload) => {
+          // Immediately refetch courses data
+          await refetch();
+          
+          // Show toast and confetti for new enrollment
           if (payload.new && payload.old) {
             const newCount = (payload.new as any).students_count || 0;
             const oldCount = (payload.old as any).students_count || 0;
+            const courseTitle = (payload.new as any).title;
+            const courseId = (payload.new as any).id;
+            
             if (newCount > oldCount) {
+              fireConfetti();
               toast({
                 title: '🎉 New student enrolled!',
-                description: `${(payload.new as any).title} now has ${newCount} students`,
+                description: `${courseTitle} now has ${newCount} students`,
+              });
+              
+              // Fetch recent enrollee info
+              const { data: enrolleeData } = await supabase
+                .from('enrollments')
+                .select('user_id')
+                .eq('course_id', courseId)
+                .eq('status', 'active')
+                .order('enrolled_at', { ascending: false })
+                .limit(3);
+              
+              if (enrolleeData && enrolleeData.length > 0) {
+                const userIds = enrolleeData.map(e => e.user_id);
+                const { data: profiles } = await supabase
+                  .from('profiles')
+                  .select('id, full_name, avatar_url')
+                  .in('id', userIds);
+                
+                if (profiles) {
+                  setRecentEnrollees(prev => ({
+                    ...prev,
+                    [courseId]: profiles.map(p => ({
+                      name: p.full_name || 'Student',
+                      avatar: p.avatar_url || undefined
+                    }))
+                  }));
+                }
+              }
+            }
+            
+            // Rating update
+            const newRating = (payload.new as any).rating;
+            const oldRating = (payload.old as any).rating;
+            if (newRating !== oldRating) {
+              toast({
+                title: '⭐ New review!',
+                description: `${courseTitle} rating updated to ${newRating}`,
               });
             }
           }
@@ -63,7 +119,7 @@ export default function Courses() {
     return () => {
       supabase.removeChannel(coursesChannel);
     };
-  }, [queryClient, toast]);
+  }, [queryClient, toast, refetch]);
 
   const handleAddToCart = (course: typeof courses[0]) => {
     addItem({
@@ -155,6 +211,21 @@ export default function Courses() {
                             {course.rating || 0}
                           </span>
                         </div>
+                        {recentEnrollees[course.id] && recentEnrollees[course.id].length > 0 && (
+                          <div className="flex items-center gap-2 mt-3">
+                            <span className="text-xs text-slate-500">Recent:</span>
+                            <div className="flex -space-x-2">
+                              {recentEnrollees[course.id].slice(0, 3).map((enrollee, idx) => (
+                                <Avatar key={idx} className="h-6 w-6 border-2 border-slate-800 animate-scale-in">
+                                  <AvatarImage src={enrollee.avatar} />
+                                  <AvatarFallback className="text-xs bg-amber-500 text-slate-900">
+                                    {enrollee.name.charAt(0).toUpperCase()}
+                                  </AvatarFallback>
+                                </Avatar>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </CardContent>
                       <CardFooter className="pt-4 border-t border-slate-700">
                         <div className="flex items-center justify-between w-full">
