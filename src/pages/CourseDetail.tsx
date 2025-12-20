@@ -14,8 +14,10 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { 
   ArrowLeft, Loader2, Star, Users, Clock, Award, PlayCircle, 
-  CheckCircle, Lock, BookOpen, Download, Eye, HelpCircle, Target, AlertCircle
+  CheckCircle, Lock, BookOpen, Download, Eye, HelpCircle, Target, AlertCircle,
+  ShoppingCart, Check
 } from 'lucide-react';
+import { useCart } from '@/hooks/useCart';
 import { CourseInstructors } from '@/components/course/CourseInstructors';
 import { CourseShare } from '@/components/course/CourseShare';
 import { CourseReviews } from '@/components/course/CourseReviews';
@@ -31,6 +33,7 @@ export default function CourseDetail() {
   const [enrolling, setEnrolling] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [studentCount, setStudentCount] = useState<number>(0);
+  const { addItem, isInCart } = useCart();
 
   // Fetch course details
   const { data: course, isLoading: courseLoading } = useQuery({
@@ -447,14 +450,28 @@ export default function CourseDetail() {
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <Button 
-                          className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
-                          onClick={handleEnroll}
-                          disabled={enrolling}
-                        >
-                          {enrolling && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                          {course.price === 0 ? 'Enroll for Free' : 'Enroll Now'}
-                        </Button>
+                        {isInCart(course.id) ? (
+                          <Button className="w-full bg-green-600 text-white font-semibold py-6 text-lg" disabled>
+                            <Check className="mr-2 h-5 w-5" />
+                            Added to Cart
+                          </Button>
+                        ) : (
+                          <Button 
+                            className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold py-6 text-lg"
+                            onClick={() => addItem({
+                              id: course.id,
+                              title: course.title,
+                              price: course.price,
+                              originalPrice: course.original_price || undefined,
+                              image: course.featured_image || undefined,
+                              type: 'course',
+                              slug: course.slug,
+                            })}
+                          >
+                            <ShoppingCart className="mr-2 h-5 w-5" />
+                            {course.price === 0 ? 'Add to Cart (Free)' : 'Add to Cart'}
+                          </Button>
+                        )}
                         <WishlistButton courseId={course.id} variant="full" className="w-full" />
                       </div>
                     )}
