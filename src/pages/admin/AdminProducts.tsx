@@ -20,6 +20,11 @@ import {
   Trash2,
   Star,
   Package,
+  AlertTriangle,
+  TrendingUp,
+  TrendingDown,
+  BarChart3,
+  RefreshCw,
 } from 'lucide-react';
 import {
   AlertDialog,
@@ -42,6 +47,15 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface Product {
   id: string;
@@ -55,12 +69,22 @@ interface Product {
   is_featured: boolean | null;
   rating: number | null;
   reviews_count: number | null;
+  sku: string | null;
+  stock_quantity: number | null;
+  low_stock_threshold: number | null;
+  is_physical: boolean | null;
+  category: string | null;
+  sales_count: number | null;
+  tags: string[] | null;
 }
 
 export default function AdminProducts() {
   const [search, setSearch] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [restockDialogOpen, setRestockDialogOpen] = useState(false);
+  const [restockProduct, setRestockProduct] = useState<Product | null>(null);
+  const [restockQuantity, setRestockQuantity] = useState(0);
   const [editProduct, setEditProduct] = useState<Partial<Product> | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -74,6 +98,20 @@ export default function AdminProducts() {
         .order('created_at', { ascending: false });
       if (error) throw error;
       return data as Product[];
+    },
+  });
+
+  // Fetch product analytics
+  const { data: analytics } = useQuery({
+    queryKey: ['product-analytics'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('product_sales')
+        .select('*, digital_resources(title)')
+        .order('sold_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data;
     },
   });
 
@@ -91,6 +129,12 @@ export default function AdminProducts() {
             featured_image: product.featured_image,
             resource_type: product.resource_type,
             is_featured: product.is_featured,
+            sku: product.sku,
+            stock_quantity: product.stock_quantity,
+            low_stock_threshold: product.low_stock_threshold,
+            is_physical: product.is_physical,
+            category: product.category,
+            tags: product.tags,
           })
           .eq('id', product.id);
         if (error) throw error;
@@ -106,6 +150,12 @@ export default function AdminProducts() {
             featured_image: product.featured_image,
             resource_type: product.resource_type || 'digital',
             is_featured: product.is_featured || false,
+            sku: product.sku,
+            stock_quantity: product.stock_quantity || 0,
+            low_stock_threshold: product.low_stock_threshold || 5,
+            is_physical: product.is_physical || false,
+            category: product.category,
+            tags: product.tags,
           }]);
         if (error) throw error;
       }
@@ -119,6 +169,45 @@ export default function AdminProducts() {
     onError: (error: Error) => {
       toast({
         title: 'Failed to save product',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const restockMutation = useMutation({
+    mutationFn: async ({ productId, quantity }: { productId: string; quantity: number }) => {
+      const product = products?.find(p => p.id === productId);
+      if (!product) throw new Error('Product not found');
+      
+      const newQuantity = (product.stock_quantity || 0) + quantity;
+      
+      const { error } = await supabase
+        .from('digital_resources')
+        .update({ stock_quantity: newQuantity })
+        .eq('id', productId);
+      if (error) throw error;
+
+      // Log the restock
+      await supabase.from('inventory_logs').insert({
+        product_id: productId,
+        change_type: 'restock',
+        quantity_change: quantity,
+        previous_quantity: product.stock_quantity || 0,
+        new_quantity: newQuantity,
+        notes: `Restocked ${quantity} units`,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+      toast({ title: 'Product restocked successfully' });
+      setRestockDialogOpen(false);
+      setRestockProduct(null);
+      setRestockQuantity(0);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Failed to restock',
         description: error.message,
         variant: 'destructive',
       });
@@ -147,8 +236,17 @@ export default function AdminProducts() {
   const filteredProducts = products?.filter(
     (product) =>
       product.title.toLowerCase().includes(search.toLowerCase()) ||
-      product.slug.toLowerCase().includes(search.toLowerCase())
+      product.slug.toLowerCase().includes(search.toLowerCase()) ||
+      product.sku?.toLowerCase().includes(search.toLowerCase())
   );
+
+  const lowStockProducts = products?.filter(
+    p => p.is_physical && (p.stock_quantity || 0) <= (p.low_stock_threshold || 5)
+  ) || [];
+
+  const totalStock = products?.reduce((sum, p) => sum + (p.stock_quantity || 0), 0) || 0;
+  const totalSales = products?.reduce((sum, p) => sum + (p.sales_count || 0), 0) || 0;
+  const totalRevenue = analytics?.reduce((sum, s) => sum + (s.total_price || 0), 0) || 0;
 
   const openNewProduct = () => {
     setEditProduct({
@@ -160,6 +258,12 @@ export default function AdminProducts() {
       featured_image: '',
       resource_type: 'digital',
       is_featured: false,
+      sku: '',
+      stock_quantity: 0,
+      low_stock_threshold: 5,
+      is_physical: false,
+      category: '',
+      tags: [],
     });
     setEditDialogOpen(true);
   };
@@ -169,6 +273,12 @@ export default function AdminProducts() {
     setEditDialogOpen(true);
   };
 
+  const openRestockDialog = (product: Product) => {
+    setRestockProduct(product);
+    setRestockQuantity(0);
+    setRestockDialogOpen(true);
+  };
+
   const generateSlug = (title: string) => {
     return title
       .toLowerCase()
@@ -176,6 +286,10 @@ export default function AdminProducts() {
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-')
       .trim();
+  };
+
+  const generateSku = () => {
+    return `SKU-${Date.now().toString(36).toUpperCase()}`;
   };
 
   if (isLoading) {
@@ -191,8 +305,8 @@ export default function AdminProducts() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Digital Products</h2>
-          <p className="text-muted-foreground">Manage your digital resources</p>
+          <h2 className="text-2xl font-bold">Product Management</h2>
+          <p className="text-muted-foreground">Manage products, inventory & analytics</p>
         </div>
         <Button onClick={openNewProduct}>
           <Plus className="h-4 w-4 mr-2" />
@@ -200,127 +314,370 @@ export default function AdminProducts() {
         </Button>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search products..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Products</CardTitle>
+            <Package className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{products?.length || 0}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Stock</CardTitle>
+            <BarChart3 className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalStock}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalSales}</div>
+          </CardContent>
+        </Card>
+        <Card className={lowStockProducts.length > 0 ? 'border-destructive' : ''}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Low Stock</CardTitle>
+            <AlertTriangle className={`h-4 w-4 ${lowStockProducts.length > 0 ? 'text-destructive' : 'text-muted-foreground'}`} />
+          </CardHeader>
+          <CardContent>
+            <div className={`text-2xl font-bold ${lowStockProducts.length > 0 ? 'text-destructive' : ''}`}>
+              {lowStockProducts.length}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="border rounded-lg">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Product</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Stats</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-[100px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredProducts?.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                  No products found
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredProducts?.map((product) => (
-                <TableRow key={product.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
+      <Tabs defaultValue="products">
+        <TabsList>
+          <TabsTrigger value="products">Products</TabsTrigger>
+          <TabsTrigger value="inventory">Inventory</TabsTrigger>
+          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="products" className="space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search products..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+
+          <div className="border rounded-lg">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Product</TableHead>
+                  <TableHead>SKU</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Price</TableHead>
+                  <TableHead>Stock</TableHead>
+                  <TableHead>Sales</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[120px]">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredProducts?.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                      No products found
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredProducts?.map((product) => (
+                    <TableRow key={product.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          {product.featured_image ? (
+                            <img
+                              src={product.featured_image}
+                              alt={product.title}
+                              className="w-12 h-12 object-cover rounded"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
+                              <Package className="h-4 w-4 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-medium">{product.title}</p>
+                            <p className="text-sm text-muted-foreground">{product.category || 'Uncategorized'}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <code className="text-xs">{product.sku || '-'}</code>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline">
+                          {product.is_physical ? 'Physical' : 'Digital'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">৳{product.price}</p>
+                          {product.original_price && product.original_price > product.price && (
+                            <p className="text-sm text-muted-foreground line-through">
+                              ৳{product.original_price}
+                            </p>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {product.is_physical ? (
+                          <div className="flex items-center gap-2">
+                            <span className={
+                              (product.stock_quantity || 0) <= (product.low_stock_threshold || 5)
+                                ? 'text-destructive font-medium'
+                                : ''
+                            }>
+                              {product.stock_quantity || 0}
+                            </span>
+                            {(product.stock_quantity || 0) <= (product.low_stock_threshold || 5) && (
+                              <AlertTriangle className="h-4 w-4 text-destructive" />
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">∞</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          <span>{product.sales_count || 0}</span>
+                          {(product.sales_count || 0) > 10 && (
+                            <TrendingUp className="h-4 w-4 text-emerald-500" />
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-1">
+                          {product.is_featured && <Badge>Featured</Badge>}
+                          {product.is_physical && (product.stock_quantity || 0) === 0 && (
+                            <Badge variant="destructive">Out of Stock</Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1">
+                          {product.is_physical && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => openRestockDialog(product)}
+                              title="Restock"
+                            >
+                              <RefreshCw className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openEditProduct(product)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setDeleteId(product.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="inventory" className="space-y-4">
+          <h3 className="text-lg font-semibold">Low Stock Alert</h3>
+          {lowStockProducts.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-muted-foreground">
+                All products are well stocked!
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {lowStockProducts.map(product => (
+                <Card key={product.id} className="border-destructive/50">
+                  <CardContent className="flex items-center justify-between py-4">
+                    <div className="flex items-center gap-4">
                       {product.featured_image ? (
-                        <img
-                          src={product.featured_image}
-                          alt={product.title}
-                          className="w-12 h-12 object-cover rounded"
-                        />
+                        <img src={product.featured_image} alt="" className="w-12 h-12 object-cover rounded" />
                       ) : (
                         <div className="w-12 h-12 bg-muted rounded flex items-center justify-center">
-                          <Package className="h-4 w-4 text-muted-foreground" />
+                          <Package className="h-4 w-4" />
                         </div>
                       )}
                       <div>
                         <p className="font-medium">{product.title}</p>
-                        <p className="text-sm text-muted-foreground">/{product.slug}</p>
+                        <p className="text-sm text-muted-foreground">SKU: {product.sku || 'N/A'}</p>
                       </div>
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{product.resource_type || 'digital'}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <p className="font-medium">৳{product.price}</p>
-                      {product.original_price && (
-                        <p className="text-sm text-muted-foreground line-through">
-                          ৳{product.original_price}
-                        </p>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Star className="h-3 w-3" />
-                      {product.rating || 0} ({product.reviews_count || 0})
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {product.is_featured && <Badge>Featured</Badge>}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openEditProduct(product)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setDeleteId(product.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
+                    <div className="flex items-center gap-4">
+                      <div className="text-right">
+                        <p className="text-destructive font-bold">{product.stock_quantity} left</p>
+                        <p className="text-sm text-muted-foreground">Threshold: {product.low_stock_threshold}</p>
+                      </div>
+                      <Button onClick={() => openRestockDialog(product)}>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Restock
                       </Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-emerald-500" />
+                  Best Selling Products
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {products
+                    ?.sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0))
+                    .slice(0, 5)
+                    .map((product, idx) => (
+                      <div key={product.id} className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
+                          <div>
+                            <p className="font-medium">{product.title}</p>
+                            <p className="text-sm text-muted-foreground">{product.sales_count || 0} sales</p>
+                          </div>
+                        </div>
+                        <p className="font-medium">৳{((product.sales_count || 0) * product.price).toLocaleString()}</p>
+                      </div>
+                    ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingDown className="h-5 w-5 text-amber-500" />
+                  Worst Selling Products
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {products
+                    ?.sort((a, b) => (a.sales_count || 0) - (b.sales_count || 0))
+                    .slice(0, 5)
+                    .map((product, idx) => (
+                      <div key={product.id} className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="text-lg font-bold text-muted-foreground">#{idx + 1}</span>
+                          <div>
+                            <p className="font-medium">{product.title}</p>
+                            <p className="text-sm text-muted-foreground">{product.sales_count || 0} sales</p>
+                          </div>
+                        </div>
+                        <Badge variant="outline">Needs promotion</Badge>
+                      </div>
+                    ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Revenue by Product</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Product</TableHead>
+                    <TableHead>Units Sold</TableHead>
+                    <TableHead>Revenue</TableHead>
+                    <TableHead>Avg Price</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {products
+                    ?.filter(p => (p.sales_count || 0) > 0)
+                    .sort((a, b) => ((b.sales_count || 0) * b.price) - ((a.sales_count || 0) * a.price))
+                    .map(product => (
+                      <TableRow key={product.id}>
+                        <TableCell className="font-medium">{product.title}</TableCell>
+                        <TableCell>{product.sales_count || 0}</TableCell>
+                        <TableCell>৳{((product.sales_count || 0) * product.price).toLocaleString()}</TableCell>
+                        <TableCell>৳{product.price}</TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Edit/Create Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editProduct?.id ? 'Edit Product' : 'New Product'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Title</Label>
-              <Input
-                value={editProduct?.title || ''}
-                onChange={(e) => {
-                  const title = e.target.value;
-                  setEditProduct({
-                    ...editProduct,
-                    title,
-                    slug: editProduct?.slug || generateSlug(title),
-                  });
-                }}
-                placeholder="Product title"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Title</Label>
+                <Input
+                  value={editProduct?.title || ''}
+                  onChange={(e) => {
+                    const title = e.target.value;
+                    setEditProduct({
+                      ...editProduct,
+                      title,
+                      slug: editProduct?.slug || generateSlug(title),
+                    });
+                  }}
+                  placeholder="Product title"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>SKU</Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={editProduct?.sku || ''}
+                    onChange={(e) => setEditProduct({ ...editProduct, sku: e.target.value })}
+                    placeholder="SKU-XXXXX"
+                  />
+                  <Button type="button" variant="outline" onClick={() => setEditProduct({ ...editProduct, sku: generateSku() })}>
+                    Generate
+                  </Button>
+                </div>
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Slug</Label>
@@ -339,7 +696,7 @@ export default function AdminProducts() {
                 rows={3}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Price (৳)</Label>
                 <Input
@@ -356,6 +713,14 @@ export default function AdminProducts() {
                   onChange={(e) => setEditProduct({ ...editProduct, original_price: parseFloat(e.target.value) || 0 })}
                 />
               </div>
+              <div className="space-y-2">
+                <Label>Category</Label>
+                <Input
+                  value={editProduct?.category || ''}
+                  onChange={(e) => setEditProduct({ ...editProduct, category: e.target.value })}
+                  placeholder="e.g., Electronics"
+                />
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Featured Image URL</Label>
@@ -365,14 +730,71 @@ export default function AdminProducts() {
                 placeholder="https://..."
               />
             </div>
-            <div className="space-y-2">
-              <Label>Resource Type</Label>
-              <Input
-                value={editProduct?.resource_type || ''}
-                onChange={(e) => setEditProduct({ ...editProduct, resource_type: e.target.value })}
-                placeholder="e.g., ebook, template, course"
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Resource Type</Label>
+                <Select
+                  value={editProduct?.resource_type || 'digital'}
+                  onValueChange={(v) => setEditProduct({ ...editProduct, resource_type: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="digital">Digital</SelectItem>
+                    <SelectItem value="ebook">eBook</SelectItem>
+                    <SelectItem value="template">Template</SelectItem>
+                    <SelectItem value="software">Software</SelectItem>
+                    <SelectItem value="course">Course Material</SelectItem>
+                    <SelectItem value="physical">Physical Product</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Tags (comma separated)</Label>
+                <Input
+                  value={editProduct?.tags?.join(', ') || ''}
+                  onChange={(e) => setEditProduct({ 
+                    ...editProduct, 
+                    tags: e.target.value.split(',').map(t => t.trim()).filter(Boolean) 
+                  })}
+                  placeholder="tag1, tag2, tag3"
+                />
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+              <div>
+                <Label>Physical Product</Label>
+                <p className="text-sm text-muted-foreground">Enable inventory tracking</p>
+              </div>
+              <Switch
+                checked={editProduct?.is_physical || false}
+                onCheckedChange={(checked) => setEditProduct({ ...editProduct, is_physical: checked })}
               />
             </div>
+
+            {editProduct?.is_physical && (
+              <div className="grid grid-cols-2 gap-4 p-4 border rounded-lg">
+                <div className="space-y-2">
+                  <Label>Stock Quantity</Label>
+                  <Input
+                    type="number"
+                    value={editProduct?.stock_quantity || 0}
+                    onChange={(e) => setEditProduct({ ...editProduct, stock_quantity: parseInt(e.target.value) || 0 })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Low Stock Threshold</Label>
+                  <Input
+                    type="number"
+                    value={editProduct?.low_stock_threshold || 5}
+                    onChange={(e) => setEditProduct({ ...editProduct, low_stock_threshold: parseInt(e.target.value) || 5 })}
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="flex items-center justify-between">
               <Label>Featured</Label>
               <Switch
@@ -385,6 +807,41 @@ export default function AdminProducts() {
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
             <Button onClick={() => editProduct && saveMutation.mutate(editProduct)} disabled={saveMutation.isPending}>
               {saveMutation.isPending ? 'Saving...' : 'Save'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Restock Dialog */}
+      <Dialog open={restockDialogOpen} onOpenChange={setRestockDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Restock Product</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p>
+              Current stock for <strong>{restockProduct?.title}</strong>: {restockProduct?.stock_quantity || 0} units
+            </p>
+            <div className="space-y-2">
+              <Label>Add Quantity</Label>
+              <Input
+                type="number"
+                value={restockQuantity}
+                onChange={(e) => setRestockQuantity(parseInt(e.target.value) || 0)}
+                min={0}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              New stock will be: {(restockProduct?.stock_quantity || 0) + restockQuantity} units
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRestockDialogOpen(false)}>Cancel</Button>
+            <Button 
+              onClick={() => restockProduct && restockMutation.mutate({ productId: restockProduct.id, quantity: restockQuantity })}
+              disabled={restockMutation.isPending || restockQuantity <= 0}
+            >
+              {restockMutation.isPending ? 'Restocking...' : 'Restock'}
             </Button>
           </DialogFooter>
         </DialogContent>

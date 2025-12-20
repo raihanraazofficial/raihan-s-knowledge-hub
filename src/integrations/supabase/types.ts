@@ -817,49 +817,76 @@ export type Database = {
       }
       digital_resources: {
         Row: {
+          category: string | null
           created_at: string | null
           description: string | null
+          dimensions: string | null
           featured_image: string | null
           id: string
           is_featured: boolean | null
+          is_physical: boolean | null
+          low_stock_threshold: number | null
           original_price: number | null
           price: number
           rating: number | null
           resource_type: string | null
           reviews_count: number | null
+          sales_count: number | null
+          sku: string | null
           slug: string
+          stock_quantity: number | null
+          tags: string[] | null
           title: string
           updated_at: string | null
+          weight_kg: number | null
         }
         Insert: {
+          category?: string | null
           created_at?: string | null
           description?: string | null
+          dimensions?: string | null
           featured_image?: string | null
           id?: string
           is_featured?: boolean | null
+          is_physical?: boolean | null
+          low_stock_threshold?: number | null
           original_price?: number | null
           price: number
           rating?: number | null
           resource_type?: string | null
           reviews_count?: number | null
+          sales_count?: number | null
+          sku?: string | null
           slug: string
+          stock_quantity?: number | null
+          tags?: string[] | null
           title: string
           updated_at?: string | null
+          weight_kg?: number | null
         }
         Update: {
+          category?: string | null
           created_at?: string | null
           description?: string | null
+          dimensions?: string | null
           featured_image?: string | null
           id?: string
           is_featured?: boolean | null
+          is_physical?: boolean | null
+          low_stock_threshold?: number | null
           original_price?: number | null
           price?: number
           rating?: number | null
           resource_type?: string | null
           reviews_count?: number | null
+          sales_count?: number | null
+          sku?: string | null
           slug?: string
+          stock_quantity?: number | null
+          tags?: string[] | null
           title?: string
           updated_at?: string | null
+          weight_kg?: number | null
         }
         Relationships: []
       }
@@ -958,6 +985,57 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_logs: {
+        Row: {
+          change_type: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          new_quantity: number | null
+          notes: string | null
+          previous_quantity: number | null
+          product_id: string | null
+          quantity_change: number
+        }
+        Insert: {
+          change_type: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          new_quantity?: number | null
+          notes?: string | null
+          previous_quantity?: number | null
+          product_id?: string | null
+          quantity_change: number
+        }
+        Update: {
+          change_type?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          new_quantity?: number | null
+          notes?: string | null
+          previous_quantity?: number | null
+          product_id?: string | null
+          quantity_change?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_logs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "digital_resources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_logs_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_analytics"
             referencedColumns: ["id"]
           },
         ]
@@ -1353,6 +1431,64 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      product_sales: {
+        Row: {
+          customer_email: string | null
+          customer_name: string | null
+          id: string
+          order_id: string | null
+          product_id: string | null
+          quantity: number | null
+          sold_at: string | null
+          total_price: number
+          unit_price: number
+        }
+        Insert: {
+          customer_email?: string | null
+          customer_name?: string | null
+          id?: string
+          order_id?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          sold_at?: string | null
+          total_price: number
+          unit_price: number
+        }
+        Update: {
+          customer_email?: string | null
+          customer_name?: string | null
+          id?: string
+          order_id?: string | null
+          product_id?: string | null
+          quantity?: number | null
+          sold_at?: string | null
+          total_price?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_sales_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_sales_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "digital_resources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_sales_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product_analytics"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -2013,6 +2149,25 @@ export type Database = {
         }
         Relationships: []
       }
+      product_analytics: {
+        Row: {
+          category: string | null
+          id: string | null
+          is_low_stock: boolean | null
+          is_physical: boolean | null
+          last_sale_at: string | null
+          low_stock_threshold: number | null
+          order_count: number | null
+          price: number | null
+          sales_count: number | null
+          sku: string | null
+          stock_quantity: number | null
+          title: string | null
+          total_revenue: number | null
+          units_sold: number | null
+        }
+        Relationships: []
+      }
       public_profiles: {
         Row: {
           avatar_url: string | null
@@ -2177,6 +2332,27 @@ export type Database = {
       is_course_primary_teacher: {
         Args: { _course_id: string; _user_id: string }
         Returns: boolean
+      }
+      record_product_sale: {
+        Args: {
+          p_customer_email?: string
+          p_customer_name?: string
+          p_order_id: string
+          p_product_id: string
+          p_quantity: number
+          p_unit_price: number
+        }
+        Returns: undefined
+      }
+      update_inventory: {
+        Args: {
+          p_change_type: string
+          p_notes?: string
+          p_product_id: string
+          p_quantity_change: number
+          p_user_id?: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
