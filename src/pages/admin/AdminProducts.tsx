@@ -563,7 +563,10 @@ export default function AdminProducts() {
                 Breakeven Point Analysis
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                Shows how many units need to be sold to cover costs and start generating profit
+                <strong>Formula:</strong> Breakeven Units = Fixed Costs ÷ (Sale Price - Cost Price)
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                When Fixed Costs = 0, every unit sold generates profit immediately
               </p>
             </CardHeader>
             <CardContent>
@@ -571,10 +574,10 @@ export default function AdminProducts() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Product</TableHead>
-                    <TableHead>Cost</TableHead>
-                    <TableHead>Price</TableHead>
+                    <TableHead>Cost/Unit</TableHead>
+                    <TableHead>Sale Price</TableHead>
                     <TableHead>Profit/Unit</TableHead>
-                    <TableHead>Margin</TableHead>
+                    <TableHead>Margin %</TableHead>
                     <TableHead>Fixed Costs</TableHead>
                     <TableHead>Breakeven Units</TableHead>
                     <TableHead>Units Sold</TableHead>
@@ -592,22 +595,32 @@ export default function AdminProducts() {
                       const marginPercent = product.price > 0 ? ((profitPerUnit / product.price) * 100).toFixed(1) : 0;
                       const unitsSold = product.sales_count || 0;
                       
-                      // Breakeven calculation: Fixed Costs / Profit per Unit
-                      const breakevenUnits = profitPerUnit > 0 
-                        ? Math.ceil(fixedCosts / profitPerUnit) 
-                        : (fixedCosts > 0 ? Infinity : 0);
+                      // Auto-calculate Breakeven: Fixed Costs / (Price - Cost)
+                      let breakevenUnits: number | string = 0;
+                      let breakevenDisplay = '-';
+                      
+                      if (profitPerUnit <= 0) {
+                        breakevenUnits = Infinity;
+                        breakevenDisplay = '∞ (no margin)';
+                      } else if (fixedCosts === 0) {
+                        breakevenUnits = 0;
+                        breakevenDisplay = '0 (instant profit)';
+                      } else {
+                        breakevenUnits = Math.ceil(fixedCosts / profitPerUnit);
+                        breakevenDisplay = breakevenUnits.toString();
+                      }
                       
                       const totalRevenue = unitsSold * product.price;
                       const totalVariableCost = unitsSold * costPrice;
                       const netProfit = totalRevenue - totalVariableCost - fixedCosts;
                       
                       // Status: Loss, At Breakeven, Profitable
-                      const unitsToBreakeven = breakevenUnits - unitsSold;
-                      const isProfitable = unitsSold >= breakevenUnits && profitPerUnit > 0;
+                      const isProfitable = profitPerUnit > 0 && (fixedCosts === 0 || unitsSold >= (breakevenUnits as number));
                       const isAtLoss = netProfit < 0;
+                      const unitsToBreakeven = typeof breakevenUnits === 'number' ? breakevenUnits - unitsSold : Infinity;
                       
                       return (
-                        <TableRow key={product.id} className={isAtLoss ? 'bg-destructive/5' : isProfitable ? 'bg-emerald-500/5' : ''}>
+                        <TableRow key={product.id} className={isAtLoss ? 'bg-destructive/5' : isProfitable && unitsSold > 0 ? 'bg-emerald-500/5' : ''}>
                           <TableCell className="font-medium">{product.title}</TableCell>
                           <TableCell>৳{costPrice.toLocaleString()}</TableCell>
                           <TableCell>৳{product.price.toLocaleString()}</TableCell>
@@ -620,18 +633,24 @@ export default function AdminProducts() {
                             </Badge>
                           </TableCell>
                           <TableCell>৳{fixedCosts.toLocaleString()}</TableCell>
-                          <TableCell className="font-mono">
-                            {breakevenUnits === Infinity ? '∞' : breakevenUnits === 0 ? '-' : breakevenUnits}
+                          <TableCell className="font-mono text-xs">
+                            {breakevenDisplay}
                           </TableCell>
                           <TableCell className="font-bold">{unitsSold}</TableCell>
                           <TableCell>
                             {profitPerUnit <= 0 ? (
                               <Badge variant="destructive">No Margin</Badge>
+                            ) : fixedCosts === 0 ? (
+                              unitsSold > 0 ? (
+                                <Badge className="bg-emerald-500">Profitable</Badge>
+                              ) : (
+                                <Badge variant="outline" className="text-slate-500">No sales yet</Badge>
+                              )
                             ) : isProfitable ? (
                               <Badge className="bg-emerald-500">Profitable</Badge>
                             ) : (
                               <Badge variant="outline" className="text-amber-600 border-amber-500">
-                                {unitsToBreakeven} more to breakeven
+                                {unitsToBreakeven > 0 ? `${unitsToBreakeven} more to breakeven` : 'At breakeven'}
                               </Badge>
                             )}
                           </TableCell>
