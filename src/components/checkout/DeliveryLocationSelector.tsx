@@ -201,7 +201,7 @@ export function DeliveryLocationSelector({
 
       {/* Zone Type Selection */}
       <div className="space-y-2">
-        <Label className="text-muted-foreground">Delivery Area *</Label>
+        <Label className="text-slate-300 font-medium">Delivery Area *</Label>
         <Select value={zoneType} onValueChange={(v) => setZoneType(v as 'inside_dhaka' | 'outside_dhaka')}>
           <SelectTrigger className={selectTriggerStyles}>
             <SelectValue />
@@ -217,7 +217,7 @@ export function DeliveryLocationSelector({
       {zoneType === 'inside_dhaka' && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label className="text-muted-foreground">Select Area *</Label>
+            <Label className="text-slate-300 font-medium">Select Area *</Label>
             <Select value={selectedArea} onValueChange={setSelectedArea}>
               <SelectTrigger className={selectTriggerStyles}>
                 <SelectValue placeholder="Select your area" />
@@ -235,7 +235,7 @@ export function DeliveryLocationSelector({
           {/* Ward Number for Inside Dhaka */}
           {selectedArea && (
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Ward No (Optional)</Label>
+              <Label className="text-slate-300 font-medium">Ward No (Optional)</Label>
               <Input
                 type="text"
                 placeholder="e.g., 15"
@@ -254,7 +254,7 @@ export function DeliveryLocationSelector({
           {/* Division & District Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Division *</Label>
+              <Label className="text-slate-300 font-medium">Division *</Label>
               <Select value={selectedDivision} onValueChange={setSelectedDivision}>
                 <SelectTrigger className={selectTriggerStyles}>
                   <SelectValue placeholder="Select division" />
@@ -269,7 +269,7 @@ export function DeliveryLocationSelector({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-muted-foreground">District *</Label>
+              <Label className="text-slate-300 font-medium">District *</Label>
               <Select 
                 value={selectedDistrict} 
                 onValueChange={setSelectedDistrict}
@@ -292,7 +292,7 @@ export function DeliveryLocationSelector({
           {/* Upazila Selection */}
           {selectedDistrict && upazilas.length > 0 && (
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Upazila *</Label>
+              <Label className="text-slate-300 font-medium">Upazila *</Label>
               <Select 
                 value={selectedUpazila} 
                 onValueChange={setSelectedUpazila}
@@ -316,7 +316,7 @@ export function DeliveryLocationSelector({
           {selectedUpazila && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="text-muted-foreground">Union/Municipality (Optional)</Label>
+                <Label className="text-slate-300 font-medium">Union/Municipality (Optional)</Label>
                 <Input
                   type="text"
                   placeholder="e.g., Savar Pourasabha"
@@ -326,7 +326,7 @@ export function DeliveryLocationSelector({
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-muted-foreground">Ward No (Optional)</Label>
+                <Label className="text-slate-300 font-medium">Ward No (Optional)</Label>
                 <Input
                   type="text"
                   placeholder="e.g., 5"
@@ -342,7 +342,7 @@ export function DeliveryLocationSelector({
 
       {/* Courier Selection */}
       <div className="space-y-2">
-        <Label className="text-muted-foreground flex items-center gap-2">
+        <Label className="text-slate-300 font-medium flex items-center gap-2">
           <Truck className="h-4 w-4" />
           Select Courier *
         </Label>

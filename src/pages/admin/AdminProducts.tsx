@@ -80,6 +80,7 @@ interface Product {
   weight_kg: number | null;
   inside_dhaka_delivery_per_kg: number | null;
   outside_dhaka_delivery_per_kg: number | null;
+  download_url: string | null;
 }
 
 export default function AdminProducts() {
@@ -143,6 +144,7 @@ export default function AdminProducts() {
             weight_kg: product.weight_kg,
             inside_dhaka_delivery_per_kg: product.inside_dhaka_delivery_per_kg,
             outside_dhaka_delivery_per_kg: product.outside_dhaka_delivery_per_kg,
+            download_url: product.download_url,
           })
           .eq('id', product.id);
         if (error) throw error;
@@ -168,6 +170,7 @@ export default function AdminProducts() {
             weight_kg: product.weight_kg || 0,
             inside_dhaka_delivery_per_kg: product.inside_dhaka_delivery_per_kg || 0,
             outside_dhaka_delivery_per_kg: product.outside_dhaka_delivery_per_kg || 0,
+            download_url: product.download_url || null,
           }]);
         if (error) throw error;
       }
@@ -1056,6 +1059,22 @@ export default function AdminProducts() {
                 onCheckedChange={(checked) => setEditProduct({ ...editProduct, is_physical: checked })}
               />
             </div>
+
+            {/* Download URL for Digital Products */}
+            {!editProduct?.is_physical && (
+              <div className="space-y-2 p-4 border rounded-lg bg-purple-500/5 border-purple-500/20">
+                <Label className="text-purple-400">Download URL (for digital products)</Label>
+                <Input
+                  value={editProduct?.download_url || ''}
+                  onChange={(e) => setEditProduct({ ...editProduct, download_url: e.target.value })}
+                  placeholder="https://drive.google.com/... or https://your-storage.com/file.pdf"
+                  className="bg-background"
+                />
+                <p className="text-xs text-muted-foreground">
+                  This link will be sent to customers after payment verification and shown in their dashboard.
+                </p>
+              </div>
+            )}
 
             {editProduct?.is_physical && (
               <div className="space-y-4 p-4 border rounded-lg">

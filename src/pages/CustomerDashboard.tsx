@@ -60,6 +60,7 @@ interface Order {
     title: string;
     slug: string;
     resource_type: string;
+    download_url: string | null;
   };
   courses?: {
     title: string;
@@ -113,7 +114,7 @@ export default function CustomerDashboard() {
           if (order.product_type === 'digital' || order.product_type === 'product') {
             const { data: product } = await supabase
               .from('digital_resources')
-              .select('title, slug, resource_type')
+              .select('title, slug, resource_type, download_url')
               .eq('id', order.product_id)
               .single();
             return { ...order, digital_resources: product };
@@ -333,10 +334,21 @@ export default function CustomerDashboard() {
                               <p className="text-sm text-muted-foreground mt-2">
                                 Purchased: {format(new Date(order.created_at), 'MMM d, yyyy')}
                               </p>
-                              <Button size="sm" className="mt-3 w-full">
-                                <Download className="h-4 w-4 mr-2" />
-                                Download
-                              </Button>
+                              {order.digital_resources?.download_url ? (
+                                <Button 
+                                  size="sm" 
+                                  className="mt-3 w-full"
+                                  onClick={() => window.open(order.digital_resources?.download_url || '', '_blank')}
+                                >
+                                  <Download className="h-4 w-4 mr-2" />
+                                  Download
+                                </Button>
+                              ) : (
+                                <Button size="sm" className="mt-3 w-full" disabled variant="secondary">
+                                  <Download className="h-4 w-4 mr-2" />
+                                  Download Not Available
+                                </Button>
+                              )}
                             </div>
                           </div>
                         </CardContent>
