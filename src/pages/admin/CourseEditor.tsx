@@ -21,7 +21,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock, FolderOpen } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Plus, Trash2, GripVertical, Play, Link as LinkIcon, HelpCircle, ChevronDown, ChevronUp, Award, Users, Clock, FolderOpen, Target, AlertCircle, X } from 'lucide-react';
 import { CourseStudentAnalytics } from '@/components/admin/CourseStudentAnalytics';
 import { CourseAnalytics } from '@/components/admin/CourseAnalytics';
 import { CourseTeachersManager } from '@/components/admin/CourseTeachersManager';
@@ -435,6 +435,8 @@ export default function CourseEditor() {
   const [openQuizEditors, setOpenQuizEditors] = useState<Set<string>>(new Set());
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [selectedTeacherId, setSelectedTeacherId] = useState<string | null>(null);
+  const [learningObjectives, setLearningObjectives] = useState<string[]>([]);
+  const [prerequisites, setPrerequisites] = useState<string[]>([]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -596,6 +598,8 @@ export default function CourseEditor() {
       });
       setSelectedTemplateId(course.certificate_template_id || null);
       setSelectedTeacherId((course as any).teacher_id || null);
+      setLearningObjectives((course as any).learning_objectives || []);
+      setPrerequisites((course as any).prerequisites || []);
     }
   }, [course, form]);
 
@@ -663,6 +667,8 @@ export default function CourseEditor() {
         is_bestseller: data.is_bestseller,
         certificate_template_id: selectedTemplateId || null,
         teacher_id: selectedTeacherId || null,
+        learning_objectives: learningObjectives.filter(o => o.trim() !== ''),
+        prerequisites: prerequisites.filter(p => p.trim() !== ''),
       };
 
       let courseId = id;
@@ -951,6 +957,92 @@ export default function CourseEditor() {
                           </FormItem>
                         )}
                       />
+                    </CardContent>
+                  </Card>
+
+                  {/* Learning Objectives */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Target className="h-5 w-5 text-emerald-500" />
+                        Learning Objectives
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {learningObjectives.map((objective, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <Input
+                            value={objective}
+                            onChange={(e) => {
+                              const updated = [...learningObjectives];
+                              updated[index] = e.target.value;
+                              setLearningObjectives(updated);
+                            }}
+                            placeholder="What students will learn..."
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setLearningObjectives(prev => prev.filter((_, i) => i !== index))}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setLearningObjectives(prev => [...prev, ''])}
+                        className="w-full"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Objective
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  {/* Prerequisites */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <AlertCircle className="h-5 w-5 text-amber-500" />
+                        Prerequisites
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {prerequisites.map((prereq, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <Input
+                            value={prereq}
+                            onChange={(e) => {
+                              const updated = [...prerequisites];
+                              updated[index] = e.target.value;
+                              setPrerequisites(updated);
+                            }}
+                            placeholder="Required prior knowledge..."
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setPrerequisites(prev => prev.filter((_, i) => i !== index))}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPrerequisites(prev => [...prev, ''])}
+                        className="w-full"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Prerequisite
+                      </Button>
                     </CardContent>
                   </Card>
                 </div>

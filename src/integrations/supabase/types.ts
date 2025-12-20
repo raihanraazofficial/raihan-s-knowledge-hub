@@ -711,7 +711,9 @@ export type Database = {
           id: string
           is_bestseller: boolean | null
           is_featured: boolean | null
+          learning_objectives: string[] | null
           original_price: number | null
+          prerequisites: string[] | null
           price: number
           rating: number | null
           slug: string
@@ -730,7 +732,9 @@ export type Database = {
           id?: string
           is_bestseller?: boolean | null
           is_featured?: boolean | null
+          learning_objectives?: string[] | null
           original_price?: number | null
+          prerequisites?: string[] | null
           price: number
           rating?: number | null
           slug: string
@@ -749,7 +753,9 @@ export type Database = {
           id?: string
           is_bestseller?: boolean | null
           is_featured?: boolean | null
+          learning_objectives?: string[] | null
           original_price?: number | null
+          prerequisites?: string[] | null
           price?: number
           rating?: number | null
           slug?: string
