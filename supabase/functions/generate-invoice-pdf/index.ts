@@ -27,6 +27,11 @@ interface InvoiceData {
   billingAddress?: string;
   billingName?: string;
   billingPhone?: string;
+  // Delivery info
+  isPhysicalProduct?: boolean;
+  deliveryCharge?: number;
+  courierName?: string;
+  deliveryZone?: string;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -45,7 +50,8 @@ const handler = async (req: Request): Promise<Response> => {
       day: 'numeric',
     });
 
-    const subtotal = invoiceData.originalAmount || (invoiceData.amount + (invoiceData.discountAmount || 0));
+    const deliveryCharge = invoiceData.deliveryCharge || 0;
+    const subtotal = invoiceData.originalAmount || (invoiceData.amount - deliveryCharge + (invoiceData.discountAmount || 0));
     const discount = invoiceData.discountAmount || 0;
     const total = invoiceData.amount;
     const isPending = invoiceData.status === 'pending';
@@ -202,6 +208,39 @@ const handler = async (req: Request): Promise<Response> => {
       font-size: 24px; 
       font-weight: bold; 
       color: #f59e0b; 
+    }
+    .delivery-info {
+      margin-top: 20px;
+      background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #93c5fd;
+    }
+    .delivery-info h3 {
+      color: #1e40af;
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .delivery-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .delivery-info-item {
+      padding: 8px 0;
+    }
+    .delivery-info-item label {
+      font-size: 11px;
+      color: #1e40af;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .delivery-info-item p {
+      margin: 4px 0 0;
+      font-weight: 600;
+      color: #1e3a8a;
     }
     .payment-info {
       margin-top: 30px; 
@@ -385,6 +424,16 @@ const handler = async (req: Request): Promise<Response> => {
         <td style="text-align: right; color: #22c55e; font-weight: bold;">- ${invoiceData.currency} ${discount.toLocaleString()}</td>
       </tr>
       ` : ''}
+      ${deliveryCharge > 0 ? `
+      <tr>
+        <td colspan="2" style="color: #3b82f6;">
+          <span style="background: #dbeafe; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
+            🚚 Delivery (${invoiceData.courierName || 'Courier'} - ${invoiceData.deliveryZone || 'Standard'})
+          </span>
+        </td>
+        <td style="text-align: right; color: #3b82f6; font-weight: bold;">+ ${invoiceData.currency} ${deliveryCharge.toLocaleString()}</td>
+      </tr>
+      ` : ''}
     </tbody>
   </table>
 
@@ -399,11 +448,41 @@ const handler = async (req: Request): Promise<Response> => {
       <span>- ${invoiceData.currency} ${discount.toLocaleString()}</span>
     </div>
     ` : ''}
+    ${deliveryCharge > 0 ? `
+    <div class="totals-row" style="color: #3b82f6;">
+      <span>Delivery Charge</span>
+      <span>+ ${invoiceData.currency} ${deliveryCharge.toLocaleString()}</span>
+    </div>
+    ` : ''}
     <div class="totals-row total">
       <span style="font-size: 18px; font-weight: 600;">${isPending ? 'Amount Due' : 'Total Paid'}</span>
       <span>${invoiceData.currency} ${total.toLocaleString()}</span>
     </div>
   </div>
+
+  ${invoiceData.isPhysicalProduct && invoiceData.courierName ? `
+  <div class="delivery-info">
+    <h3>🚚 Delivery Information</h3>
+    <div class="delivery-info-grid">
+      <div class="delivery-info-item">
+        <label>Courier Service</label>
+        <p>${invoiceData.courierName}</p>
+      </div>
+      <div class="delivery-info-item">
+        <label>Delivery Zone</label>
+        <p>${invoiceData.deliveryZone || 'Standard'}</p>
+      </div>
+      <div class="delivery-info-item">
+        <label>Delivery Charge</label>
+        <p>${invoiceData.currency} ${deliveryCharge.toLocaleString()}</p>
+      </div>
+      <div class="delivery-info-item">
+        <label>Shipment Status</label>
+        <p style="color: #f59e0b;">Pending Shipment</p>
+      </div>
+    </div>
+  </div>
+  ` : ''}
 
   <div class="payment-info">
     <h3>Payment Information</h3>

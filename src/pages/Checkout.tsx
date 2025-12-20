@@ -34,6 +34,7 @@ interface DeliveryLocation {
   area?: string;
   division?: string;
   district?: string;
+  upazila?: string;
   fullAddress: string;
 }
 
@@ -281,6 +282,10 @@ export default function Checkout() {
   const downloadInvoice = async () => {
     setInvoiceLoading(true);
     try {
+      const fullShippingAddr = deliveryLocation 
+        ? `${shippingAddress}, ${deliveryLocation.fullAddress}`
+        : shippingAddress;
+      
       const { data, error } = await supabase.functions.invoke('generate-invoice-pdf', {
         body: {
           orderNumber,
@@ -299,10 +304,15 @@ export default function Checkout() {
           status: 'pending',
           discountAmount: discountAmount || 0,
           couponCode: appliedCoupon?.code,
-          shippingAddress,
-          billingAddress: sameAsShipping ? shippingAddress : billingAddress,
+          shippingAddress: fullShippingAddr,
+          billingAddress: sameAsShipping ? fullShippingAddr : billingAddress,
           billingName: customerName,
           billingPhone: customerPhone,
+          // Delivery info for physical products
+          isPhysicalProduct: isPhysical,
+          deliveryCharge: isPhysical ? deliveryCharge : 0,
+          courierName: isPhysical ? selectedCourierName : null,
+          deliveryZone: deliveryLocation?.zoneType === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka',
         },
       });
 

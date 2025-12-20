@@ -21,6 +21,7 @@ interface DeliveryLocationSelectorProps {
     area?: string;
     division?: string;
     district?: string;
+    upazila?: string;
     fullAddress: string;
   }) => void;
   onCourierChange: (courierId: string, courierName: string) => void;
@@ -39,6 +40,7 @@ export function DeliveryLocationSelector({
   const [selectedArea, setSelectedArea] = useState<string>('');
   const [selectedDivision, setSelectedDivision] = useState<string>('');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('');
+  const [selectedUpazila, setSelectedUpazila] = useState<string>('');
   const [selectedCourier, setSelectedCourier] = useState<string>('');
 
   // Fetch delivery zones
@@ -67,29 +69,37 @@ export function DeliveryLocationSelector({
     },
   });
 
-  // Fetch shipping rates
-  const { data: shippingRates } = useQuery({
-    queryKey: ['shipping-rates'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('shipping_rates')
-        .select('*');
-      if (error) throw error;
-      return data;
-    },
-  });
+  // Get inside Dhaka areas (unique)
+  const insideDhakaAreas = [...new Set(
+    zones?.filter(z => z.zone_type === 'inside_dhaka')
+      .map(z => z.area_name)
+      .filter(Boolean) as string[]
+  )].sort();
 
-  // Get inside Dhaka areas
-  const insideDhakaAreas = zones?.filter(z => z.zone_type === 'inside_dhaka').map(z => z.area_name).filter(Boolean) || [];
+  // Get outside Dhaka divisions (unique)
+  const divisions = [...new Set(
+    zones?.filter(z => z.zone_type === 'outside_dhaka')
+      .map(z => z.division)
+      .filter(Boolean) as string[]
+  )].sort();
 
-  // Get outside Dhaka divisions
-  const divisions = [...new Set(zones?.filter(z => z.zone_type === 'outside_dhaka').map(z => z.division).filter(Boolean))];
+  // Get districts for selected division (unique)
+  const districts = [...new Set(
+    zones?.filter(z => z.zone_type === 'outside_dhaka' && z.division === selectedDivision)
+      .map(z => z.district)
+      .filter(Boolean) as string[]
+  )].sort();
 
-  // Get districts for selected division
-  const districts = zones
-    ?.filter(z => z.zone_type === 'outside_dhaka' && z.division === selectedDivision)
-    .map(z => z.district)
-    .filter(Boolean) || [];
+  // Get upazilas for selected district (unique)
+  const upazilas = [...new Set(
+    zones?.filter(z => 
+      z.zone_type === 'outside_dhaka' && 
+      z.division === selectedDivision && 
+      z.district === selectedDistrict
+    )
+      .map(z => z.upazila)
+      .filter(Boolean) as string[]
+  )].sort();
 
   // Get available couriers based on zone type
   const availableCouriers = couriers?.filter(c => 
@@ -120,16 +130,17 @@ export function DeliveryLocationSelector({
         area: selectedArea,
         fullAddress,
       });
-    } else if (zoneType === 'outside_dhaka' && selectedDivision && selectedDistrict) {
-      fullAddress = `${selectedDistrict}, ${selectedDivision}`;
+    } else if (zoneType === 'outside_dhaka' && selectedDivision && selectedDistrict && selectedUpazila) {
+      fullAddress = `${selectedUpazila}, ${selectedDistrict}, ${selectedDivision}`;
       onLocationChange({
         zoneType,
         division: selectedDivision,
         district: selectedDistrict,
+        upazila: selectedUpazila,
         fullAddress,
       });
     }
-  }, [zoneType, selectedArea, selectedDivision, selectedDistrict, onLocationChange]);
+  }, [zoneType, selectedArea, selectedDivision, selectedDistrict, selectedUpazila, onLocationChange]);
 
   // Update courier when selection changes
   useEffect(() => {
@@ -146,8 +157,20 @@ export function DeliveryLocationSelector({
     setSelectedArea('');
     setSelectedDivision('');
     setSelectedDistrict('');
+    setSelectedUpazila('');
     setSelectedCourier('');
   }, [zoneType]);
+
+  // Reset district and upazila when division changes
+  useEffect(() => {
+    setSelectedDistrict('');
+    setSelectedUpazila('');
+  }, [selectedDivision]);
+
+  // Reset upazila when district changes
+  useEffect(() => {
+    setSelectedUpazila('');
+  }, [selectedDistrict]);
 
   return (
     <div className="space-y-4 p-4 border border-slate-700 rounded-lg bg-slate-900/50">
@@ -163,7 +186,7 @@ export function DeliveryLocationSelector({
           <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-slate-900 border-slate-700 z-50">
             <SelectItem value="inside_dhaka">Inside Dhaka</SelectItem>
             <SelectItem value="outside_dhaka">Outside Dhaka</SelectItem>
           </SelectContent>
@@ -178,9 +201,9 @@ export function DeliveryLocationSelector({
             <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
               <SelectValue placeholder="Select your area" />
             </SelectTrigger>
-            <SelectContent className="max-h-60">
+            <SelectContent className="max-h-60 bg-slate-900 border-slate-700 z-50">
               {insideDhakaAreas.map((area) => (
-                <SelectItem key={area} value={area || ''}>
+                <SelectItem key={area} value={area}>
                   {area}
                 </SelectItem>
               ))}
@@ -189,46 +212,69 @@ export function DeliveryLocationSelector({
         </div>
       )}
 
-      {/* Outside Dhaka - Division & District Selection */}
+      {/* Outside Dhaka - Division, District & Upazila Selection */}
       {zoneType === 'outside_dhaka' && (
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label className="text-slate-300">Division *</Label>
-            <Select value={selectedDivision} onValueChange={(v) => {
-              setSelectedDivision(v);
-              setSelectedDistrict('');
-            }}>
-              <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
-                <SelectValue placeholder="Select division" />
-              </SelectTrigger>
-              <SelectContent>
-                {divisions.map((division) => (
-                  <SelectItem key={division} value={division || ''}>
-                    {division}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <div className="space-y-4">
+          {/* Division & District Row */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="text-slate-300">Division *</Label>
+              <Select value={selectedDivision} onValueChange={setSelectedDivision}>
+                <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
+                  <SelectValue placeholder="Select division" />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-slate-700 z-50">
+                  {divisions.map((division) => (
+                    <SelectItem key={division} value={division}>
+                      {division}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-slate-300">District *</Label>
+              <Select 
+                value={selectedDistrict} 
+                onValueChange={setSelectedDistrict}
+                disabled={!selectedDivision}
+              >
+                <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
+                  <SelectValue placeholder="Select district" />
+                </SelectTrigger>
+                <SelectContent className="max-h-60 bg-slate-900 border-slate-700 z-50">
+                  {districts.map((district) => (
+                    <SelectItem key={district} value={district}>
+                      {district}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label className="text-slate-300">District *</Label>
-            <Select 
-              value={selectedDistrict} 
-              onValueChange={setSelectedDistrict}
-              disabled={!selectedDivision}
-            >
-              <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
-                <SelectValue placeholder="Select district" />
-              </SelectTrigger>
-              <SelectContent>
-                {districts.map((district) => (
-                  <SelectItem key={district} value={district || ''}>
-                    {district}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+
+          {/* Upazila Selection */}
+          {selectedDistrict && upazilas.length > 0 && (
+            <div className="space-y-2">
+              <Label className="text-slate-300">Upazila *</Label>
+              <Select 
+                value={selectedUpazila} 
+                onValueChange={setSelectedUpazila}
+                disabled={!selectedDistrict}
+              >
+                <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
+                  <SelectValue placeholder="Select upazila" />
+                </SelectTrigger>
+                <SelectContent className="max-h-60 bg-slate-900 border-slate-700 z-50">
+                  {upazilas.map((upazila) => (
+                    <SelectItem key={upazila} value={upazila}>
+                      {upazila}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </div>
       )}
 
@@ -242,7 +288,7 @@ export function DeliveryLocationSelector({
           <SelectTrigger className="bg-slate-900 border-slate-700 text-white">
             <SelectValue placeholder="Select courier service" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-slate-900 border-slate-700 z-50">
             {availableCouriers.map((courier) => (
               <SelectItem key={courier.id} value={courier.id}>
                 {courier.name}
