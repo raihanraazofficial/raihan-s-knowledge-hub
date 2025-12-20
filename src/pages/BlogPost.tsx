@@ -559,6 +559,9 @@ export default function BlogPost() {
   const handleReaction = async (reactionType: string) => {
     if (!post) return;
 
+    const anonymousUserId = localStorage.getItem('anonymous_user_id') || crypto.randomUUID();
+    localStorage.setItem('anonymous_user_id', anonymousUserId);
+
     const previousReaction = userReaction;
     
     if (previousReaction === reactionType) {
@@ -573,14 +576,12 @@ export default function BlogPost() {
           : r
       ));
 
-      // Remove from DB if user is logged in
-      if (user) {
-        await supabase
-          .from('post_reactions')
-          .delete()
-          .eq('post_id', post.id)
-          .eq('user_id', user.id);
-      }
+      // Remove from DB
+      await supabase
+        .from('post_reactions')
+        .delete()
+        .eq('post_id', post.id)
+        .eq('user_id', anonymousUserId);
     } else {
       // Add/change reaction
       setUserReaction(reactionType);
@@ -597,25 +598,22 @@ export default function BlogPost() {
         return r;
       }));
 
-      // Save to DB if user is logged in
-      if (user) {
-        // First delete previous reaction
-        if (previousReaction) {
-          await supabase
-            .from('post_reactions')
-            .delete()
-            .eq('post_id', post.id)
-            .eq('user_id', user.id);
-        }
-        // Add new reaction
+      // First delete previous reaction
+      if (previousReaction) {
         await supabase
           .from('post_reactions')
-          .insert({
-            post_id: post.id,
-            user_id: user.id,
-            reaction_type: reactionType
-          });
+          .delete()
+          .eq('post_id', post.id)
+          .eq('user_id', anonymousUserId);
       }
+      // Add new reaction
+      await supabase
+        .from('post_reactions')
+        .insert({
+          post_id: post.id,
+          user_id: anonymousUserId,
+          reaction_type: reactionType
+        });
     }
   };
 
@@ -635,7 +633,6 @@ export default function BlogPost() {
       .from('blog_comments')
       .select('id, author_name, content, created_at, parent_id')
       .eq('post_id', postId)
-      .eq('status', 'approved')
       .order('created_at', { ascending: true });
 
     if (data) {
@@ -694,7 +691,7 @@ export default function BlogPost() {
       author_name: authorName.trim(),
       author_email: authorEmail.trim() || null,
       content: commentContent.trim(),
-      status: 'pending'
+      status: 'approved'
     }).select('id').single();
 
     if (error) {
@@ -725,10 +722,12 @@ export default function BlogPost() {
       }
 
       toast({
-        title: 'Comment Submitted',
-        description: 'Your comment will appear after moderation approval.'
+        title: 'Comment Posted!',
+        description: 'Your comment is now visible.'
       });
       setCommentContent('');
+      // Refresh comments
+      if (post?.id) fetchComments(post.id);
     }
     
     setSubmitting(false);
@@ -871,7 +870,7 @@ export default function BlogPost() {
                 </span>
                 <span className="flex items-center gap-1.5 bg-muted/50 px-3 py-1.5 rounded-full">
                   <Eye className="h-4 w-4 text-primary" />
-                  {post.view_count?.toLocaleString()} views
+                  {realtimeViewCount.toLocaleString()} views
                 </span>
                 <span className="flex items-center gap-1.5 bg-muted/50 px-3 py-1.5 rounded-full">
                   <MessageCircle className="h-4 w-4 text-primary" />
@@ -1146,8 +1145,42 @@ export default function BlogPost() {
                 {/* Attachments */}
                 <AttachmentDownload attachments={attachments} />
 
-                {/* Tags Section */}
+                {/* Reactions Section */}
                 <div className="mt-10 pt-8 border-t border-border">
+                  <div className="flex flex-wrap items-center gap-4 mb-6">
+                    <span className="text-sm font-medium text-muted-foreground">React to this post:</span>
+                    <div className="flex gap-2">
+                      {REACTION_TYPES.map((type) => {
+                        const reactionData = reactions.find(r => r.reaction_type === type);
+                        const count = reactionData?.count || 0;
+                        return (
+                          <button
+                            key={type}
+                            onClick={() => handleReaction(type)}
+                            className={`flex items-center gap-1 px-3 py-1.5 rounded-full border transition-all ${
+                              userReaction === type
+                                ? 'bg-primary/20 border-primary'
+                                : 'bg-muted/50 border-border hover:bg-muted'
+                            }`}
+                          >
+                            <span className="text-lg">{type}</span>
+                            {count > 0 && (
+                              <span className="text-sm font-medium">{count}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {reactions.reduce((sum, r) => sum + r.count, 0) > 0 && (
+                      <span className="text-sm text-muted-foreground ml-auto">
+                        {reactions.reduce((sum, r) => sum + r.count, 0)} reaction{reactions.reduce((sum, r) => sum + r.count, 0) !== 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Tags Section */}
+                <div className="mt-6 pt-6 border-t border-border">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="text-sm font-medium text-muted-foreground">Topics:</span>
                     {post.category && (
@@ -1279,10 +1312,7 @@ export default function BlogPost() {
                       required
                     />
                   </div>
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground">
-                      Comments are moderated and will appear after approval.
-                    </p>
+                  <div className="flex items-center justify-end">
                     <Button type="submit" disabled={submitting}>
                       <Send className="mr-2 h-4 w-4" />
                       {submitting ? 'Posting...' : 'Post Comment'}
