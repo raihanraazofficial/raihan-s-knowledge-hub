@@ -10,14 +10,53 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Navigate } from 'react-router-dom';
-import { User, Save, Award, CheckCircle } from 'lucide-react';
+import { User, Save, Award, CheckCircle, Smartphone, Monitor, LogOut, Shield, Loader2 } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
 
 export default function ProfileSettings() {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [signingOut, setSigningOut] = useState(false);
+
+  // Get current session token
+  const currentSessionToken = localStorage.getItem('student_session_token');
+
+  // Check if user is a student
+  const { data: isStudent } = useQuery({
+    queryKey: ['user-is-student', user?.id],
+    queryFn: async () => {
+      if (!user) return false;
+      const { data } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .eq('role', 'student')
+        .maybeSingle();
+      return !!data;
+    },
+    enabled: !!user,
+  });
+
+  // Get student session
+  const { data: studentSession, refetch: refetchSession } = useQuery({
+    queryKey: ['student-session', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('student_sessions')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user && !!isStudent,
+  });
 
   const { data: profile, isLoading: profileLoading } = useQuery({
     queryKey: ['user-profile', user?.id],
@@ -113,7 +152,59 @@ export default function ProfileSettings() {
     updateMutation.mutate(form);
   };
 
+  // Parse device info from user agent
+  const parseDeviceInfo = (userAgent: string | null) => {
+    if (!userAgent) return { device: 'Unknown Device', browser: 'Unknown Browser' };
+    
+    let device = 'Desktop';
+    if (/mobile/i.test(userAgent)) device = 'Mobile';
+    else if (/tablet/i.test(userAgent)) device = 'Tablet';
+    
+    let browser = 'Browser';
+    if (/chrome/i.test(userAgent) && !/edge/i.test(userAgent)) browser = 'Chrome';
+    else if (/firefox/i.test(userAgent)) browser = 'Firefox';
+    else if (/safari/i.test(userAgent) && !/chrome/i.test(userAgent)) browser = 'Safari';
+    else if (/edge/i.test(userAgent)) browser = 'Edge';
+    else if (/opera/i.test(userAgent)) browser = 'Opera';
+    
+    return { device, browser };
+  };
+
+  // Sign out from all devices
+  const handleSignOutAllDevices = async () => {
+    if (!user) return;
+    setSigningOut(true);
+    
+    try {
+      // Delete all student sessions
+      await supabase
+        .from('student_sessions')
+        .delete()
+        .eq('user_id', user.id);
+
+      // Sign out current user
+      await supabase.auth.signOut();
+      localStorage.removeItem('student_session_token');
+      
+      toast({
+        title: 'Signed Out',
+        description: 'You have been signed out from all devices.',
+      });
+      
+      window.location.href = '/auth';
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   const isProfileComplete = form.full_name && form.avatar_url && form.bio;
+  const isCurrentSession = studentSession?.session_token === currentSessionToken;
 
   if (authLoading) {
     return (
@@ -251,6 +342,87 @@ export default function ProfileSettings() {
               )}
             </CardContent>
           </Card>
+
+          {/* Session Management - Only for Students */}
+          {isStudent && (
+            <Card className="mt-6">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-5 w-5" />
+                  Active Sessions
+                </CardTitle>
+                <CardDescription>
+                  As a student, you can only be logged in on one device at a time
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {studentSession ? (
+                  <>
+                    <div className="flex items-start gap-4 p-4 rounded-lg border bg-muted/30">
+                      <div className="p-2 rounded-full bg-primary/10">
+                        {parseDeviceInfo(studentSession.device_info).device === 'Mobile' ? (
+                          <Smartphone className="h-5 w-5 text-primary" />
+                        ) : (
+                          <Monitor className="h-5 w-5 text-primary" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-medium">
+                            {parseDeviceInfo(studentSession.device_info).device} - {parseDeviceInfo(studentSession.device_info).browser}
+                          </p>
+                          {isCurrentSession && (
+                            <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600">
+                              Current Session
+                            </Badge>
+                          )}
+                          {studentSession.is_active && (
+                            <Badge variant="outline" className="border-emerald-500 text-emerald-600">
+                              Active
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1 truncate">
+                          {studentSession.device_info?.substring(0, 60)}...
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Last active: {formatDistanceToNow(new Date(studentSession.last_active_at), { addSuffix: true })}
+                        </p>
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <Button 
+                        variant="destructive" 
+                        onClick={handleSignOutAllDevices}
+                        disabled={signingOut}
+                        className="flex-1"
+                      >
+                        {signingOut ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <LogOut className="h-4 w-4 mr-2" />
+                        )}
+                        Sign Out From All Devices
+                      </Button>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                      If you log in from a new device, your current session will be automatically terminated.
+                    </p>
+                  </>
+                ) : (
+                  <div className="text-center py-6 text-muted-foreground">
+                    <Shield className="h-10 w-10 mx-auto mb-3 opacity-50" />
+                    <p>No active session found</p>
+                    <p className="text-sm">Your session will be tracked when you log in again</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </section>
     </Layout>
