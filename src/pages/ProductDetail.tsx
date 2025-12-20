@@ -71,11 +71,11 @@ export default function ProductDetail() {
     return (
       <Layout>
         <div className="container py-20 text-center">
-          <h1 className="text-3xl font-bold mb-4">প্রোডাক্ট খুঁজে পাওয়া যায়নি</h1>
-          <p className="text-muted-foreground mb-6">এই প্রোডাক্টটি বর্তমানে উপলব্ধ নয়।</p>
+          <h1 className="text-3xl font-bold mb-4">Product Not Found</h1>
+          <p className="text-muted-foreground mb-6">This product is currently unavailable.</p>
           <Button asChild>
             <Link to="/products">
-              <ArrowLeft className="mr-2 h-4 w-4" /> প্রোডাক্ট তালিকায় ফিরুন
+              <ArrowLeft className="mr-2 h-4 w-4" /> Back to Products
             </Link>
           </Button>
         </div>
@@ -98,8 +98,8 @@ export default function ProductDetail() {
       slug: product.slug,
     });
     toast({
-      title: "কার্টে যোগ হয়েছে",
-      description: `${product.title} কার্টে যোগ করা হয়েছে।`,
+      title: "Added to Cart",
+      description: `${product.title} has been added to your cart.`,
     });
   };
 
@@ -109,9 +109,9 @@ export default function ProductDetail() {
       <div className="bg-muted/30 py-4">
         <div className="container">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Link to="/" className="hover:text-primary transition-colors">হোম</Link>
+            <Link to="/" className="hover:text-primary transition-colors">Home</Link>
             <span>/</span>
-            <Link to="/products" className="hover:text-primary transition-colors">প্রোডাক্ট</Link>
+            <Link to="/products" className="hover:text-primary transition-colors">Products</Link>
             <span>/</span>
             <span className="text-foreground font-medium truncate">{product.title}</span>
           </div>
@@ -132,12 +132,12 @@ export default function ProductDetail() {
                   />
                   {product.is_featured && (
                     <Badge className="absolute top-4 left-4 bg-emerald-500 text-white">
-                      ফিচার্ড
+                      Featured
                     </Badge>
                   )}
                   {discount > 0 && (
                     <Badge className="absolute top-4 right-4 bg-rose-500 text-white text-lg px-3 py-1">
-                      {discount}% ছাড়
+                      {discount}% OFF
                     </Badge>
                   )}
                 </div>
@@ -153,7 +153,7 @@ export default function ProductDetail() {
                     <Badge variant="secondary">{product.category}</Badge>
                   )}
                   <Badge variant="outline">
-                    {product.is_physical ? 'ফিজিক্যাল প্রোডাক্ট' : 'ডিজিটাল প্রোডাক্ট'}
+                    {product.is_physical ? 'Physical Product' : 'Digital Product'}
                   </Badge>
                   {product.resource_type && (
                     <Badge variant="outline">{product.resource_type}</Badge>
@@ -168,11 +168,11 @@ export default function ProductDetail() {
                   <div className="flex items-center gap-1">
                     <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
                     <span className="font-medium">{product.rating || 0}</span>
-                    <span className="text-muted-foreground">({product.reviews_count || 0} রিভিউ)</span>
+                    <span className="text-muted-foreground">({product.reviews_count || 0} reviews)</span>
                   </div>
                   <div className="flex items-center gap-1 text-muted-foreground">
                     <Download className="h-4 w-4" />
-                    <span>{product.sales_count || 0} বিক্রি</span>
+                    <span>{product.sales_count || 0} sales</span>
                   </div>
                   <div className="flex items-center gap-2 ml-auto">
                     <ProductShare productTitle={product.title} productSlug={product.slug} />
@@ -200,10 +200,10 @@ export default function ProductDetail() {
                   <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
                     <Package className="h-5 w-5 text-primary" />
                     <span>
-                      স্টক: {product.stock_quantity && product.stock_quantity > 0 ? (
-                        <span className="text-emerald-600 font-medium">{product.stock_quantity} টি আছে</span>
+                      Stock: {product.stock_quantity && product.stock_quantity > 0 ? (
+                        <span className="text-emerald-600 font-medium">{product.stock_quantity} in stock</span>
                       ) : (
-                        <span className="text-rose-500 font-medium">স্টক শেষ</span>
+                        <span className="text-rose-500 font-medium">Out of stock</span>
                       )}
                     </span>
                   </div>
@@ -219,11 +219,11 @@ export default function ProductDetail() {
                   >
                     {isInCart(product.id) ? (
                       <>
-                        <CheckCircle className="mr-2 h-5 w-5" /> কার্টে আছে
+                        <CheckCircle className="mr-2 h-5 w-5" /> In Cart
                       </>
                     ) : (
                       <>
-                        <ShoppingCart className="mr-2 h-5 w-5" /> কার্টে যোগ করুন
+                        <ShoppingCart className="mr-2 h-5 w-5" /> Add to Cart
                       </>
                     )}
                   </Button>
@@ -235,7 +235,7 @@ export default function ProductDetail() {
                     disabled={product.is_physical && (!product.stock_quantity || product.stock_quantity <= 0)}
                   >
                     <Link to={`/checkout/product/${product.id}`}>
-                      এখনই কিনুন
+                      Buy Now
                     </Link>
                   </Button>
                 </div>
@@ -253,13 +253,13 @@ export default function ProductDetail() {
                   {product.weight_kg && (
                     <div className="flex items-center gap-2">
                       <Scale className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">ওজন: {product.weight_kg} কেজি</span>
+                      <span className="text-sm">Weight: {product.weight_kg} kg</span>
                     </div>
                   )}
                   {product.dimensions && (
                     <div className="flex items-center gap-2">
                       <Box className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">মাপ: {product.dimensions}</span>
+                      <span className="text-sm">Dimensions: {product.dimensions}</span>
                     </div>
                   )}
                 </div>
@@ -279,15 +279,15 @@ export default function ProductDetail() {
                 <div className="grid grid-cols-3 gap-4 pt-4">
                   <div className="text-center p-3 bg-muted/30 rounded-lg">
                     <Shield className="h-6 w-6 mx-auto mb-2 text-emerald-500" />
-                    <p className="text-xs font-medium">নিরাপদ পেমেন্ট</p>
+                    <p className="text-xs font-medium">Secure Payment</p>
                   </div>
                   <div className="text-center p-3 bg-muted/30 rounded-lg">
                     <Truck className="h-6 w-6 mx-auto mb-2 text-blue-500" />
-                    <p className="text-xs font-medium">দ্রুত ডেলিভারি</p>
+                    <p className="text-xs font-medium">Fast Delivery</p>
                   </div>
                   <div className="text-center p-3 bg-muted/30 rounded-lg">
                     <CheckCircle className="h-6 w-6 mx-auto mb-2 text-amber-500" />
-                    <p className="text-xs font-medium">গ্যারান্টি</p>
+                    <p className="text-xs font-medium">Guarantee</p>
                   </div>
                 </div>
               </div>
@@ -302,13 +302,13 @@ export default function ProductDetail() {
           <Tabs defaultValue="description" className="w-full">
             <TabsList className="grid w-full md:w-auto md:inline-grid grid-cols-3 gap-2">
               <TabsTrigger value="description" className="gap-2">
-                <FileText className="h-4 w-4" /> বিবরণ
+                <FileText className="h-4 w-4" /> Description
               </TabsTrigger>
               <TabsTrigger value="details" className="gap-2">
-                <Info className="h-4 w-4" /> বিস্তারিত
+                <Info className="h-4 w-4" /> Details
               </TabsTrigger>
               <TabsTrigger value="reviews" className="gap-2">
-                <Star className="h-4 w-4" /> রিভিউ
+                <Star className="h-4 w-4" /> Reviews
               </TabsTrigger>
             </TabsList>
             
@@ -318,7 +318,7 @@ export default function ProductDetail() {
                   {product.description ? (
                     <MarkdownRenderer content={product.description} />
                   ) : (
-                    <p className="text-muted-foreground">এই প্রোডাক্টের বিস্তারিত বিবরণ শীঘ্রই যুক্ত করা হবে।</p>
+                    <p className="text-muted-foreground">Detailed description will be added soon.</p>
                   )}
                 </CardContent>
               </Card>
@@ -329,7 +329,7 @@ export default function ProductDetail() {
                 <CardContent className="p-6">
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-4">
-                      <h3 className="font-semibold text-lg mb-4">প্রোডাক্ট তথ্য</h3>
+                      <h3 className="font-semibold text-lg mb-4">Product Information</h3>
                       <div className="space-y-3">
                         {product.sku && (
                           <div className="flex justify-between py-2 border-b">
@@ -338,30 +338,30 @@ export default function ProductDetail() {
                           </div>
                         )}
                         <div className="flex justify-between py-2 border-b">
-                          <span className="text-muted-foreground">ক্যাটাগরি</span>
-                          <span className="font-medium">{product.category || 'সাধারণ'}</span>
+                          <span className="text-muted-foreground">Category</span>
+                          <span className="font-medium">{product.category || 'General'}</span>
                         </div>
                         <div className="flex justify-between py-2 border-b">
-                          <span className="text-muted-foreground">ধরন</span>
-                          <span className="font-medium">{product.is_physical ? 'ফিজিক্যাল' : 'ডিজিটাল'}</span>
+                          <span className="text-muted-foreground">Type</span>
+                          <span className="font-medium">{product.is_physical ? 'Physical' : 'Digital'}</span>
                         </div>
                         {product.weight_kg && (
                           <div className="flex justify-between py-2 border-b">
-                            <span className="text-muted-foreground">ওজন</span>
-                            <span className="font-medium">{product.weight_kg} কেজি</span>
+                            <span className="text-muted-foreground">Weight</span>
+                            <span className="font-medium">{product.weight_kg} kg</span>
                           </div>
                         )}
                         {product.dimensions && (
                           <div className="flex justify-between py-2 border-b">
-                            <span className="text-muted-foreground">মাপ</span>
+                            <span className="text-muted-foreground">Dimensions</span>
                             <span className="font-medium">{product.dimensions}</span>
                           </div>
                         )}
                         {product.is_physical && (
                           <div className="flex justify-between py-2 border-b">
-                            <span className="text-muted-foreground">স্টক</span>
+                            <span className="text-muted-foreground">Stock</span>
                             <span className={`font-medium ${(product.stock_quantity || 0) > 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
-                              {(product.stock_quantity || 0) > 0 ? `${product.stock_quantity} টি আছে` : 'স্টক শেষ'}
+                              {(product.stock_quantity || 0) > 0 ? `${product.stock_quantity} in stock` : 'Out of stock'}
                             </span>
                           </div>
                         )}
@@ -369,29 +369,29 @@ export default function ProductDetail() {
                     </div>
                     
                     <div className="space-y-4">
-                      <h3 className="font-semibold text-lg mb-4">ডেলিভারি ও পেমেন্ট</h3>
+                      <h3 className="font-semibold text-lg mb-4">Delivery & Payment</h3>
                       <div className="space-y-3">
                         <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
                           <Truck className="h-5 w-5 text-blue-500 mt-0.5" />
                           <div>
-                            <p className="font-medium">ডেলিভারি</p>
+                            <p className="font-medium">Delivery</p>
                             <p className="text-sm text-muted-foreground">
-                              {product.is_physical ? 'ঢাকার ভেতরে ২-৩ দিন, বাইরে ৩-৫ দিন' : 'তাৎক্ষণিক ডাউনলোড'}
+                              {product.is_physical ? 'Inside Dhaka 2-3 days, Outside 3-5 days' : 'Instant Download'}
                             </p>
                           </div>
                         </div>
                         <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
                           <Shield className="h-5 w-5 text-emerald-500 mt-0.5" />
                           <div>
-                            <p className="font-medium">পেমেন্ট</p>
-                            <p className="text-sm text-muted-foreground">বিকাশ, নগদ, রকেট, ব্যাংক ট্রান্সফার</p>
+                            <p className="font-medium">Payment</p>
+                            <p className="text-sm text-muted-foreground">bKash, Nagad, Rocket, Bank Transfer</p>
                           </div>
                         </div>
                         <div className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg">
                           <CheckCircle className="h-5 w-5 text-amber-500 mt-0.5" />
                           <div>
-                            <p className="font-medium">গ্যারান্টি</p>
-                            <p className="text-sm text-muted-foreground">১০০% অরিজিনাল প্রোডাক্ট</p>
+                            <p className="font-medium">Guarantee</p>
+                            <p className="text-sm text-muted-foreground">100% Original Product</p>
                           </div>
                         </div>
                       </div>
@@ -412,7 +412,7 @@ export default function ProductDetail() {
       {relatedProducts.length > 0 && (
         <section className="py-12 bg-muted/20">
           <div className="container">
-            <h2 className="text-2xl font-bold mb-8">সম্পর্কিত প্রোডাক্ট</h2>
+            <h2 className="text-2xl font-bold mb-8">Related Products</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {relatedProducts.map((relatedProduct) => (
                 <Card key={relatedProduct.id} className="overflow-hidden hover:shadow-lg transition-shadow">
