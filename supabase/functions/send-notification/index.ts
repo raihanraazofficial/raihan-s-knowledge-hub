@@ -9,7 +9,7 @@ const corsHeaders = {
 };
 
 interface NotificationRequest {
-  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply" | "shipment_processing" | "shipment_shipped" | "shipment_in_transit" | "shipment_delivered";
+  type: "payment_verified" | "payment_rejected" | "course_access" | "payment_updated" | "access_expiring" | "access_expired" | "invoice" | "blog_comment" | "discussion_reply" | "shipment_processing" | "shipment_shipped" | "shipment_in_transit" | "shipment_delivered" | "order_returned";
   to: string;
   customerName: string;
   productName: string;
@@ -340,6 +340,27 @@ const handler = async (req: Request): Promise<Response> => {
             </div>
             <p>Thank you for shopping with us! We hope you enjoy your purchase.</p>
             <p>If you have any questions or concerns about your order, please don't hesitate to contact us.</p>
+            <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
+              Best regards,<br>
+              The Team
+            </p>
+          </div>
+        `;
+        break;
+
+      case "order_returned":
+        subject = "🔄 Order Return Processed";
+        html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <h1 style="color: #f59e0b;">Order Return Processed</h1>
+            <p>Dear ${customerName},</p>
+            <p>Your return request for order <strong>${orderNumber}</strong> has been processed.</p>
+            <div style="background: #fffbeb; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="margin: 0;"><strong>Order Number:</strong> ${orderNumber}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Product:</strong> ${productName}</p>
+              <p style="margin: 10px 0 0 0;"><strong>Status:</strong> <span style="color: #f59e0b; font-weight: bold;">Returned</span></p>
+            </div>
+            <p>If you have any questions about your refund or the return process, please contact our support team.</p>
             <p style="color: #6b7280; font-size: 14px; margin-top: 30px;">
               Best regards,<br>
               The Team

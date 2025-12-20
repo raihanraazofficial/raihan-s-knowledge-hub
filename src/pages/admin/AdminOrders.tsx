@@ -28,7 +28,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Download, Search, Eye, CheckCircle, XCircle, Truck, Package, MapPin, Trash2 } from 'lucide-react';
+import { Download, Search, Eye, CheckCircle, XCircle, Truck, Package, MapPin, Trash2, RotateCcw } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { exportToCSV } from '@/lib/export';
@@ -313,6 +313,80 @@ export default function AdminOrders() {
     },
   });
 
+  const returnProductMutation = useMutation({
+    mutationFn: async (order: Order) => {
+      // Only for verified physical product orders
+      if (order.status !== 'verified' || !order.is_physical_product) {
+        throw new Error('Can only return verified physical products');
+      }
+
+      // 1. Update order status to returned
+      await supabase
+        .from('orders')
+        .update({ 
+          status: 'returned',
+          shipment_status: 'returned',
+        })
+        .eq('id', order.id);
+
+      // 2. Get product data and restore stock
+      const { data: productData } = await supabase
+        .from('digital_resources')
+        .select('stock_quantity, sales_count')
+        .eq('id', order.product_id)
+        .single();
+
+      if (productData) {
+        await supabase
+          .from('digital_resources')
+          .update({
+            stock_quantity: (productData.stock_quantity || 0) + 1,
+            sales_count: Math.max(0, (productData.sales_count || 0) - 1),
+          })
+          .eq('id', order.product_id);
+
+        // 3. Add inventory log
+        await supabase.from('inventory_logs').insert({
+          product_id: order.product_id,
+          change_type: 'return',
+          quantity_change: 1,
+          previous_quantity: productData.stock_quantity || 0,
+          new_quantity: (productData.stock_quantity || 0) + 1,
+          notes: `Return for order ${order.order_number}`,
+        });
+      }
+
+      // 4. Send return notification email
+      if (order.customer_email) {
+        try {
+          await supabase.functions.invoke('send-notification', {
+            body: {
+              type: 'order_returned',
+              to: order.customer_email,
+              customerName: order.customer_name || 'Customer',
+              productName: order.product_name || 'Product',
+              orderNumber: order.order_number,
+            },
+          });
+        } catch (e) {
+          console.error('Failed to send return email:', e);
+        }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      toast({ title: 'Product returned successfully', description: 'Stock and sales have been updated.' });
+      setDetailsDialogOpen(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: 'Return failed',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
   const filteredOrders = orders?.filter(order => {
     const matchesSearch = 
       order.order_number.toLowerCase().includes(search.toLowerCase()) ||
@@ -350,6 +424,8 @@ export default function AdminOrders() {
         return <Badge className="bg-green-500">Verified</Badge>;
       case 'rejected':
         return <Badge variant="destructive">Rejected</Badge>;
+      case 'returned':
+        return <Badge className="bg-amber-500">Returned</Badge>;
       case 'pending':
       default:
         return <Badge variant="secondary">Pending</Badge>;
@@ -775,6 +851,34 @@ export default function AdminOrders() {
                   Verify & Approve
                 </Button>
               </>
+            )}
+            {selectedOrder?.status === 'verified' && selectedOrder?.is_physical_product && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" className="border-amber-500 text-amber-600 hover:bg-amber-50">
+                    <RotateCcw className="h-4 w-4 mr-2" />
+                    Process Return
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Process Product Return?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will mark order {selectedOrder?.order_number} as returned, restore stock (+1), and decrease sales count (-1). An email notification will be sent to the customer.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-amber-500 text-white hover:bg-amber-600"
+                      onClick={() => selectedOrder && returnProductMutation.mutate(selectedOrder)}
+                    >
+                      <RotateCcw className="h-4 w-4 mr-2" />
+                      Confirm Return
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             )}
             {selectedOrder?.status !== 'pending' && (
               <Button variant="outline" onClick={() => setDetailsDialogOpen(false)}>
