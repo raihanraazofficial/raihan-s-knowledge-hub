@@ -50,3 +50,6 @@ verify_jwt = false
 
 [functions.notify-wishlist-sale]
 verify_jwt = true
+
+[functions.delete-user]
+verify_jwt = true
