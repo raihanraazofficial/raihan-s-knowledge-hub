@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import { CartProvider } from "@/hooks/useCart";
 import { SessionConflict } from "@/components/SessionConflict";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -31,6 +32,7 @@ import TeacherDashboard from "./pages/TeacherDashboard";
 import TeacherCourseEditor from "./pages/TeacherCourseEditor";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import Wishlist from "./pages/Wishlist";
+import CartCheckout from "./pages/CartCheckout";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -63,7 +65,8 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <AuthProvider>
+      <CartProvider>
+        <AuthProvider>
         <SessionConflict />
         <Toaster />
         <Sonner />
@@ -96,6 +99,7 @@ const App = () => (
             <Route path="/teacher/courses/:id" element={<TeacherCourseEditor />} />
             <Route path="/customer" element={<CustomerDashboard />} />
             <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/cart-checkout" element={<CartCheckout />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
@@ -126,7 +130,8 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
-      </AuthProvider>
+        </AuthProvider>
+      </CartProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

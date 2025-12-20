@@ -56,3 +56,6 @@ verify_jwt = true
 
 [functions.login-alert]
 verify_jwt = true
+
+[functions.order-notification]
+verify_jwt = false

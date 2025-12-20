@@ -5,10 +5,12 @@ import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Link } from 'react-router-dom';
-import { Star, Download, Loader2 } from 'lucide-react';
+import { Star, Download, Loader2, ShoppingCart } from 'lucide-react';
 import { AnimatedSection } from '@/hooks/useScrollAnimation';
+import { useCart } from '@/hooks/useCart';
 
 export default function DigitalProducts() {
+  const { addItem, isInCart } = useCart();
   const { data: products = [], isLoading } = useQuery({
     queryKey: ['all-digital-products'],
     queryFn: async () => {
@@ -86,9 +88,27 @@ export default function DigitalProducts() {
                             <span className="text-sm text-slate-500 line-through">৳{product.original_price}</span>
                           )}
                         </div>
-                        <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
-                          <Link to={`/products/${product.slug}`}>Buy Now</Link>
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="outline"
+                            className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                            onClick={() => addItem({
+                              id: product.id,
+                              type: 'product',
+                              title: product.title,
+                              price: product.price,
+                              originalPrice: product.original_price || undefined,
+                              image: product.featured_image || undefined,
+                              slug: product.slug,
+                            })}
+                            disabled={isInCart(product.id)}
+                          >
+                            <ShoppingCart className="h-4 w-4" />
+                          </Button>
+                          <Button asChild className="bg-amber-500 hover:bg-amber-600 text-slate-900">
+                            <Link to={`/checkout/product/${product.id}`}>Buy Now</Link>
+                          </Button>
+                        </div>
                       </div>
                     </CardFooter>
                   </Card>

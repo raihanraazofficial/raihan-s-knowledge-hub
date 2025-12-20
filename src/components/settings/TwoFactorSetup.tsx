@@ -140,10 +140,16 @@ export function TwoFactorSetup() {
                 Two-factor authentication is enabled on your account
               </AlertDescription>
             </Alert>
-            <Button variant="destructive" onClick={disable2FA} disabled={disabling}>
-              {disabling ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShieldOff className="h-4 w-4 mr-2" />}
-              Disable 2FA
-            </Button>
+            <div className="flex gap-2 flex-wrap">
+              <Button variant="outline" onClick={startSetup}>
+                <Shield className="h-4 w-4 mr-2" />
+                Regenerate Backup Codes
+              </Button>
+              <Button variant="destructive" onClick={disable2FA} disabled={disabling}>
+                {disabling ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShieldOff className="h-4 w-4 mr-2" />}
+                Disable 2FA
+              </Button>
+            </div>
           </div>
         ) : setupData ? (
           <div className="space-y-6">
