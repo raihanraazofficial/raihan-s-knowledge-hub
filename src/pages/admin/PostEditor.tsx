@@ -30,8 +30,9 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft, Save, Eye, Link as LinkIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { RichTextEditor } from '@/components/admin/RichTextEditor';
+import { MarkdownEditor } from '@/components/blog/MarkdownEditor';
 import { TagSelector } from '@/components/admin/TagSelector';
+import { MarkdownGuide } from '@/components/blog/MarkdownGuide';
 
 const postSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200),
@@ -259,6 +260,9 @@ export default function PostEditor() {
         </div>
       </div>
 
+      {/* Markdown Guide */}
+      <MarkdownGuide />
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit((data) => saveMutation.mutate(data))} className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-3">
@@ -326,12 +330,12 @@ export default function PostEditor() {
                     name="content"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Content</FormLabel>
+                        <FormLabel>Content (Markdown)</FormLabel>
                         <FormControl>
-                          <RichTextEditor
+                          <MarkdownEditor
                             value={field.value}
                             onChange={field.onChange}
-                            placeholder="Write your post content here..."
+                            placeholder="Write your post content in Markdown..."
                           />
                         </FormControl>
                         <FormMessage />
