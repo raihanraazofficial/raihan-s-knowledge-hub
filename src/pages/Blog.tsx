@@ -41,60 +41,70 @@ const BlogCard = ({ post, featured = false }: { post: BlogPost; featured?: boole
   return (
     <Link 
       to={`/blog/${post.slug}`}
-      className="group relative block overflow-hidden rounded-2xl bg-slate-800 h-full"
+      className="group relative block overflow-hidden rounded-2xl h-full shadow-lg hover:shadow-2xl transition-all duration-500"
     >
       {/* Background Image */}
       <div className="absolute inset-0">
         <img 
           src={post.featured_image || defaultImage}
           alt={post.title}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
         />
         {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/70 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/80 to-slate-900/20 group-hover:via-slate-900/70 transition-colors duration-500" />
       </div>
       
       {/* Content */}
-      <div className={`relative flex flex-col justify-end p-6 ${featured ? 'min-h-[380px]' : 'min-h-[320px]'}`}>
-        {/* Featured Badge */}
-        {post.is_featured && (
-          <Badge className="absolute top-4 left-4 bg-amber-500 hover:bg-amber-600 text-white border-0 font-medium">
-            Featured
-          </Badge>
-        )}
-
-        {/* Category Badge */}
-        {post.category && !post.is_featured && (
-          <Badge className="absolute top-4 left-4 bg-primary/90 hover:bg-primary text-primary-foreground border-0">
-            {post.category.name}
-          </Badge>
-        )}
+      <div className={`relative flex flex-col justify-end p-6 ${featured ? 'min-h-[400px]' : 'min-h-[340px]'}`}>
+        {/* Badges Row */}
+        <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
+          <div className="flex gap-2">
+            {post.is_featured && (
+              <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white border-0 font-semibold shadow-lg">
+                ⭐ Featured
+              </Badge>
+            )}
+            {post.category && (
+              <Badge className="bg-primary/90 backdrop-blur-sm hover:bg-primary text-primary-foreground border-0 shadow-md">
+                {post.category.name}
+              </Badge>
+            )}
+          </div>
+          {post.series && (
+            <Badge variant="outline" className="border-white/30 text-white/90 backdrop-blur-sm">
+              Series
+            </Badge>
+          )}
+        </div>
         
         {/* Title */}
-        <h3 className={`font-bold text-white mb-3 leading-tight group-hover:text-amber-300 transition-colors ${featured ? 'text-2xl md:text-3xl' : 'text-xl'}`}>
+        <h3 className={`font-bold text-white mb-3 leading-tight group-hover:text-amber-300 transition-colors duration-300 ${featured ? 'text-2xl md:text-3xl' : 'text-xl'}`}>
           {post.title}
         </h3>
         
         {/* Excerpt */}
-        <p className="text-slate-300 line-clamp-2 mb-4 text-sm leading-relaxed">
+        <p className="text-slate-300/90 line-clamp-2 mb-4 text-sm leading-relaxed">
           {post.excerpt}
         </p>
         
         {/* Meta Info */}
-        <div className="flex items-center gap-4 text-slate-400 text-sm">
-          <span className="flex items-center gap-1.5">
-            <Calendar className="h-4 w-4" />
-            {formatDate(post.published_at)}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Clock className="h-4 w-4" />
-            {post.reading_time} min read
-          </span>
-        </div>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4 text-slate-400 text-sm">
+            <span className="flex items-center gap-1.5">
+              <Calendar className="h-4 w-4" />
+              {formatDate(post.published_at)}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Clock className="h-4 w-4" />
+              {post.reading_time} min
+            </span>
+          </div>
 
-        {/* Hover Arrow */}
-        <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity">
-          <ArrowRight className="h-6 w-6 text-amber-400" />
+          {/* Read More Link */}
+          <span className="flex items-center gap-1 text-amber-400 text-sm font-medium opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-2 group-hover:translate-x-0">
+            Read More
+            <ArrowRight className="h-4 w-4" />
+          </span>
         </div>
       </div>
     </Link>
@@ -214,28 +224,45 @@ export default function Blog() {
       {/* Filters */}
       <section className="pb-12">
         <div className="container">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-2xl bg-muted/50 border border-border">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <div className="max-w-5xl mx-auto space-y-6">
+            {/* Category Pills */}
+            <div className="flex flex-wrap gap-2 justify-center">
+              <button
+                onClick={() => setSelectedCategory('all')}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                  selectedCategory === 'all'
+                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
+                    : 'bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                All Posts
+              </button>
+              {categories.map(cat => (
+                <button
+                  key={cat.id}
+                  onClick={() => setSelectedCategory(cat.slug)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                    selectedCategory === cat.slug
+                      ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
+                      : 'bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+
+            {/* Search Bar */}
+            <div className="max-w-xl mx-auto">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                   placeholder="Search articles..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-background"
+                  className="pl-12 h-12 rounded-full bg-muted/50 border-border focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
               </div>
-              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="w-full sm:w-48 bg-background">
-                  <SelectValue placeholder="Category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  {categories.map(cat => (
-                    <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
           </div>
         </div>
