@@ -511,17 +511,20 @@ export default function CartCheckout() {
                   Your order <span className="text-amber-400 font-mono">{orderNumber}</span> has been submitted for verification.
                 </p>
                 
-                <div className="mb-6">
+                <div className="mb-4">
                   <Button asChild className="bg-emerald-500 hover:bg-emerald-600 text-white">
                     <a href={`https://wa.me/8801970736970?text=${encodeURIComponent(`🛒 *Order Verification Request*\n\n📋 *Order Number:* ${orderNumber}\n👤 *Name:* ${customerName}\n📧 *Email:* ${customerEmail}\n📱 *Phone:* ${customerPhone}\n\nPlease verify this payment.`)}`} target="_blank" rel="noopener noreferrer">
                       <MessageCircle className="h-5 w-5 mr-2" />
                       Notify via WhatsApp
                     </a>
                   </Button>
-                  <p className="text-sm text-slate-400 mt-2">
-                    Click to send order details to our WhatsApp for faster verification
-                  </p>
                 </div>
+                <p className="text-sm text-slate-400 mb-2">
+                  WhatsApp: <a href="https://wa.me/8801970736970" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:underline">+880 1970-736970</a>
+                </p>
+                <p className="text-xs text-slate-500 mb-6">
+                  লিঙ্ক কাজ না করলে এই নম্বরে WhatsApp করে Invoice পাঠিয়ে দিন
+                </p>
 
                 <div className="bg-slate-900/50 p-6 rounded-lg mb-6 text-left">
                   <h3 className="text-lg font-semibold text-white mb-3">What happens next?</h3>
