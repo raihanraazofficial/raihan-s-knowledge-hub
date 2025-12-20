@@ -81,14 +81,78 @@ export default function CartCheckout() {
         return;
       }
 
-      // Calculate discount
+      // Check if coupon applies to specific courses
+      const courseItems = items.filter(item => item.type === 'course');
+      const productItems = items.filter(item => item.type === 'product');
+      
+      // Check product type restriction
+      if (coupon.product_type === 'course' && courseItems.length === 0) {
+        toast({ title: 'Not applicable', description: 'This coupon only applies to courses.', variant: 'destructive' });
+        return;
+      }
+      if (coupon.product_type === 'product' && productItems.length === 0) {
+        toast({ title: 'Not applicable', description: 'This coupon only applies to products.', variant: 'destructive' });
+        return;
+      }
+
+      // Check if coupon is for specific courses
+      if (coupon.applicable_courses && coupon.applicable_courses.length > 0) {
+        const applicableCourseIds = coupon.applicable_courses as string[];
+        const eligibleItems = courseItems.filter(item => applicableCourseIds.includes(item.id));
+        
+        if (eligibleItems.length === 0) {
+          toast({ title: 'Not applicable', description: 'This coupon does not apply to any courses in your cart.', variant: 'destructive' });
+          return;
+        }
+        
+        // Calculate discount only for eligible courses
+        const eligibleTotal = eligibleItems.reduce((sum, item) => sum + item.price, 0);
+        let discount = 0;
+        if (coupon.discount_type === 'percentage') {
+          discount = (eligibleTotal * coupon.discount_value) / 100;
+        } else {
+          discount = Math.min(coupon.discount_value, eligibleTotal);
+        }
+        
+        setAppliedCoupon(coupon);
+        setDiscountAmount(discount);
+        toast({ title: 'Coupon applied!', description: `You saved ৳${discount.toFixed(0)} on eligible courses` });
+        return;
+      }
+
+      // Check if coupon is for specific products
+      if (coupon.applicable_products && coupon.applicable_products.length > 0) {
+        const applicableProductIds = coupon.applicable_products as string[];
+        const eligibleItems = productItems.filter(item => applicableProductIds.includes(item.id));
+        
+        if (eligibleItems.length === 0) {
+          toast({ title: 'Not applicable', description: 'This coupon does not apply to any products in your cart.', variant: 'destructive' });
+          return;
+        }
+        
+        // Calculate discount only for eligible products
+        const eligibleTotal = eligibleItems.reduce((sum, item) => sum + item.price, 0);
+        let discount = 0;
+        if (coupon.discount_type === 'percentage') {
+          discount = (eligibleTotal * coupon.discount_value) / 100;
+        } else {
+          discount = Math.min(coupon.discount_value, eligibleTotal);
+        }
+        
+        setAppliedCoupon(coupon);
+        setDiscountAmount(discount);
+        toast({ title: 'Coupon applied!', description: `You saved ৳${discount.toFixed(0)} on eligible products` });
+        return;
+      }
+
+      // Calculate discount for all items (no specific restrictions)
       let discount = 0;
       if (coupon.discount_type === 'percentage') {
         discount = (totalPrice * coupon.discount_value) / 100;
       } else {
         discount = coupon.discount_value;
       }
-      discount = Math.min(discount, totalPrice); // Can't discount more than total
+      discount = Math.min(discount, totalPrice);
 
       setAppliedCoupon(coupon);
       setDiscountAmount(discount);
