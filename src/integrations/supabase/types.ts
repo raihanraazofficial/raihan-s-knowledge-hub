@@ -1586,6 +1586,35 @@ export type Database = {
           },
         ]
       }
+      saved_coupons: {
+        Row: {
+          coupon_id: string
+          id: string
+          saved_at: string
+          user_id: string
+        }
+        Insert: {
+          coupon_id: string
+          id?: string
+          saved_at?: string
+          user_id: string
+        }
+        Update: {
+          coupon_id?: string
+          id?: string
+          saved_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_coupons_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_sessions: {
         Row: {
           created_at: string
