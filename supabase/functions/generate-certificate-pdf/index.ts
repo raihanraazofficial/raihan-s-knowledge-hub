@@ -242,7 +242,7 @@ serve(async (req) => {
 
     // Academy name at top
     const logoY = height - 70;
-    const academyName = "Raihan Raaz Academy";
+    const academyName = "RR Academy";
     const academyNameWidth = timesRoman.widthOfTextAtSize(academyName, 20);
     page.drawText(academyName, {
       x: (width - academyNameWidth) / 2,
@@ -472,7 +472,7 @@ serve(async (req) => {
       color: primaryColor,
     });
 
-    const founderOrg = "Raihan Raaz Academy";
+    const founderOrg = "RR Academy";
     const founderOrgWidth = helvetica.widthOfTextAtSize(founderOrg, 7);
     page.drawText(founderOrg, {
       x: leftSignatureX + (signatureLineWidth - founderOrgWidth) / 2,
@@ -521,7 +521,7 @@ serve(async (req) => {
       color: primaryColor,
     });
 
-    const teacherOrg = "Raihan Raaz Academy";
+    const teacherOrg = "RR Academy";
     const teacherOrgWidth = helvetica.widthOfTextAtSize(teacherOrg, 7);
     page.drawText(teacherOrg, {
       x: rightSignatureX + (signatureLineWidth - teacherOrgWidth) / 2,

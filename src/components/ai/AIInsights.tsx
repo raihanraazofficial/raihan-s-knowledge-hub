@@ -115,7 +115,7 @@ Keep it friendly, helpful, and concise. Use emojis sparingly for visual appeal.`
               <Sparkles className="h-4 w-4 text-white" />
             </div>
             <span>AI Insights</span>
-            <Badge variant="secondary" className="text-xs">Powered by Jarvis</Badge>
+            <Badge variant="secondary" className="text-xs">Powered by Jarvis • Made by RR</Badge>
           </CardTitle>
           {hasGenerated && (
             <Button

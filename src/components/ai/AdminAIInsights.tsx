@@ -212,7 +212,7 @@ export function AdminAIInsights({ analyticsType, data, className }: AdminAIInsig
               <Sparkles className="h-4 w-4 text-white" />
             </div>
             <span>Jarvis AI Insights</span>
-            <Badge variant="secondary" className="text-xs capitalize">{analyticsType}</Badge>
+            <Badge variant="secondary" className="text-xs capitalize">{analyticsType} • Made by RR</Badge>
           </CardTitle>
           {hasGenerated && (
             <Button
