@@ -30,9 +30,9 @@ export default function Courses() {
     },
   });
 
-  // Realtime subscription for student count updates
+  // Realtime subscription for student count and rating updates
   useEffect(() => {
-    const channel = supabase
+    const enrollmentsChannel = supabase
       .channel('enrollments-changes')
       .on(
         'postgres_changes',
@@ -42,14 +42,29 @@ export default function Courses() {
           table: 'enrollments'
         },
         () => {
-          // Refetch courses when enrollments change
+          queryClient.invalidateQueries({ queryKey: ['all-courses'] });
+        }
+      )
+      .subscribe();
+
+    const reviewsChannel = supabase
+      .channel('reviews-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'course_reviews'
+        },
+        () => {
           queryClient.invalidateQueries({ queryKey: ['all-courses'] });
         }
       )
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      supabase.removeChannel(enrollmentsChannel);
+      supabase.removeChannel(reviewsChannel);
     };
   }, [queryClient]);
 

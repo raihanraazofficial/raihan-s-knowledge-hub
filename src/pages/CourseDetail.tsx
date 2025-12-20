@@ -33,6 +33,7 @@ export default function CourseDetail() {
   const [enrolling, setEnrolling] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [studentCount, setStudentCount] = useState<number>(0);
+  const [courseRating, setCourseRating] = useState<number>(0);
   const { addItem, isInCart } = useCart();
 
   // Fetch course details
@@ -50,10 +51,11 @@ export default function CourseDetail() {
     enabled: !!slug,
   });
 
-  // Set initial student count from course data
+  // Set initial student count and rating from course data
   useEffect(() => {
     if (course) {
       setStudentCount(course.students_count || 0);
+      setCourseRating(course.rating || 0);
     }
   }, [course]);
 
@@ -61,7 +63,6 @@ export default function CourseDetail() {
   useEffect(() => {
     if (!course?.id) return;
 
-    // Fetch actual enrollment count
     const fetchEnrollmentCount = async () => {
       const { count } = await supabase
         .from('enrollments')
@@ -73,7 +74,6 @@ export default function CourseDetail() {
 
     fetchEnrollmentCount();
 
-    // Subscribe to realtime updates
     const channel = supabase
       .channel(`enrollments-${course.id}`)
       .on(
@@ -86,6 +86,48 @@ export default function CourseDetail() {
         },
         () => {
           fetchEnrollmentCount();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [course?.id]);
+
+  // Subscribe to realtime rating updates
+  useEffect(() => {
+    if (!course?.id) return;
+
+    const fetchAverageRating = async () => {
+      const { data } = await supabase
+        .from('course_reviews')
+        .select('rating')
+        .eq('course_id', course.id)
+        .eq('is_approved', true);
+      
+      if (data && data.length > 0) {
+        const avgRating = data.reduce((sum, r) => sum + r.rating, 0) / data.length;
+        setCourseRating(Math.round(avgRating * 10) / 10);
+      } else {
+        setCourseRating(0);
+      }
+    };
+
+    fetchAverageRating();
+
+    const channel = supabase
+      .channel(`reviews-${course.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'course_reviews',
+          filter: `course_id=eq.${course.id}`,
+        },
+        () => {
+          fetchAverageRating();
         }
       )
       .subscribe();
@@ -356,7 +398,7 @@ export default function CourseDetail() {
                 </span>
                 <span className="flex items-center gap-1 text-amber-400">
                   <Star className="h-4 w-4 fill-current" />
-                  {course.rating || 0} rating
+                  {courseRating} rating
                 </span>
                 {lessonsWithQuizzes.size > 0 && (
                   <span className="flex items-center gap-1">
