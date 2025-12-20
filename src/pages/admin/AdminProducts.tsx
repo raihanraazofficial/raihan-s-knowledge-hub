@@ -77,6 +77,7 @@ interface Product {
   category: string | null;
   sales_count: number | null;
   tags: string[] | null;
+  weight_kg: number | null;
 }
 
 export default function AdminProducts() {
@@ -137,6 +138,7 @@ export default function AdminProducts() {
             is_physical: product.is_physical,
             category: product.category,
             tags: product.tags,
+            weight_kg: product.weight_kg,
           })
           .eq('id', product.id);
         if (error) throw error;
@@ -159,6 +161,7 @@ export default function AdminProducts() {
             is_physical: product.is_physical || false,
             category: product.category,
             tags: product.tags,
+            weight_kg: product.weight_kg || 0,
           }]);
         if (error) throw error;
       }
@@ -268,6 +271,7 @@ export default function AdminProducts() {
       is_physical: false,
       category: '',
       tags: [],
+      weight_kg: 0,
     });
     setEditDialogOpen(true);
   };
@@ -1046,7 +1050,7 @@ export default function AdminProducts() {
             </div>
 
             {editProduct?.is_physical && (
-              <div className="grid grid-cols-2 gap-4 p-4 border rounded-lg">
+              <div className="grid grid-cols-3 gap-4 p-4 border rounded-lg">
                 <div className="space-y-2">
                   <Label>Stock Quantity</Label>
                   <Input
@@ -1061,6 +1065,17 @@ export default function AdminProducts() {
                     type="number"
                     value={editProduct?.low_stock_threshold || 5}
                     onChange={(e) => setEditProduct({ ...editProduct, low_stock_threshold: parseInt(e.target.value) || 5 })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Weight (kg)</Label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={editProduct?.weight_kg || 0}
+                    onChange={(e) => setEditProduct({ ...editProduct, weight_kg: parseFloat(e.target.value) || 0 })}
+                    placeholder="e.g., 0.5"
                   />
                 </div>
               </div>

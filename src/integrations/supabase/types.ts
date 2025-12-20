@@ -565,6 +565,39 @@ export type Database = {
         }
         Relationships: []
       }
+      courier_services: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean | null
+          name: string
+          supports_inside_dhaka: boolean | null
+          supports_outside_dhaka: boolean | null
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          name: string
+          supports_inside_dhaka?: boolean | null
+          supports_outside_dhaka?: boolean | null
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          supports_inside_dhaka?: boolean | null
+          supports_outside_dhaka?: boolean | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       course_lessons: {
         Row: {
           content: string | null
@@ -814,6 +847,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      delivery_zones: {
+        Row: {
+          area_name: string | null
+          created_at: string
+          district: string | null
+          division: string | null
+          id: string
+          is_active: boolean | null
+          union_name: string | null
+          upazila: string | null
+          updated_at: string
+          zone_type: string
+        }
+        Insert: {
+          area_name?: string | null
+          created_at?: string
+          district?: string | null
+          division?: string | null
+          id?: string
+          is_active?: boolean | null
+          union_name?: string | null
+          upazila?: string | null
+          updated_at?: string
+          zone_type: string
+        }
+        Update: {
+          area_name?: string | null
+          created_at?: string
+          district?: string | null
+          division?: string | null
+          id?: string
+          is_active?: boolean | null
+          union_name?: string | null
+          upazila?: string | null
+          updated_at?: string
+          zone_type?: string
+        }
+        Relationships: []
       }
       digital_resources: {
         Row: {
@@ -1918,6 +1990,50 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shipping_rates: {
+        Row: {
+          base_rate: number
+          courier_id: string | null
+          created_at: string
+          id: string
+          max_weight_kg: number | null
+          min_weight_kg: number | null
+          per_kg_rate: number | null
+          updated_at: string
+          zone_type: string
+        }
+        Insert: {
+          base_rate: number
+          courier_id?: string | null
+          created_at?: string
+          id?: string
+          max_weight_kg?: number | null
+          min_weight_kg?: number | null
+          per_kg_rate?: number | null
+          updated_at?: string
+          zone_type: string
+        }
+        Update: {
+          base_rate?: number
+          courier_id?: string | null
+          created_at?: string
+          id?: string
+          max_weight_kg?: number | null
+          min_weight_kg?: number | null
+          per_kg_rate?: number | null
+          updated_at?: string
+          zone_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipping_rates_courier_id_fkey"
+            columns: ["courier_id"]
+            isOneToOne: false
+            referencedRelation: "courier_services"
             referencedColumns: ["id"]
           },
         ]
