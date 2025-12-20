@@ -1127,6 +1127,66 @@ export type Database = {
           },
         ]
       }
+      jarvis_change_logs: {
+        Row: {
+          change_summary: string
+          change_type: string
+          created_at: string
+          entity_id: string | null
+          entity_name: string | null
+          entity_type: string
+          id: string
+          impact_score: number | null
+          new_value: Json | null
+          old_value: Json | null
+        }
+        Insert: {
+          change_summary: string
+          change_type: string
+          created_at?: string
+          entity_id?: string | null
+          entity_name?: string | null
+          entity_type: string
+          id?: string
+          impact_score?: number | null
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Update: {
+          change_summary?: string
+          change_type?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_name?: string | null
+          entity_type?: string
+          id?: string
+          impact_score?: number | null
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Relationships: []
+      }
+      jarvis_snapshots: {
+        Row: {
+          created_at: string
+          id: string
+          metrics: Json
+          snapshot_data: Json
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metrics?: Json
+          snapshot_data: Json
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metrics?: Json
+          snapshot_data?: Json
+        }
+        Relationships: []
+      }
       lesson_discussions: {
         Row: {
           content: string
