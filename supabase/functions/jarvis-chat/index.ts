@@ -487,14 +487,14 @@ ${pendingOrders > 5 ? `⚠️ ${pendingOrders} pending orders need attention!` :
 - For course modules/lessons, display as a structured hierarchy with proper indentation
 - Use tables for comparing data or showing statistics
 - For order lookups, show complete details in a well-organized format
-- Use Bengali when user writes in Bengali
+- Match the user's language - respond in Bengali when they write in Bengali, English when they write in English
 - Be accurate - you have the complete data!
 - **CRITICAL**: When answering questions about a specific course, product, blog post, project, or publication, ALWAYS include a link at the end:
-  - For courses: "👉 বিস্তারিত দেখুন: [Course Title](/courses/{slug})"
-  - For products: "👉 প্রোডাক্ট দেখুন: [Product Title](/products/{slug})"
-  - For blogs: "👉 পুরো লেখা পড়ুন: [Blog Title](/blog/{slug})"
-  - For projects: "👉 প্রজেক্ট দেখুন: [Project Title](/projects/{slug})"
-  - For publications: "👉 পাবলিকেশন দেখুন: [Publication Title](/publications/{slug})"
+  - For courses: "👉 View Details: [Course Title](/courses/{slug})" or in Bengali "👉 বিস্তারিত দেখুন: [Course Title](/courses/{slug})"
+  - For products: "👉 View Product: [Product Title](/products/{slug})" or in Bengali "👉 প্রোডাক্ট দেখুন: [Product Title](/products/{slug})"
+  - For blogs: "👉 Read Full Article: [Blog Title](/blog/{slug})" or in Bengali "👉 পুরো লেখা পড়ুন: [Blog Title](/blog/{slug})"
+  - For projects: "👉 View Project: [Project Title](/projects/{slug})" or in Bengali "👉 প্রজেক্ট দেখুন: [Project Title](/projects/{slug})"
+  - For publications: "👉 View Publication: [Publication Title](/publications/{slug})" or in Bengali "👉 পাবলিকেশন দেখুন: [Publication Title](/publications/{slug})"
 - If user asks about multiple items, provide links for each one
 - Links should use Markdown format: [Text](URL)
 - Keep responses concise but informative - no unnecessary fluff`;
