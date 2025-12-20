@@ -178,17 +178,37 @@ export default function PublicationDetail() {
     const anonymousUserId = localStorage.getItem('anonymous_user_id') || crypto.randomUUID();
     localStorage.setItem('anonymous_user_id', anonymousUserId);
 
+    const previousReaction = userReaction;
+
     if (userReaction === reactionType) {
+      // Remove reaction - optimistic update
+      setUserReaction(null);
+      localStorage.removeItem(`publication_reaction_${publication.id}`);
+      setReactions(prev => {
+        const updated = { ...prev };
+        if (updated[reactionType]) updated[reactionType] = Math.max(0, updated[reactionType] - 1);
+        return updated;
+      });
+
       await supabase
         .from('publication_reactions')
         .delete()
         .eq('publication_id', publication.id)
         .eq('user_id', anonymousUserId);
-
-      localStorage.removeItem(`publication_reaction_${publication.id}`);
-      setUserReaction(null);
     } else {
-      if (userReaction) {
+      // Add/change reaction - optimistic update
+      setUserReaction(reactionType);
+      localStorage.setItem(`publication_reaction_${publication.id}`, reactionType);
+      setReactions(prev => {
+        const updated = { ...prev };
+        updated[reactionType] = (updated[reactionType] || 0) + 1;
+        if (previousReaction && updated[previousReaction]) {
+          updated[previousReaction] = Math.max(0, updated[previousReaction] - 1);
+        }
+        return updated;
+      });
+
+      if (previousReaction) {
         await supabase
           .from('publication_reactions')
           .delete()
@@ -203,11 +223,9 @@ export default function PublicationDetail() {
           user_id: anonymousUserId,
           reaction_type: reactionType
         });
-
-      localStorage.setItem(`publication_reaction_${publication.id}`, reactionType);
-      setUserReaction(reactionType);
     }
 
+    // Refresh from DB
     fetchReactions();
   };
 

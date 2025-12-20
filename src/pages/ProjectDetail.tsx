@@ -177,19 +177,38 @@ export default function ProjectDetail() {
     const anonymousUserId = localStorage.getItem('anonymous_user_id') || crypto.randomUUID();
     localStorage.setItem('anonymous_user_id', anonymousUserId);
 
+    const previousReaction = userReaction;
+
     if (userReaction === reactionType) {
-      // Remove reaction
+      // Remove reaction - optimistic update
+      setUserReaction(null);
+      localStorage.removeItem(`project_reaction_${project.id}`);
+      setReactions(prev => {
+        const updated = { ...prev };
+        if (updated[reactionType]) updated[reactionType] = Math.max(0, updated[reactionType] - 1);
+        return updated;
+      });
+
       await supabase
         .from('project_reactions')
         .delete()
         .eq('project_id', project.id)
         .eq('user_id', anonymousUserId);
-
-      localStorage.removeItem(`project_reaction_${project.id}`);
-      setUserReaction(null);
     } else {
+      // Add/change reaction - optimistic update
+      setUserReaction(reactionType);
+      localStorage.setItem(`project_reaction_${project.id}`, reactionType);
+      setReactions(prev => {
+        const updated = { ...prev };
+        updated[reactionType] = (updated[reactionType] || 0) + 1;
+        if (previousReaction && updated[previousReaction]) {
+          updated[previousReaction] = Math.max(0, updated[previousReaction] - 1);
+        }
+        return updated;
+      });
+
       // Remove existing reaction first
-      if (userReaction) {
+      if (previousReaction) {
         await supabase
           .from('project_reactions')
           .delete()
@@ -205,11 +224,9 @@ export default function ProjectDetail() {
           user_id: anonymousUserId,
           reaction_type: reactionType
         });
-
-      localStorage.setItem(`project_reaction_${project.id}`, reactionType);
-      setUserReaction(reactionType);
     }
 
+    // Refresh from DB
     fetchReactions();
   };
 
