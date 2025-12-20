@@ -114,7 +114,7 @@ export default function CV() {
     {
       title: "Instructor",
       company: "8-Weeks Skill Development Program in Advanced Power System Analysis",
-      period: "2024 - Present",
+      period: "2025 - Present",
       responsibilities: [
         "Teaching Advanced Power System Analysis using DIgSILENT PowerFactory",
         "Developing course materials and hands-on exercises",
@@ -127,7 +127,7 @@ export default function CV() {
       company: "Institute of Water Modelling (IWM)",
       period: "April 2025 - July 2025",
       responsibilities: [
-        "TARERAP Project under Asian Development Bank (ADB)",
+        "SREDA's TARERAP Project financed by World Bank",
         "Technical Assistance for Renewable Energy Resource Assessment",
         "Power Sector Planning in Bangladesh - data analysis and modeling",
       ],

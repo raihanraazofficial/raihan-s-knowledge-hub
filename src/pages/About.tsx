@@ -407,7 +407,7 @@ export default function About() {
               {researchInterests.map((interest) => (
                 <div 
                   key={interest} 
-                  className="flex items-center gap-4 py-3 border-b border-border last:border-0"
+                  className="flex items-center gap-4 py-3 border-b border-border"
                 >
                   <div className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
                   <span className="text-foreground">{interest}</span>
