@@ -28,7 +28,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Download, Search, Eye, CheckCircle, XCircle } from 'lucide-react';
+import { Download, Search, Eye, CheckCircle, XCircle, Truck, Package, MapPin } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { exportToCSV } from '@/lib/export';
 
@@ -50,6 +50,14 @@ interface Order {
   created_at: string | null;
   user_id: string | null;
   product_name?: string;
+  is_physical_product?: boolean;
+  shipment_status?: string;
+  courier_name?: string;
+  tracking_number?: string;
+  shipping_address?: string;
+  shipment_notes?: string;
+  shipped_at?: string;
+  delivered_at?: string;
 }
 
 export default function AdminOrders() {
@@ -310,7 +318,7 @@ export default function AdminOrders() {
         </Select>
       </div>
 
-      <div className="border rounded-lg">
+      <div className="border rounded-lg overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -319,7 +327,8 @@ export default function AdminOrders() {
               <TableHead>Product</TableHead>
               <TableHead>Amount</TableHead>
               <TableHead>Transaction ID</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Payment Status</TableHead>
+              <TableHead>Shipment</TableHead>
               <TableHead>Date</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -328,14 +337,14 @@ export default function AdminOrders() {
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 8 }).map((_, j) => (
+                  {Array.from({ length: 9 }).map((_, j) => (
                     <TableCell key={j}><Skeleton className="h-4 w-20" /></TableCell>
                   ))}
                 </TableRow>
               ))
             ) : filteredOrders.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                   No orders found
                 </TableCell>
               </TableRow>
@@ -352,12 +361,43 @@ export default function AdminOrders() {
                   <TableCell>
                     <div>
                       <div className="font-medium">{order.product_name}</div>
-                      <div className="text-xs text-muted-foreground capitalize">{order.product_type}</div>
+                      <div className="text-xs text-muted-foreground capitalize flex items-center gap-1">
+                        {order.product_type}
+                        {order.is_physical_product && (
+                          <Badge variant="outline" className="text-xs px-1 py-0">
+                            <Package className="h-3 w-3 mr-1" />
+                            Physical
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell>৳{order.amount.toLocaleString()}</TableCell>
                   <TableCell className="font-mono text-sm">{order.transaction_id || '-'}</TableCell>
                   <TableCell>{getStatusBadge(order.status)}</TableCell>
+                  <TableCell>
+                    {order.is_physical_product ? (
+                      <Badge 
+                        variant={order.shipment_status === 'delivered' ? 'default' : 'outline'}
+                        className={
+                          order.shipment_status === 'delivered' ? 'bg-emerald-500' :
+                          order.shipment_status === 'shipped' || order.shipment_status === 'in_transit' ? 'border-blue-500 text-blue-500' :
+                          order.shipment_status === 'processing' ? 'border-amber-500 text-amber-500' :
+                          ''
+                        }
+                      >
+                        <Truck className="h-3 w-3 mr-1" />
+                        {order.shipment_status === 'pending' && 'Pending'}
+                        {order.shipment_status === 'processing' && 'Processing'}
+                        {order.shipment_status === 'shipped' && 'Shipped'}
+                        {order.shipment_status === 'in_transit' && 'In Transit'}
+                        {order.shipment_status === 'delivered' && 'Delivered'}
+                        {!order.shipment_status && 'Pending'}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">Digital</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     {order.created_at ? new Date(order.created_at).toLocaleDateString() : 'N/A'}
                   </TableCell>
@@ -378,7 +418,7 @@ export default function AdminOrders() {
       </div>
 
       <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Order Details - {selectedOrder?.order_number}</DialogTitle>
           </DialogHeader>
@@ -424,6 +464,137 @@ export default function AdminOrders() {
                 </div>
               </div>
 
+              {/* Shipment Tracking Section for Physical Products */}
+              {selectedOrder.is_physical_product && selectedOrder.status === 'verified' && (
+                <div className="border rounded-lg p-4 space-y-4 bg-muted/30">
+                  <h4 className="font-semibold flex items-center gap-2">
+                    <Truck className="h-4 w-4" />
+                    Shipment Tracking
+                  </h4>
+                  
+                  {/* Shipment Status Timeline */}
+                  <div className="flex items-center justify-between">
+                    {['pending', 'processing', 'shipped', 'in_transit', 'delivered'].map((step, idx) => {
+                      const currentIdx = ['pending', 'processing', 'shipped', 'in_transit', 'delivered'].indexOf(selectedOrder.shipment_status || 'pending');
+                      const isActive = idx <= currentIdx;
+                      const labels = ['Order Received', 'Processing', 'Shipped', 'In Transit', 'Delivered'];
+                      return (
+                        <div key={step} className="flex flex-col items-center flex-1">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isActive ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                            {idx === 0 && <Package className="h-4 w-4" />}
+                            {idx === 1 && <Package className="h-4 w-4" />}
+                            {idx === 2 && <Truck className="h-4 w-4" />}
+                            {idx === 3 && <MapPin className="h-4 w-4" />}
+                            {idx === 4 && <CheckCircle className="h-4 w-4" />}
+                          </div>
+                          <span className={`text-xs mt-1 ${isActive ? 'font-medium' : 'text-muted-foreground'}`}>{labels[idx]}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="text-sm text-muted-foreground">Shipment Status</label>
+                      <Select
+                        value={selectedOrder.shipment_status || 'pending'}
+                        onValueChange={async (value) => {
+                          const updates: Record<string, unknown> = { shipment_status: value };
+                          if (value === 'shipped') updates.shipped_at = new Date().toISOString();
+                          if (value === 'delivered') updates.delivered_at = new Date().toISOString();
+                          
+                          await supabase.from('orders').update(updates).eq('id', selectedOrder.id);
+                          
+                          // Log tracking update
+                          await supabase.from('shipment_tracking').insert({
+                            order_id: selectedOrder.id,
+                            status: value,
+                            notes: `Status updated to ${value}`,
+                          });
+                          
+                          queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+                          toast({ title: 'Shipment status updated' });
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Order Received</SelectItem>
+                          <SelectItem value="processing">Processing</SelectItem>
+                          <SelectItem value="shipped">Handed to Courier</SelectItem>
+                          <SelectItem value="in_transit">In Transit</SelectItem>
+                          <SelectItem value="delivered">Delivered</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm text-muted-foreground">Courier Name</label>
+                      <Input
+                        value={selectedOrder.courier_name || ''}
+                        onChange={async (e) => {
+                          await supabase.from('orders').update({ courier_name: e.target.value }).eq('id', selectedOrder.id);
+                        }}
+                        onBlur={() => queryClient.invalidateQueries({ queryKey: ['admin-orders'] })}
+                        placeholder="e.g., Pathao, Redx, Steadfast"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm text-muted-foreground">Tracking Number</label>
+                      <Input
+                        value={selectedOrder.tracking_number || ''}
+                        onChange={async (e) => {
+                          await supabase.from('orders').update({ tracking_number: e.target.value }).eq('id', selectedOrder.id);
+                        }}
+                        onBlur={() => queryClient.invalidateQueries({ queryKey: ['admin-orders'] })}
+                        placeholder="Courier tracking ID"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm text-muted-foreground">Shipping Address</label>
+                      <Input
+                        value={selectedOrder.shipping_address || ''}
+                        onChange={async (e) => {
+                          await supabase.from('orders').update({ shipping_address: e.target.value }).eq('id', selectedOrder.id);
+                        }}
+                        onBlur={() => queryClient.invalidateQueries({ queryKey: ['admin-orders'] })}
+                        placeholder="Delivery address"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="text-sm text-muted-foreground">Shipment Notes / Location Update</label>
+                    <Textarea
+                      value={selectedOrder.shipment_notes || ''}
+                      onChange={async (e) => {
+                        await supabase.from('orders').update({ shipment_notes: e.target.value }).eq('id', selectedOrder.id);
+                      }}
+                      onBlur={() => queryClient.invalidateQueries({ queryKey: ['admin-orders'] })}
+                      placeholder="e.g., Package at Dhaka hub, Out for delivery..."
+                      rows={2}
+                    />
+                  </div>
+
+                  {(selectedOrder.shipped_at || selectedOrder.delivered_at) && (
+                    <div className="flex gap-4 text-sm">
+                      {selectedOrder.shipped_at && (
+                        <div>
+                          <span className="text-muted-foreground">Shipped:</span>{' '}
+                          <span className="font-medium">{new Date(selectedOrder.shipped_at).toLocaleString()}</span>
+                        </div>
+                      )}
+                      {selectedOrder.delivered_at && (
+                        <div>
+                          <span className="text-muted-foreground">Delivered:</span>{' '}
+                          <span className="font-medium text-emerald-600">{new Date(selectedOrder.delivered_at).toLocaleString()}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="text-sm text-muted-foreground">Admin Notes</label>
                 <Textarea
@@ -436,37 +607,46 @@ export default function AdminOrders() {
             </div>
           )}
           <DialogFooter className="gap-2">
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (selectedOrder) {
-                  updateOrderMutation.mutate({
-                    orderId: selectedOrder.id,
-                    status: 'rejected',
-                    notes: adminNotes,
-                  });
-                }
-              }}
-              disabled={updateOrderMutation.isPending}
-            >
-              <XCircle className="h-4 w-4 mr-2" />
-              Reject
-            </Button>
-            <Button
-              onClick={() => {
-                if (selectedOrder) {
-                  updateOrderMutation.mutate({
-                    orderId: selectedOrder.id,
-                    status: 'verified',
-                    notes: adminNotes,
-                  });
-                }
-              }}
-              disabled={updateOrderMutation.isPending}
-            >
-              <CheckCircle className="h-4 w-4 mr-2" />
-              Verify & Unlock Course
-            </Button>
+            {selectedOrder?.status === 'pending' && (
+              <>
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    if (selectedOrder) {
+                      updateOrderMutation.mutate({
+                        orderId: selectedOrder.id,
+                        status: 'rejected',
+                        notes: adminNotes,
+                      });
+                    }
+                  }}
+                  disabled={updateOrderMutation.isPending}
+                >
+                  <XCircle className="h-4 w-4 mr-2" />
+                  Reject
+                </Button>
+                <Button
+                  onClick={() => {
+                    if (selectedOrder) {
+                      updateOrderMutation.mutate({
+                        orderId: selectedOrder.id,
+                        status: 'verified',
+                        notes: adminNotes,
+                      });
+                    }
+                  }}
+                  disabled={updateOrderMutation.isPending}
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Verify & Approve
+                </Button>
+              </>
+            )}
+            {selectedOrder?.status !== 'pending' && (
+              <Button variant="outline" onClick={() => setDetailsDialogOpen(false)}>
+                Close
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
