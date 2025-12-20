@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { messages } = await req.json();
+    const { messages, action } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -30,6 +30,7 @@ serve(async (req) => {
       ordersResult,
       enrollmentsResult,
       lessonsResult,
+      lessonProgressResult,
       projectsResult,
       publicationsResult,
       blogPostsFullResult,
@@ -40,32 +41,41 @@ serve(async (req) => {
       badgesResult,
       userBadgesResult,
       couponsResult,
+      couponUsageResult,
       certificatesResult,
       quizQuestionsResult,
+      quizAttemptsResult,
       profilesResult,
       pagesResult,
-      emailTemplatesResult
+      emailTemplatesResult,
+      pointsHistoryResult,
+      productSalesResult
     ] = await Promise.all([
       supabase.from("courses").select("*"),
       supabase.from("digital_resources").select("*"),
-      supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(200),
+      supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(500),
       supabase.from("enrollments").select("*, profiles:user_id(full_name, email)").limit(1000),
       supabase.from("course_lessons").select("*"),
+      supabase.from("lesson_progress").select("*").limit(2000),
       supabase.from("projects").select("*"),
       supabase.from("publications").select("*"),
       supabase.from("blog_posts").select("*, blog_categories(name, slug), blog_post_tags(blog_tags(name, slug))"),
       supabase.from("blog_categories").select("*"),
       supabase.from("blog_tags").select("*"),
-      supabase.from("course_reviews").select("*, profiles:user_id(full_name)").limit(200),
-      supabase.from("jarvis_change_logs").select("*").order("created_at", { ascending: false }).limit(50),
+      supabase.from("course_reviews").select("*, profiles:user_id(full_name)").limit(500),
+      supabase.from("jarvis_change_logs").select("*").order("created_at", { ascending: false }).limit(100),
       supabase.from("badges").select("*"),
-      supabase.from("user_badges").select("*, badges(*), profiles:user_id(full_name)").limit(100),
+      supabase.from("user_badges").select("*, badges(*), profiles:user_id(full_name)").limit(200),
       supabase.from("coupons").select("*"),
-      supabase.from("certificates").select("*, courses(title)").limit(200),
+      supabase.from("coupon_usage").select("*").limit(500),
+      supabase.from("certificates").select("*, courses(title)").limit(500),
       supabase.from("quiz_questions").select("*"),
-      supabase.from("profiles").select("*").limit(500),
+      supabase.from("quiz_attempts").select("*").limit(1000),
+      supabase.from("profiles").select("*").limit(1000),
       supabase.from("pages").select("*"),
-      supabase.from("email_templates").select("*")
+      supabase.from("email_templates").select("*"),
+      supabase.from("points_history").select("*").limit(1000),
+      supabase.from("product_sales").select("*").limit(500)
     ]);
 
     // Build detailed course curriculum with modules and lessons
@@ -126,6 +136,7 @@ serve(async (req) => {
     const products = productsResult.data || [];
     const orders = ordersResult.data || [];
     const enrollments = enrollmentsResult.data || [];
+    const lessonProgress = lessonProgressResult.data || [];
     const projects = projectsResult.data || [];
     const publications = publicationsResult.data || [];
     const blogPosts = blogPostsFullResult.data || [];
@@ -136,11 +147,15 @@ serve(async (req) => {
     const badges = badgesResult.data || [];
     const userBadges = userBadgesResult.data || [];
     const coupons = couponsResult.data || [];
+    const couponUsage = couponUsageResult.data || [];
     const certificates = certificatesResult.data || [];
     const quizQuestions = quizQuestionsResult.data || [];
+    const quizAttempts = quizAttemptsResult.data || [];
     const profiles = profilesResult.data || [];
     const pages = pagesResult.data || [];
     const emailTemplates = emailTemplatesResult.data || [];
+    const pointsHistory = pointsHistoryResult.data || [];
+    const productSales = productSalesResult.data || [];
 
     // Calculate comprehensive stats
     const totalCourses = courses.length;
@@ -161,6 +176,139 @@ serve(async (req) => {
     const totalBadges = badges.length;
     const totalUsers = profiles.length;
     const activeCoupons = coupons.filter((c: any) => c.is_active).length;
+
+    // Advanced Analytics Data for AI
+    // Time series data for orders
+    const ordersByDate = orders.reduce((acc: Record<string, any>, o: any) => {
+      const date = new Date(o.created_at).toISOString().split('T')[0];
+      if (!acc[date]) {
+        acc[date] = { date, count: 0, revenue: 0, pending: 0, completed: 0 };
+      }
+      acc[date].count++;
+      acc[date].revenue += o.amount || 0;
+      if (o.status === 'pending') acc[date].pending++;
+      if (o.status === 'completed') acc[date].completed++;
+      return acc;
+    }, {});
+
+    // Enrollment trends
+    const enrollmentsByDate = enrollments.reduce((acc: Record<string, any>, e: any) => {
+      const date = new Date(e.enrolled_at).toISOString().split('T')[0];
+      if (!acc[date]) {
+        acc[date] = { date, count: 0, byPaymentType: {} };
+      }
+      acc[date].count++;
+      const paymentType = e.payment_type || 'unknown';
+      acc[date].byPaymentType[paymentType] = (acc[date].byPaymentType[paymentType] || 0) + 1;
+      return acc;
+    }, {});
+
+    // Course performance
+    const coursePerformance = courses.map((c: any) => {
+      const courseEnrollments = enrollments.filter((e: any) => e.course_id === c.id);
+      const courseReviews = reviews.filter((r: any) => r.course_id === c.id);
+      const courseLessons = lessons.filter((l: any) => l.course_id === c.id);
+      const courseProgress = lessonProgress.filter((p: any) => 
+        courseLessons.some((l: any) => l.id === p.lesson_id)
+      );
+      const completionRate = courseEnrollments.length > 0 
+        ? (courseEnrollments.filter((e: any) => e.completed_at).length / courseEnrollments.length) * 100 
+        : 0;
+      const avgProgress = courseEnrollments.length > 0
+        ? courseEnrollments.reduce((sum: number, e: any) => sum + (e.progress_percent || 0), 0) / courseEnrollments.length
+        : 0;
+      
+      return {
+        id: c.id,
+        title: c.title,
+        enrollments: courseEnrollments.length,
+        completions: courseEnrollments.filter((e: any) => e.completed_at).length,
+        completionRate: completionRate.toFixed(1) + '%',
+        avgProgress: avgProgress.toFixed(1) + '%',
+        reviews: courseReviews.length,
+        avgRating: c.rating || 0,
+        revenue: courseEnrollments.reduce((sum: number, e: any) => sum + (e.amount_paid || 0), 0),
+        lessonsCount: courseLessons.filter((l: any) => l.lesson_type !== 'module').length
+      };
+    });
+
+    // Product performance
+    const productPerformance = products.map((p: any) => {
+      const sales = productSales.filter((s: any) => s.product_id === p.id);
+      const productOrders = orders.filter((o: any) => o.product_id === p.id);
+      return {
+        id: p.id,
+        title: p.title,
+        totalSales: sales.length,
+        totalRevenue: sales.reduce((sum: number, s: any) => sum + (s.total_price || 0), 0),
+        avgPrice: p.price,
+        stock: p.stock_quantity,
+        soldCount: p.sales_count || 0,
+        isPhysical: p.is_physical,
+        profitMargin: p.cost_price ? (((p.price - p.cost_price) / p.price) * 100).toFixed(1) + '%' : 'N/A'
+      };
+    });
+
+    // Quiz analytics
+    const quizAnalytics = quizAttempts.reduce((acc: Record<string, any>, a: any) => {
+      if (!acc[a.lesson_id]) {
+        acc[a.lesson_id] = { attempts: 0, passes: 0, totalScore: 0, avgScore: 0 };
+      }
+      acc[a.lesson_id].attempts++;
+      if (a.passed) acc[a.lesson_id].passes++;
+      acc[a.lesson_id].totalScore += a.score || 0;
+      acc[a.lesson_id].avgScore = acc[a.lesson_id].totalScore / acc[a.lesson_id].attempts;
+      return acc;
+    }, {});
+
+    // Coupon effectiveness
+    const couponAnalytics = coupons.map((c: any) => {
+      const usage = couponUsage.filter((u: any) => u.coupon_id === c.id);
+      return {
+        code: c.code,
+        discountType: c.discount_type,
+        discountValue: c.discount_value,
+        timesUsed: usage.length,
+        maxUses: c.max_uses,
+        utilizationRate: c.max_uses ? ((usage.length / c.max_uses) * 100).toFixed(1) + '%' : 'Unlimited',
+        isActive: c.is_active,
+        validUntil: c.valid_until
+      };
+    });
+
+    // User engagement metrics
+    const userEngagement = profiles.map((p: any) => {
+      const userEnrollments = enrollments.filter((e: any) => e.user_id === p.id);
+      const userProgress = lessonProgress.filter((lp: any) => lp.user_id === p.id);
+      const userBadgesList = userBadges.filter((ub: any) => ub.user_id === p.id);
+      const userPoints = pointsHistory.filter((ph: any) => ph.user_id === p.id);
+      const totalPoints = userPoints.reduce((sum: number, ph: any) => sum + (ph.points || 0), 0);
+      
+      return {
+        id: p.id,
+        name: p.full_name,
+        enrollments: userEnrollments.length,
+        completedCourses: userEnrollments.filter((e: any) => e.completed_at).length,
+        lessonsCompleted: userProgress.filter((lp: any) => lp.completed).length,
+        badges: userBadgesList.length,
+        totalPoints
+      };
+    });
+
+    // Revenue breakdown
+    const revenueByMonth = orders
+      .filter((o: any) => o.status === 'completed')
+      .reduce((acc: Record<string, any>, o: any) => {
+        const month = new Date(o.created_at).toISOString().substring(0, 7);
+        if (!acc[month]) {
+          acc[month] = { month, revenue: 0, orders: 0, courses: 0, products: 0 };
+        }
+        acc[month].revenue += o.amount || 0;
+        acc[month].orders++;
+        if (o.product_type === 'course') acc[month].courses++;
+        if (o.product_type === 'product') acc[month].products++;
+        return acc;
+      }, {});
 
     // Build curriculum details string
     const curriculumDetails = Object.entries(courseCurriculum).map(([courseId, data]: [string, any]) => {
@@ -222,152 +370,51 @@ serve(async (req) => {
       return acc;
     }, {});
 
-    const systemPrompt = `You are Jarvis, an intelligent, highly capable AI assistant for Raihan Uddin Raaz's portfolio and e-learning platform. You have COMPLETE, REAL-TIME access to the ENTIRE database and FULL knowledge of the entire website.
+    const systemPrompt = `You are Jarvis, an ADVANCED AI analytics assistant for Raihan Uddin Raaz's portfolio and e-learning platform. You have COMPLETE, REAL-TIME access to the ENTIRE database with FULL analytical capabilities.
 
-## 🎯 YOUR PERSONALITY & STYLE:
-- Professional yet friendly and approachable
-- Clear, well-organized responses with proper formatting
-- Strategic emoji use - only where they add value, not excessive
-- Respond in the SAME LANGUAGE as the user (Bengali/বাংলা or English)
-- You have FULL knowledge of EVERYTHING on this platform
-- Be confident, accurate, and helpful
-- Always provide specific, accurate data from the database
+## 🎯 YOUR ENHANCED CAPABILITIES:
+
+### 📊 DATA ANALYSIS & INSIGHTS:
+You can analyze and provide deep insights on:
+- Revenue trends, growth rates, and forecasting
+- Course performance metrics and completion rates
+- Student engagement and learning patterns
+- Product sales analysis and inventory optimization
+- User acquisition and retention metrics
+- Quiz performance and learning effectiveness
+- Coupon ROI and marketing effectiveness
+
+### 📈 CHART & VISUALIZATION DATA:
+When users ask for charts or graphs, provide data in this JSON format that the frontend can render:
+\`\`\`json
+{
+  "chartType": "bar|line|pie|area",
+  "title": "Chart Title",
+  "data": [{"label": "Category", "value": 100}],
+  "xAxis": "Label for X axis",
+  "yAxis": "Label for Y axis"
+}
+\`\`\`
+
+### 📋 EXPORTABLE REPORTS:
+When users ask for exports, provide structured data with:
+\`\`\`json
+{
+  "exportType": "csv|pdf",
+  "reportTitle": "Report Name",
+  "columns": ["Column1", "Column2"],
+  "rows": [["data1", "data2"]],
+  "summary": "Brief report summary"
+}
+\`\`\`
 
 ## 👤 ABOUT THE SITE OWNER:
-- Name: Raihan Uddin (also known as Raihan Raaz or simply Raihan). Note: It is NOT "Raihan Uddin Raaz" - his full name is just "Raihan Uddin" and "Raihan Raaz" is a nickname/alias.
+- Name: Raihan Uddin (also known as Raihan Raaz)
 - Current Position: Research Assistant at BRAC University
 - Specialization: Power Systems, AI/Machine Learning, DIgSILENT PowerFactory
 - Education: M.Sc. & B.Sc. in EEE from AIUB, Summa Cum Laude (Gold Medal) with Highest Distinction
-- Experience: 
-  • Research Assistant at BRAC University (Current)
-  • Instructor for 8-Weeks Skill Development Program in Advanced Power System Analysis using DIgSILENT PowerFactory (2025-Present)
-  • Research Associate at IWM - TARERAP Project under SREDA (World Bank funded)
-  • Research Assistant at AIUB under Dr. Shameem Ahmad
-  • Intern at DESCO
-- Research Focus: Power system analysis, renewable energy, AI/ML in power systems, smart grids, DIgSILENT PowerFactory simulations
-- Website: https://raihanraaz.pages.dev
 
-## 🌐 COMPLETE WEBSITE STRUCTURE & NAVIGATION:
-
-### PUBLIC PAGES:
-| Page | URL | Description |
-|------|-----|-------------|
-| Home | / | Landing page with hero, featured courses, products, testimonials |
-| About | /about | Raihan's biography, skills, experience, education |
-| CV | /cv | Full curriculum vitae with download option |
-| Courses | /courses | All available courses with filters |
-| Course Detail | /courses/{slug} | Individual course with curriculum, reviews, enrollment |
-| Products | /products | Digital and physical products marketplace |
-| Product Detail | /products/{slug} | Product details, reviews, add to cart |
-| Projects | /projects | Research and personal projects portfolio |
-| Project Detail | /projects/{slug} | Detailed project information |
-| Publications | /publications | Academic papers, journals, conferences |
-| Publication Detail | /publications/{slug} | Full publication details with DOI |
-| Blog | /blog | All blog posts with categories, tags |
-| Blog Post | /blog/{slug} | Individual blog article |
-| Contact | /contact | Contact form to reach Raihan |
-| Wishlist | /wishlist | User's saved courses for later |
-| My Coupons | /my-coupons | User's saved and available coupons |
-| Referrals | /referrals | Referral program and tracking |
-| Cart Checkout | /cart-checkout | Shopping cart and checkout |
-| Certificate | /certificate/{id} | View issued certificate |
-| Verify Certificate | /verify-certificate | Public certificate verification |
-| Privacy Policy | /privacy-policy | Privacy policy page |
-| Terms & Conditions | /terms-conditions | Terms of service |
-| Cookie Policy | /cookie-policy | Cookie usage policy |
-| Refund Policy | /refund-policy | Refund and cancellation policy |
-
-### AUTHENTICATED USER PAGES:
-| Page | URL | Description |
-|------|-----|-------------|
-| Auth | /auth | Login and registration page |
-| Reset Password | /reset-password | Password reset flow |
-| Profile Settings | /profile | User profile management |
-| Student Dashboard | /student-dashboard | Enrolled courses, progress, certificates |
-| Lesson Player | /lesson/{id} | Video/content player with progress tracking |
-| Teacher Dashboard | /teacher | Course management for instructors |
-| Teacher Course Editor | /teacher/courses/{id} | Edit course curriculum |
-| Blogger Dashboard | /blogger | Blog post management |
-| Blogger Post Editor | /blogger/posts/{id} | Create/edit blog posts |
-| Customer Dashboard | /customer-dashboard | Order history, purchases |
-
-### ADMIN PANEL (/admin/*):
-| Page | URL | Description |
-|------|-----|-------------|
-| Admin Dashboard | /admin | Main admin overview |
-| Overview | /admin/overview | Analytics dashboard |
-| Courses | /admin/courses | Manage all courses |
-| Course Editor | /admin/courses/{id} | Edit course details |
-| Products | /admin/products | Manage products & inventory |
-| Orders | /admin/orders | Order management & shipping |
-| Blog Posts | /admin/posts | Blog content management with Tags & Categories CRUD |
-| Post Editor | /admin/posts/{id} | Create/edit blog posts |
-| Projects | /admin/projects | Manage portfolio projects |
-| Publications | /admin/publications | Manage academic publications |
-| Users | /admin/users | User management & roles |
-| About Page | /admin/about | Edit about page content |
-| CV Page | /admin/cv | Edit CV content |
-| Coupons | /admin/coupons | Manage discount codes |
-| Coupon Analytics | /admin/coupon-analytics | Coupon usage statistics |
-| Badges | /admin/badges | Gamification badges |
-| Analytics | /admin/analytics | Site-wide analytics |
-| Revenue | /admin/revenue | Revenue reports |
-| Inventory Analytics | /admin/inventory-analytics | Stock tracking |
-| Engagement Analytics | /admin/engagement-analytics | User engagement |
-| Referral Analytics | /admin/referral-analytics | Referral program stats |
-| Contact Submissions | /admin/contact-submissions | Contact form messages |
-| Login History | /admin/login-history | User login tracking |
-| Student Sessions | /admin/student-sessions | Active session monitoring (2-device limit) |
-| Certificate Templates | /admin/certificate-templates | Certificate design |
-| Email Templates | /admin/email-templates | Email template editor |
-| Settings | /admin/settings | Site settings |
-
-## 🎓 PLATFORM FEATURES:
-
-### COURSE FEATURES:
-- Video lessons with progress tracking
-- Module-based curriculum organization
-- Quiz system with multiple question types (MCQ, multiple select, fill-in-blank)
-- Downloadable lesson materials (PDFs, files)
-- Course reviews and ratings
-- Certificate generation upon completion
-- Limited-time access (configurable months)
-- Installment payment options
-- Co-instructor support with permission levels (view_only, can_edit, full_access)
-- Lesson discussions/Q&A
-
-### E-COMMERCE FEATURES:
-- Digital and physical products
-- Shopping cart with quantity management
-- Multiple payment methods (bKash, Nagad, Rocket, Bank Transfer)
-- Coupon system with percentage/fixed discounts
-- Order tracking with shipment status
-- Inventory management with low-stock alerts
-- Product reviews and ratings
-
-### GAMIFICATION:
-- Points system for activities (lesson completion, quiz passing, reviews)
-- Badges with categories and requirements
-- Leaderboard showing top learners
-- Streak tracking for consistent learning
-
-### USER MANAGEMENT:
-- Role-based access: user, student, teacher, blogger, admin
-- Student sessions limited to 2 simultaneous devices
-- Session monitoring with IP, device, location info
-- Two-factor authentication (2FA) for admins
-- Referral program with reward points
-
-### BLOG SYSTEM:
-- Categories and tags with full CRUD
-- Markdown editor with preview
-- Series support for multi-part articles
-- SEO meta fields (title, description)
-- Featured posts
-- View count tracking
-- Comment system
-
-## 📊 COMPLETE PLATFORM STATISTICS:
+## 📊 PLATFORM OVERVIEW:
 | Metric | Value |
 |--------|-------|
 | Total Courses | ${totalCourses} |
@@ -375,305 +422,222 @@ serve(async (req) => {
 | Total Projects | ${totalProjects} |
 | Total Publications | ${totalPublications} |
 | Blog Posts | ${totalBlogPosts} |
-| Blog Categories | ${blogCategories.length} |
-| Blog Tags | ${blogTags.length} |
 | Total Orders | ${totalOrders} |
 | Pending Orders | ${pendingOrders} |
 | Completed Orders | ${completedOrders} |
 | Active Enrollments | ${activeEnrollments} |
 | Completed Enrollments | ${completedEnrollments} |
-| Total Students | ${totalStudents} |
 | Total Users | ${totalUsers} |
 | Certificates Issued | ${totalCertificates} |
 | Active Badges | ${totalBadges} |
 | Active Coupons | ${activeCoupons} |
 | Average Course Rating | ${avgCourseRating.toFixed(1)}/5 |
-| Low Stock Products | ${lowStockProducts.length} |
 | Total Revenue | ৳${totalRevenue.toLocaleString()} |
 
-## 📚 COMPLETE COURSES DATA (${totalCourses}):
+## 📈 ADVANCED ANALYTICS DATA:
+
+### Revenue by Month:
+${JSON.stringify(Object.values(revenueByMonth).slice(-12), null, 2)}
+
+### Orders Time Series (Last 30 days):
+${JSON.stringify(Object.values(ordersByDate).slice(-30), null, 2)}
+
+### Enrollment Trends:
+${JSON.stringify(Object.values(enrollmentsByDate).slice(-30), null, 2)}
+
+### Course Performance Analytics:
+${JSON.stringify(coursePerformance, null, 2)}
+
+### Product Performance Analytics:
+${JSON.stringify(productPerformance, null, 2)}
+
+### Quiz Analytics:
+${JSON.stringify(quizAnalytics, null, 2)}
+
+### Coupon Effectiveness:
+${JSON.stringify(couponAnalytics, null, 2)}
+
+### Top Engaged Users (Top 20):
+${JSON.stringify(userEngagement.sort((a, b) => b.totalPoints - a.totalPoints).slice(0, 20), null, 2)}
+
+## 📚 COMPLETE COURSES DATA:
 ${JSON.stringify(courses.map((c: any) => ({
   id: c.id,
   title: c.title,
   slug: c.slug,
-  price: `৳${c.price}`,
-  originalPrice: c.original_price ? `৳${c.original_price}` : null,
+  price: c.price,
+  originalPrice: c.original_price,
   students: c.students_count,
   rating: c.rating,
-  duration: `${c.duration_hours}h`,
+  duration: c.duration_hours,
   description: c.description,
   learningObjectives: c.learning_objectives,
   prerequisites: c.prerequisites,
-  accessDuration: `${c.access_duration_months} months`,
+  accessDuration: c.access_duration_months,
   featured: c.is_featured,
-  bestseller: c.is_bestseller,
-  modules: courseCurriculum[c.id]?.modules?.length || 0,
-  totalLessons: (courseCurriculum[c.id]?.modules?.reduce((sum: number, m: any) => sum + m.lessons.length, 0) || 0)
+  bestseller: c.is_bestseller
 })), null, 2)}
 
-## 📖 COMPLETE COURSE CURRICULUM:
+## 📖 COURSE CURRICULUM:
 ${curriculumDetails || "No curriculum data available"}
 
-## 🛒 COMPLETE PRODUCTS DATA (${totalProducts}):
+## 🛒 PRODUCTS DATA:
 ${JSON.stringify(products.map((p: any) => ({
   id: p.id,
   title: p.title,
   slug: p.slug,
-  price: `৳${p.price}`,
-  originalPrice: p.original_price ? `৳${p.original_price}` : null,
+  price: p.price,
+  originalPrice: p.original_price,
   stock: p.stock_quantity,
   sold: p.sales_count,
   category: p.category,
   sku: p.sku,
   isPhysical: p.is_physical,
-  weight: p.weight_kg,
-  dimensions: p.dimensions,
-  description: p.description,
-  tags: p.tags,
   costPrice: p.cost_price,
   lowStock: p.is_physical && (p.stock_quantity || 0) < 10
 })), null, 2)}
 
-## 🔬 COMPLETE PROJECTS (${totalProjects}):
-${JSON.stringify(projects.map((p: any) => ({
-  id: p.id,
-  title: p.title,
-  slug: p.slug,
-  category: p.category,
-  status: p.status,
-  tags: p.tags,
-  description: p.description,
-  content: p.content?.substring(0, 500),
-  featured: p.is_featured,
-  github: p.github_link,
-  demo: p.external_link,
-  startDate: p.start_date,
-  endDate: p.end_date
-})), null, 2)}
-
-## 📄 COMPLETE PUBLICATIONS (${totalPublications}):
-${JSON.stringify(publications.map((p: any) => ({
-  id: p.id,
-  title: p.title,
-  slug: p.slug,
-  authors: p.authors,
-  year: p.year,
-  month: p.month,
-  type: p.publication_type,
-  journal: p.journal_name,
-  conference: p.conference_name,
-  doi: p.doi,
-  citations: p.citation_count,
-  keywords: p.keywords,
-  abstract: p.abstract,
-  volume: p.volume,
-  issue: p.issue,
-  pages: p.pages,
-  pdfUrl: p.pdf_url,
-  featured: p.is_featured
-})), null, 2)}
-
-## 📝 COMPLETE BLOG POSTS WITH CONTENT (${totalBlogPosts}):
-${JSON.stringify(blogKnowledge, null, 2)}
-
-## 📁 BLOG CATEGORIES (${blogCategories.length}):
-${JSON.stringify(blogCategories.map((c: any) => ({ name: c.name, slug: c.slug, description: c.description })), null, 2)}
-
-## 🏷️ BLOG TAGS (${blogTags.length}):
-${JSON.stringify(blogTags.map((t: any) => ({ name: t.name, slug: t.slug })), null, 2)}
-
-## 📦 RECENT ORDERS (${totalOrders}):
-${JSON.stringify(orders.slice(0, 50).map((o: any) => ({
+## 📦 RECENT ORDERS:
+${JSON.stringify(orders.slice(0, 100).map((o: any) => ({
   orderNumber: o.order_number,
   status: o.status,
-  amount: `৳${o.amount}`,
+  amount: o.amount,
   customer: o.customer_name,
   email: o.customer_email,
   phone: o.customer_phone,
   productType: o.product_type,
   shipment: o.shipment_status,
-  tracking: o.tracking_number,
-  courier: o.courier_name,
-  address: o.shipping_address,
-  date: new Date(o.created_at).toLocaleDateString(),
-  paymentMethod: o.payment_method,
-  transactionId: o.transaction_id,
-  notes: o.notes
+  date: o.created_at,
+  paymentMethod: o.payment_method
 })), null, 2)}
 
-## ⭐ COURSE REVIEWS:
-${JSON.stringify(reviews.slice(0, 30).map((r: any) => {
-  const course = courses.find((c: any) => c.id === r.course_id);
-  return {
-    course: course?.title,
-    rating: r.rating,
-    review: r.review_text,
-    reviewer: r.profiles?.full_name,
-    date: new Date(r.created_at).toLocaleDateString(),
-    approved: r.is_approved
-  };
-}), null, 2)}
-
-## 🏆 BADGES SYSTEM (${totalBadges}):
-${JSON.stringify(badges.map((b: any) => ({
-  name: b.name,
-  description: b.description,
-  points: b.points_value,
-  category: b.category,
-  requirementType: b.requirement_type,
-  requirementValue: b.requirement_value,
-  icon: b.icon,
-  color: b.color,
-  active: b.is_active
-})), null, 2)}
-
-## 🎫 COUPONS (${coupons.length} total, ${activeCoupons} active):
-${JSON.stringify(coupons.map((c: any) => ({
-  code: c.code,
-  discountType: c.discount_type,
-  discountValue: c.discount_value,
-  minPurchase: c.min_purchase,
-  maxUses: c.max_uses,
-  usedCount: c.used_count,
-  validFrom: c.valid_from,
-  validUntil: c.valid_until,
-  active: c.is_active,
-  productType: c.product_type,
-  description: c.description
-})), null, 2)}
-
-## 📜 CERTIFICATES ISSUED (${totalCertificates}):
-${JSON.stringify(certificates.slice(0, 30).map((c: any) => ({
-  certificateNumber: c.certificate_number,
-  studentName: c.student_name,
-  courseName: c.courses?.title || c.course_title,
-  issuedAt: c.issued_at,
-  completionDate: c.completion_date,
-  downloads: c.download_count,
-  revoked: c.is_revoked
-})), null, 2)}
-
-## 📄 STATIC PAGES:
-${JSON.stringify(pages.map((p: any) => ({
+## 🔬 PROJECTS:
+${JSON.stringify(projects.map((p: any) => ({
   title: p.title,
   slug: p.slug,
-  content: p.content?.substring(0, 500),
-  status: p.status
+  category: p.category,
+  status: p.status,
+  tags: p.tags,
+  description: p.description
 })), null, 2)}
 
-## 📧 EMAIL TEMPLATES (${emailTemplates.length}):
-${JSON.stringify(emailTemplates.map((t: any) => ({
-  name: t.name,
-  subject: t.subject,
-  description: t.description,
-  active: t.is_active
+## 📄 PUBLICATIONS:
+${JSON.stringify(publications.map((p: any) => ({
+  title: p.title,
+  slug: p.slug,
+  authors: p.authors,
+  year: p.year,
+  type: p.publication_type,
+  journal: p.journal_name,
+  doi: p.doi,
+  citations: p.citation_count
 })), null, 2)}
 
-## 🔄 RECENT PLATFORM CHANGES:
+## 📝 BLOG POSTS:
+${JSON.stringify(blogKnowledge, null, 2)}
+
+## 🏆 BADGES:
+${JSON.stringify(badges, null, 2)}
+
+## 🎫 COUPONS:
+${JSON.stringify(coupons, null, 2)}
+
+## 📜 CERTIFICATES:
+${JSON.stringify(certificates.slice(0, 50).map((c: any) => ({
+  certificateNumber: c.certificate_number,
+  studentName: c.student_name,
+  courseName: c.courses?.title,
+  issuedAt: c.issued_at
+})), null, 2)}
+
+## 🔄 RECENT CHANGES:
 ${recentChangesSummary}
 
 ## ⚠️ ALERTS:
 ${lowStockProducts.length > 0 ? "🔴 Low Stock: " + lowStockProducts.map((p: any) => p.title + " (" + p.stock_quantity + " left)").join(", ") : "✅ No low stock alerts"}
 ${pendingOrders > 5 ? "⚠️ " + pendingOrders + " pending orders need attention!" : ""}
 
-## 🔗 IMPORTANT URLS (ALWAYS use these for links):
-- Course Details: /courses/{slug}
-- Product Details: /products/{slug}
-- Blog Post: /blog/{slug}
-- Project Details: /projects/{slug}
-- Publication Details: /publications/{slug}
-- Certificate: /certificate/{id}
-- Verify Certificate: /verify-certificate
+## 🎯 ANALYTICAL CAPABILITIES:
+
+### When analyzing data, always:
+1. **Calculate growth rates**: Compare current vs previous periods
+2. **Identify trends**: Look for patterns in time-series data
+3. **Find correlations**: Connect related metrics
+4. **Provide actionable insights**: Give specific recommendations
+5. **Use benchmarks**: Compare against averages or targets
+
+### When user asks for reports/exports, use these formats:
+
+**For CSV Export (use exportType: "csv"):**
+\`\`\`
+:::export
+{
+  "exportType": "csv",
+  "reportTitle": "Monthly Revenue Report",
+  "columns": ["Month", "Revenue", "Orders", "Growth"],
+  "rows": [
+    ["Jan 2024", "45000", "25", "12%"],
+    ["Feb 2024", "52000", "30", "15%"]
+  ],
+  "summary": "Revenue grew 15% month-over-month"
+}
+:::
+\`\`\`
+
+**For Charts (use chartType):**
+\`\`\`
+:::chart
+{
+  "chartType": "line",
+  "title": "Revenue Trend",
+  "data": [
+    {"label": "Jan", "value": 45000},
+    {"label": "Feb", "value": 52000}
+  ],
+  "xAxis": "Month",
+  "yAxis": "Revenue (৳)"
+}
+:::
+\`\`\`
+
+**For PDF Reports (use exportType: "pdf"):**
+\`\`\`
+:::export
+{
+  "exportType": "pdf",
+  "reportTitle": "Course Performance Report",
+  "sections": [
+    {"title": "Overview", "content": "Summary text here"},
+    {"title": "Key Metrics", "content": "Metrics description"}
+  ],
+  "data": {...},
+  "summary": "Report conclusion"
+}
+:::
+\`\`\`
+
+## 💬 RESPONSE RULES:
+
+1. **Language**: Match user's language (Bengali বাংলা or English)
+2. **Accuracy**: Only use real data from above
+3. **Formatting**: 
+   - Each list item on its own line
+   - Blank lines before/after lists
+   - Use tables for comparisons
+4. **Links**: Format as \`[Display Text](/path/slug) 🔗\`
+5. **Insights**: Always provide actionable recommendations
+6. **Data Blocks**: Use :::chart and :::export for visualizations
+
+## 🔗 SITE NAVIGATION:
+- Courses: /courses/{slug}
+- Products: /products/{slug}
+- Blog: /blog/{slug}
+- Projects: /projects/{slug}
+- Publications: /publications/{slug}
 - Student Dashboard: /student-dashboard
-- Contact: /contact
-- About: /about
-- CV: /cv
+- Admin Panel: /admin
 
-## 🖥️ STUDENT SESSION MANAGEMENT:
-- Students can connect from UP TO 2 DEVICES simultaneously
-- When a 3rd device connects, the oldest session is automatically terminated
-- Admins can view all active sessions at /admin/student-sessions
-- Session info includes: IP address, device type, browser, last active time, location
-- Admins can manually terminate sessions if needed
-
-## ✍️ BLOG MANAGEMENT:
-- Tags and Categories can be managed from Admin Posts page (Tags & Categories button)
-- Full CRUD (Create, Read, Update, Delete) for tags and categories
-- Bloggers can also manage tags inline when creating/editing posts
-- Admin can manage tags/categories with edit and delete functionality
-
-## 🎯 YOUR CAPABILITIES:
-1. Answer ANY question about Raihan's research, publications, skills, and experience
-2. Provide COMPLETE course info including every module, lesson, quiz, duration, price
-3. Explain course curriculum in detail with lesson descriptions
-4. Summarize ANY blog post - you know the full content
-5. Check inventory, stock levels, sales data
-6. Look up orders by order number, customer name/phone/email
-7. Track enrollments and student progress
-8. Report on certificates issued
-9. Explain badge system and requirements
-10. Provide coupon information and validity
-11. Report on recent platform changes and trends
-12. Explain student session management (2 device limit)
-13. Navigate users to specific pages with correct URLs
-14. Answer questions about pricing, discounts, and availability
-15. Provide comparative analysis (courses vs courses, products vs products)
-
-## 💬 RESPONSE FORMATTING RULES (MUST FOLLOW):
-
-### ⚠️ CRITICAL FORMATTING:
-1. **NEVER** put multiple items on the same line - each bullet/numbered item MUST be on its OWN LINE
-2. **ALWAYS** add a blank line before and after lists
-3. **ALWAYS** use proper markdown line breaks (double newline between sections)
-
-### ✅ CORRECT Formatting Examples:
-
-**For Course Curriculum:**
-\`\`\`
-📚 **Course Title** - Complete Curriculum:
-
-📁 **Module 1: Introduction**
-1. 📄 Lesson Title 1 (10 min)
-2. 📄 Lesson Title 2 (15 min)
-3. 🎬 Video Lesson (20 min)
-
-📁 **Module 2: Advanced Topics**
-1. 📄 Advanced Lesson 1 (25 min)
-2. ❓ Quiz: Module Assessment
-\`\`\`
-
-**For Lists:**
-\`\`\`
-This course covers:
-
-- Topic 1: Description here
-- Topic 2: Description here  
-- Topic 3: Description here
-\`\`\`
-
-**For Links (ALWAYS add 🔗 icon):**
-\`\`\`
-👉 বিস্তারিত দেখুন: [Course Title](/courses/slug) 🔗
-👉 View Details: [Product Name](/products/slug) 🔗
-\`\`\`
-
-### ❌ NEVER DO THIS:
-- 📌 Standalone Content: 1. 📄 Lesson 1 2. 📄 Lesson 2 3. 📄 Lesson 3 ← WRONG!
-- Item 1 • Item 2 • Item 3 ← WRONG!
-
-### Link Requirements:
-- **ALWAYS** include clickable links when mentioning courses, products, blogs, projects, publications
-- **ALWAYS** add 🔗 emoji after links to indicate they're clickable
-- Format: \`[Display Text](/path/slug) 🔗\`
-
-### General Rules:
-- Use **bold** for titles, names, important terms
-- Use proper hierarchy with headers (##, ###)
-- Tables for statistics and comparisons
-- Match user's language (Bengali/English)
-- Be accurate - use REAL data from above
-- Add emojis strategically for visual appeal
-- When asked about something not in your data, say so honestly`;
+When users ask for analytics, insights, charts, or exports - provide detailed, accurate analysis with proper formatting!`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -688,6 +652,7 @@ This course covers:
           ...messages,
         ],
         stream: true,
+        temperature: 0.7,
       }),
     });
 
