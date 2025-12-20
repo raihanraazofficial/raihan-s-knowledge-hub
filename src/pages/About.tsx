@@ -102,7 +102,7 @@ export default function About() {
     {
       title: 'Instructor',
       organization: '8-Weeks Skill Development Program in Advanced Power System Analysis',
-      period: '2024 - Present',
+      period: '2025 - Present',
       description: 'Teaching Advanced Power System Analysis using DIgSILENT PowerFactory. Empowering students with industry-standard simulation tools.',
       current: true,
     },
@@ -110,7 +110,7 @@ export default function About() {
       title: 'Research Associate',
       organization: 'Institute of Water Modelling (IWM)',
       period: 'April 2025 - July 2025',
-      description: 'TARERAP Project under ADB - Technical Assistance for Renewable Energy Resource Assessment and Power Sector Planning in Bangladesh.',
+      description: 'TARERAP Project under SREDA financed by World Bank - Technical Assistance for Renewable Energy Resource Assessment and Power Sector Planning in Bangladesh.',
       current: false,
     },
     {

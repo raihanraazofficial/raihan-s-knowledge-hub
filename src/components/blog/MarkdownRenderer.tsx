@@ -171,9 +171,10 @@ export function MarkdownRenderer({ content, className, showToc = true }: Markdow
       (_, url, filename) => `<!--DOWNLOAD:${url}:${filename || 'file'}-->`
     );
 
-    // Callouts: :::info, :::warning, :::tip, :::danger
+    // Callouts: :::info, :::warning, :::tip, :::danger (handle various line endings)
     ['info', 'warning', 'tip', 'danger'].forEach(type => {
-      const regex = new RegExp(`:::${type}\\n([\\s\\S]*?)\\n:::`, 'g');
+      // Match callouts with flexible line endings and content
+      const regex = new RegExp(`:::${type}[\\r\\n]+([\\s\\S]*?)[\\r\\n]+:::`, 'g');
       processed = processed.replace(regex, (_, content) => `<!--CALLOUT:${type}:${content.trim()}-->`);
     });
 
