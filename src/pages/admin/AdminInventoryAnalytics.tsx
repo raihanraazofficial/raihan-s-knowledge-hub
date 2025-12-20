@@ -94,30 +94,40 @@ export default function AdminInventoryAnalytics() {
   });
 
   const handleExportCSV = async () => {
-    const { data: filteredLogs, error } = await supabase
-      .from('inventory_logs')
-      .select('*, digital_resources(title)')
-      .gte('created_at', startDate)
-      .lte('created_at', endDate + 'T23:59:59')
-      .order('created_at', { ascending: false });
+    try {
+      const { data: filteredLogs, error } = await supabase
+        .from('inventory_logs')
+        .select('*, digital_resources(title)')
+        .gte('created_at', startDate)
+        .lte('created_at', endDate + 'T23:59:59')
+        .order('created_at', { ascending: false });
 
-    if (error) {
-      toast({ title: 'Export failed', description: error.message, variant: 'destructive' });
-      return;
+      if (error) {
+        toast({ title: 'Export failed', description: error.message, variant: 'destructive' });
+        return;
+      }
+
+      if (!filteredLogs || filteredLogs.length === 0) {
+        toast({ title: 'No data', description: 'No inventory logs found for the selected date range.', variant: 'destructive' });
+        return;
+      }
+
+      const csvData = filteredLogs.map((log: any) => ({
+        'Date': new Date(log.created_at).toLocaleDateString(),
+        'Product': log.digital_resources?.title || 'Unknown',
+        'Change Type': log.change_type,
+        'Quantity Change': log.quantity_change,
+        'Previous Stock': log.previous_quantity,
+        'New Stock': log.new_quantity,
+        'Notes': log.notes || '',
+      }));
+
+      exportToCSV(csvData, `inventory-report-${startDate}-to-${endDate}`);
+      toast({ title: 'CSV exported successfully' });
+      setExportDialogOpen(false);
+    } catch (err: any) {
+      toast({ title: 'Export failed', description: err.message, variant: 'destructive' });
     }
-
-    const csvData = (filteredLogs || []).map((log: any) => ({
-      'Date': new Date(log.created_at).toLocaleDateString(),
-      'Product': log.digital_resources?.title || 'Unknown',
-      'Change Type': log.change_type,
-      'Quantity Change': log.quantity_change,
-      'Previous Stock': log.previous_quantity,
-      'New Stock': log.new_quantity,
-      'Notes': log.notes || '',
-    }));
-
-    exportToCSV(csvData, `inventory-report-${startDate}-to-${endDate}`);
-    toast({ title: 'CSV exported successfully' });
   };
 
   const handleExportPDF = async () => {

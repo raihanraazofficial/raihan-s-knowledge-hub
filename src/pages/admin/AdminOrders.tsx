@@ -95,7 +95,7 @@ export default function AdminOrders() {
               .eq('id', order.product_id)
               .single();
             productName = course?.title || 'Unknown Course';
-          } else if (order.product_type === 'digital') {
+          } else if (order.product_type === 'digital' || order.product_type === 'product') {
             const { data: resource } = await supabase
               .from('digital_resources')
               .select('title')
@@ -181,6 +181,55 @@ export default function AdminOrders() {
                   transactionId: order.transaction_id,
                 },
               });
+            }
+          }
+
+          // If verified and it's a product, update sales data
+          if (status === 'verified' && (order.product_type === 'product' || order.product_type === 'digital')) {
+            // Update sales_count in digital_resources
+            const { data: productData } = await supabase
+              .from('digital_resources')
+              .select('sales_count, stock_quantity, is_physical')
+              .eq('id', order.product_id)
+              .single();
+
+            if (productData) {
+              const updateData: Record<string, unknown> = {
+                sales_count: (productData.sales_count || 0) + 1,
+              };
+              
+              // Reduce stock for physical products
+              if (productData.is_physical && productData.stock_quantity !== null) {
+                updateData.stock_quantity = Math.max(0, (productData.stock_quantity || 0) - 1);
+              }
+
+              await supabase
+                .from('digital_resources')
+                .update(updateData)
+                .eq('id', order.product_id);
+
+              // Add product_sales record
+              await supabase.from('product_sales').insert({
+                product_id: order.product_id,
+                order_id: order.id,
+                quantity: 1,
+                unit_price: order.amount,
+                total_price: order.amount,
+                customer_name: order.customer_name,
+                customer_email: order.customer_email,
+              });
+
+              // Add inventory log for physical products
+              if (productData.is_physical) {
+                await supabase.from('inventory_logs').insert({
+                  product_id: order.product_id,
+                  change_type: 'sale',
+                  quantity_change: -1,
+                  previous_quantity: productData.stock_quantity || 0,
+                  new_quantity: Math.max(0, (productData.stock_quantity || 0) - 1),
+                  notes: `Order ${order.order_number}`,
+                });
+              }
             }
           }
 
