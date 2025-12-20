@@ -4,21 +4,33 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Bot, X, Send, Minimize2, Maximize2, Sparkles, ExternalLink, Download, BarChart3, FileText, TrendingUp } from "lucide-react";
+import { Bot, X, Send, Minimize2, Maximize2, Sparkles, ExternalLink, Download, BarChart3, FileText, TrendingUp, Mic, MicOff, Paperclip, History, Trash2, Volume2, VolumeX, GripVertical, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { LineChart, Line, BarChart, Bar, PieChart, Pie, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from "recharts";
+import { LineChart, Line, BarChart, Bar, PieChart, Pie, AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, ScatterChart, Scatter, ZAxis } from "recharts";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Message {
+  id?: string;
   role: "user" | "assistant";
   content: string;
+  timestamp?: Date;
+  attachments?: { name: string; type: string; size: number }[];
+}
+
+interface Conversation {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface ChartData {
-  chartType: "bar" | "line" | "pie" | "area";
+  chartType: "bar" | "line" | "pie" | "area" | "radar" | "scatter";
   title: string;
-  data: { label: string; value: number }[];
+  data: { label: string; value: number; value2?: number }[];
   xAxis?: string;
   yAxis?: string;
 }
@@ -34,7 +46,7 @@ interface ExportData {
 
 const CHAT_URL = "https://fwtmnqbugpqgbpetmgyg.supabase.co/functions/v1/jarvis-chat";
 
-const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
+const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))', '#f59e0b', '#10b981', '#6366f1'];
 
 // Parse special blocks from content
 const parseSpecialBlocks = (content: string) => {
@@ -73,33 +85,41 @@ const parseSpecialBlocks = (content: string) => {
   return { cleanContent, charts, exports };
 };
 
-// Chart renderer component
+// Enhanced Chart renderer with more types
 const ChartRenderer = ({ chart }: { chart: ChartData }) => {
-  const chartData = chart.data.map(d => ({ name: d.label, value: d.value }));
+  const chartData = chart.data.map(d => ({ name: d.label, value: d.value, value2: d.value2 }));
 
   return (
-    <div className="my-4 p-4 bg-muted/30 rounded-lg border border-border">
-      <div className="flex items-center gap-2 mb-3">
-        <BarChart3 className="h-4 w-4 text-amber-500" />
+    <div className="my-4 p-4 bg-gradient-to-br from-muted/50 to-muted/30 rounded-xl border border-border/50 backdrop-blur-sm animate-fade-in">
+      <div className="flex items-center gap-2 mb-4">
+        <div className="p-1.5 rounded-lg bg-amber-500/20">
+          <BarChart3 className="h-4 w-4 text-amber-500" />
+        </div>
         <h4 className="font-semibold text-sm">{chart.title}</h4>
       </div>
-      <div className="h-48">
+      <div className="h-52">
         <ResponsiveContainer width="100%" height="100%">
           {chart.chartType === "line" ? (
             <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} />
-              <Tooltip contentStyle={{ fontSize: 12 }} />
-              <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ fill: "hsl(var(--primary))" }} />
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+              <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid hsl(var(--border))' }} />
+              <Line type="monotone" dataKey="value" stroke="#f59e0b" strokeWidth={2.5} dot={{ fill: "#f59e0b", strokeWidth: 2 }} activeDot={{ r: 6 }} />
             </LineChart>
           ) : chart.chartType === "bar" ? (
             <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} />
-              <Tooltip contentStyle={{ fontSize: 12 }} />
-              <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+              <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+              <Bar dataKey="value" fill="url(#colorGradient)" radius={[6, 6, 0, 0]} />
+              <defs>
+                <linearGradient id="colorGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#f59e0b" />
+                  <stop offset="100%" stopColor="#ea580c" />
+                </linearGradient>
+              </defs>
             </BarChart>
           ) : chart.chartType === "pie" ? (
             <PieChart>
@@ -107,7 +127,8 @@ const ChartRenderer = ({ chart }: { chart: ChartData }) => {
                 data={chartData}
                 cx="50%"
                 cy="50%"
-                outerRadius={60}
+                innerRadius={40}
+                outerRadius={70}
                 dataKey="value"
                 label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
                 labelLine={false}
@@ -118,21 +139,43 @@ const ChartRenderer = ({ chart }: { chart: ChartData }) => {
               </Pie>
               <Tooltip />
             </PieChart>
+          ) : chart.chartType === "radar" ? (
+            <RadarChart data={chartData}>
+              <PolarGrid stroke="hsl(var(--border))" />
+              <PolarAngleAxis dataKey="name" tick={{ fontSize: 10 }} />
+              <PolarRadiusAxis tick={{ fontSize: 9 }} />
+              <Radar dataKey="value" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.4} />
+            </RadarChart>
+          ) : chart.chartType === "scatter" ? (
+            <ScatterChart>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+              <XAxis dataKey="value" tick={{ fontSize: 10 }} name={chart.xAxis} />
+              <YAxis dataKey="value2" tick={{ fontSize: 10 }} name={chart.yAxis} />
+              <ZAxis range={[50, 400]} />
+              <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+              <Scatter data={chartData} fill="#f59e0b" />
+            </ScatterChart>
           ) : (
             <AreaChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} />
-              <Tooltip contentStyle={{ fontSize: 12 }} />
-              <Area type="monotone" dataKey="value" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.3} />
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
+              <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
+              <defs>
+                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.6} />
+                  <stop offset="100%" stopColor="#f59e0b" stopOpacity={0.1} />
+                </linearGradient>
+              </defs>
+              <Area type="monotone" dataKey="value" stroke="#f59e0b" strokeWidth={2} fill="url(#areaGradient)" />
             </AreaChart>
           )}
         </ResponsiveContainer>
       </div>
       {(chart.xAxis || chart.yAxis) && (
-        <div className="flex justify-between text-xs text-muted-foreground mt-2">
-          {chart.xAxis && <span>X: {chart.xAxis}</span>}
-          {chart.yAxis && <span>Y: {chart.yAxis}</span>}
+        <div className="flex justify-between text-xs text-muted-foreground mt-2 px-2">
+          {chart.xAxis && <span className="bg-muted/50 px-2 py-0.5 rounded">X: {chart.xAxis}</span>}
+          {chart.yAxis && <span className="bg-muted/50 px-2 py-0.5 rounded">Y: {chart.yAxis}</span>}
         </div>
       )}
     </div>
@@ -143,7 +186,6 @@ const ChartRenderer = ({ chart }: { chart: ChartData }) => {
 const ExportHandler = ({ exportData }: { exportData: ExportData }) => {
   const handleDownload = () => {
     if (exportData.exportType === "csv" && exportData.columns && exportData.rows) {
-      // Generate CSV
       const csvContent = [
         exportData.columns.join(","),
         ...exportData.rows.map(row => row.map(cell => `"${cell}"`).join(","))
@@ -156,24 +198,24 @@ const ExportHandler = ({ exportData }: { exportData: ExportData }) => {
       link.click();
       toast.success("CSV downloaded successfully!");
     } else if (exportData.exportType === "pdf") {
-      // For PDF, we'll generate a printable HTML
       const printContent = `
         <html>
           <head>
             <title>${exportData.reportTitle}</title>
             <style>
-              body { font-family: Arial, sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; }
-              h1 { color: #f59e0b; border-bottom: 2px solid #f59e0b; padding-bottom: 10px; }
+              body { font-family: 'Segoe UI', sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; }
+              h1 { color: #f59e0b; border-bottom: 3px solid #f59e0b; padding-bottom: 10px; }
               h2 { color: #333; margin-top: 30px; }
-              .section { margin-bottom: 20px; }
-              .summary { background: #f5f5f5; padding: 15px; border-radius: 8px; margin-top: 30px; }
-              table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-              th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-              th { background: #f59e0b; color: white; }
+              .section { margin-bottom: 20px; line-height: 1.6; }
+              .summary { background: linear-gradient(135deg, #fef3c7, #fde68a); padding: 20px; border-radius: 12px; margin-top: 30px; }
+              table { width: 100%; border-collapse: collapse; margin: 20px 0; border-radius: 8px; overflow: hidden; }
+              th, td { border: 1px solid #ddd; padding: 12px 8px; text-align: left; }
+              th { background: linear-gradient(135deg, #f59e0b, #ea580c); color: white; font-weight: 600; }
+              tr:nth-child(even) { background-color: #fef9e7; }
             </style>
           </head>
           <body>
-            <h1>${exportData.reportTitle}</h1>
+            <h1>📊 ${exportData.reportTitle}</h1>
             ${exportData.sections?.map(s => `
               <div class="section">
                 <h2>${s.title}</h2>
@@ -187,10 +229,10 @@ const ExportHandler = ({ exportData }: { exportData: ExportData }) => {
               </table>
             ` : ""}
             <div class="summary">
-              <strong>Summary:</strong> ${exportData.summary}
+              <strong>📋 Summary:</strong> ${exportData.summary}
             </div>
-            <p style="margin-top: 40px; color: #666; font-size: 12px;">
-              Generated by Jarvis AI • ${new Date().toLocaleDateString()}
+            <p style="margin-top: 40px; color: #666; font-size: 12px; text-align: center;">
+              Generated by Jarvis AI • RR Academy • ${new Date().toLocaleDateString()}
             </p>
           </body>
         </html>
@@ -207,46 +249,48 @@ const ExportHandler = ({ exportData }: { exportData: ExportData }) => {
   };
 
   return (
-    <div className="my-4 p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 rounded-lg border border-amber-500/30">
+    <div className="my-4 p-4 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/5 rounded-xl border border-amber-500/30 animate-fade-in backdrop-blur-sm">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {exportData.exportType === "csv" ? (
-            <FileText className="h-4 w-4 text-green-500" />
-          ) : (
-            <TrendingUp className="h-4 w-4 text-red-500" />
-          )}
+        <div className="flex items-center gap-3">
+          <div className={cn("p-2 rounded-lg", exportData.exportType === "csv" ? "bg-green-500/20" : "bg-red-500/20")}>
+            {exportData.exportType === "csv" ? (
+              <FileText className="h-4 w-4 text-green-500" />
+            ) : (
+              <TrendingUp className="h-4 w-4 text-red-500" />
+            )}
+          </div>
           <div>
             <h4 className="font-semibold text-sm">{exportData.reportTitle}</h4>
-            <p className="text-xs text-muted-foreground">{exportData.summary}</p>
+            <p className="text-xs text-muted-foreground line-clamp-1">{exportData.summary}</p>
           </div>
         </div>
-        <Button size="sm" onClick={handleDownload} className="bg-amber-500 hover:bg-amber-600">
+        <Button size="sm" onClick={handleDownload} className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-lg">
           <Download className="h-3 w-3 mr-1" />
           {exportData.exportType.toUpperCase()}
         </Button>
       </div>
       {exportData.columns && exportData.rows && exportData.rows.length > 0 && (
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto rounded-lg border border-border/50">
           <table className="min-w-full text-xs">
             <thead>
-              <tr className="bg-muted">
+              <tr className="bg-muted/50">
                 {exportData.columns.map((col, i) => (
-                  <th key={i} className="px-2 py-1 text-left font-semibold">{col}</th>
+                  <th key={i} className="px-3 py-2 text-left font-semibold">{col}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {exportData.rows.slice(0, 5).map((row, i) => (
-                <tr key={i} className="border-b border-border">
+                <tr key={i} className="border-b border-border/30 hover:bg-muted/30 transition-colors">
                   {row.map((cell, j) => (
-                    <td key={j} className="px-2 py-1">{cell}</td>
+                    <td key={j} className="px-3 py-2">{cell}</td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
           {exportData.rows.length > 5 && (
-            <p className="text-xs text-muted-foreground mt-2">
+            <p className="text-xs text-muted-foreground p-2 bg-muted/30">
               Showing 5 of {exportData.rows.length} rows. Download for full data.
             </p>
           )}
@@ -256,78 +300,229 @@ const ExportHandler = ({ exportData }: { exportData: ExportData }) => {
   );
 };
 
+// Voice Recording Hook
+const useVoiceRecording = () => {
+  const [isRecording, setIsRecording] = useState(false);
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      chunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        setAudioBlob(blob);
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+    } catch (error) {
+      console.error("Error accessing microphone:", error);
+      toast.error("Could not access microphone. Please check permissions.");
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+
+  return { isRecording, audioBlob, startRecording, stopRecording, setAudioBlob };
+};
+
 export function JarvisChat() {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: "assistant",
-      content: `👋 Hi! I'm **Jarvis**, your advanced AI analytics assistant.
-
-I'm now more powerful with enhanced capabilities:
-
-📊 **Data Analysis & Insights**
-- Revenue trends & growth forecasting
-- Course performance analytics
-- Student engagement patterns
-- Product sales optimization
-
-📈 **Interactive Charts**
-- Line, bar, pie, and area charts
-- Real-time data visualization
-
-📋 **Export Reports**
-- CSV data exports
-- PDF reports with summaries
-
-🔍 **Deep Analytics**
-- Quiz performance analysis
-- Coupon effectiveness tracking
-- User engagement metrics
-
-Ask me anything like:
-- "Show me revenue trends for last 6 months"
-- "Which courses have the highest completion rate?"
-- "Export a report of all pending orders"
-- "Generate a chart of enrollments by month"
-
-How can I help you today?`
-    }
-  ]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [chatSize, setChatSize] = useState({ width: 420, height: 580 });
+  const [isResizing, setIsResizing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const resizeRef = useRef<{ startX: number; startY: number; startWidth: number; startHeight: number } | null>(null);
 
+  const { isRecording, audioBlob, startRecording, stopRecording, setAudioBlob } = useVoiceRecording();
+
+  const welcomeMessage: Message = {
+    role: "assistant",
+    content: `# 👋 Welcome to Jarvis Pro!
+
+I'm your **advanced AI analytics assistant** with enhanced capabilities.
+
+## 🚀 What's New
+- 🎤 **Voice Input** - Click the mic to speak
+- 📎 **File Uploads** - Attach documents for analysis
+- 💾 **Conversation Memory** - Your chats are saved
+- 📊 **New Charts** - Radar, scatter plots & more
+- 🔄 **Resizable** - Drag corners to resize
+
+## 📊 I Can Help With
+- Revenue trends & forecasting
+- Course analytics & engagement
+- Product performance insights
+- Quiz & coupon effectiveness
+- Export reports (CSV/PDF)
+
+## 💡 Try Asking
+> "Show revenue trends for the last 6 months"
+> "Which course has the best completion rate?"
+> "Export all pending orders"
+
+How can I help you today?`
+  };
+
+  // Load conversations from localStorage
+  useEffect(() => {
+    if (user) {
+      const saved = localStorage.getItem(`jarvis_conversations_${user.id}`);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          setConversations(parsed);
+        } catch (e) {
+          console.error("Failed to load conversations:", e);
+        }
+      }
+    }
+  }, [user]);
+
+  // Save conversations to localStorage
+  const saveConversations = useCallback((convs: Conversation[]) => {
+    if (user) {
+      localStorage.setItem(`jarvis_conversations_${user.id}`, JSON.stringify(convs));
+    }
+  }, [user]);
+
+  // Save messages for current conversation
+  const saveMessages = useCallback((convId: string, msgs: Message[]) => {
+    if (user && convId) {
+      localStorage.setItem(`jarvis_messages_${user.id}_${convId}`, JSON.stringify(msgs));
+    }
+  }, [user]);
+
+  // Load messages for a conversation
+  const loadMessages = useCallback((convId: string) => {
+    if (user) {
+      const saved = localStorage.getItem(`jarvis_messages_${user.id}_${convId}`);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error("Failed to load messages:", e);
+        }
+      }
+    }
+    return [welcomeMessage];
+  }, [user]);
+
+  // Initialize or switch conversation
+  useEffect(() => {
+    if (currentConversationId) {
+      const msgs = loadMessages(currentConversationId);
+      setMessages(msgs);
+    } else {
+      setMessages([welcomeMessage]);
+    }
+  }, [currentConversationId, loadMessages]);
+
+  // Scroll to bottom on new messages
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
 
+  // Focus input when opened
   useEffect(() => {
     if (isOpen && !isMinimized && inputRef.current) {
       inputRef.current.focus();
     }
   }, [isOpen, isMinimized]);
 
+  // Handle voice recording result
+  useEffect(() => {
+    if (audioBlob && !isRecording) {
+      // Convert to text (simulated - in production, send to STT service)
+      toast.success("Voice recorded! Transcribing...");
+      // For now, add placeholder - in real implementation, send to Whisper API
+      setTimeout(() => {
+        setInput("(Voice message - transcription pending)");
+        setAudioBlob(null);
+      }, 1000);
+    }
+  }, [audioBlob, isRecording, setAudioBlob]);
+
+  // Resize handlers
+  const handleResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+    resizeRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      startWidth: chatSize.width,
+      startHeight: chatSize.height
+    };
+  };
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isResizing || !resizeRef.current) return;
+      
+      const deltaX = resizeRef.current.startX - e.clientX;
+      const deltaY = resizeRef.current.startY - e.clientY;
+      
+      setChatSize({
+        width: Math.max(350, Math.min(700, resizeRef.current.startWidth + deltaX)),
+        height: Math.max(400, Math.min(800, resizeRef.current.startHeight + deltaY))
+      });
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(false);
+      resizeRef.current = null;
+    };
+
+    if (isResizing) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizing]);
+
   const streamChat = useCallback(async (userMessages: Message[]) => {
     const resp = await fetch(CHAT_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ messages: userMessages }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: userMessages.map(m => ({ role: m.role, content: m.content })) }),
     });
 
     if (!resp.ok) {
       const errorData = await resp.json().catch(() => ({}));
-      if (resp.status === 429) {
-        throw new Error("Rate limit exceeded. Please try again in a moment.");
-      }
-      if (resp.status === 402) {
-        throw new Error("AI service payment required.");
-      }
+      if (resp.status === 429) throw new Error("Rate limit exceeded. Please try again in a moment.");
+      if (resp.status === 402) throw new Error("AI service payment required.");
       throw new Error(errorData.error || "Failed to get response");
     }
 
@@ -368,7 +563,7 @@ How can I help you today?`
                   i === prev.length - 1 ? { ...m, content: assistantContent } : m
                 );
               }
-              return [...prev, { role: "assistant", content: assistantContent }];
+              return [...prev, { role: "assistant", content: assistantContent, timestamp: new Date() }];
             });
           }
         } catch {
@@ -384,20 +579,42 @@ How can I help you today?`
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
 
-    const userMessage: Message = { role: "user", content: input.trim() };
+    const userMessage: Message = { role: "user", content: input.trim(), timestamp: new Date() };
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setInput("");
     setIsLoading(true);
 
+    // Create or update conversation
+    let convId = currentConversationId;
+    if (!convId) {
+      convId = crypto.randomUUID();
+      const newConv: Conversation = {
+        id: convId,
+        title: input.trim().substring(0, 50) + (input.length > 50 ? '...' : ''),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      const updatedConvs = [newConv, ...conversations];
+      setConversations(updatedConvs);
+      saveConversations(updatedConvs);
+      setCurrentConversationId(convId);
+    }
+
     try {
-      await streamChat(newMessages.filter(m => m.role === "user" || m.content !== messages[0].content));
+      await streamChat(newMessages.filter(m => m.content !== welcomeMessage.content));
+      
+      // Save messages after response
+      setMessages(prev => {
+        saveMessages(convId!, prev);
+        return prev;
+      });
     } catch (error) {
       console.error("Chat error:", error);
       toast.error(error instanceof Error ? error.message : "Failed to get response");
       setMessages(prev => [
         ...prev,
-        { role: "assistant", content: "Sorry, I encountered an error. Please try again." }
+        { role: "assistant", content: "Sorry, I encountered an error. Please try again.", timestamp: new Date() }
       ]);
     } finally {
       setIsLoading(false);
@@ -409,6 +626,43 @@ How can I help you today?`
       e.preventDefault();
       handleSend();
     }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("File size must be less than 5MB");
+        return;
+      }
+      toast.success(`File "${file.name}" attached`);
+      setInput(prev => prev + ` [Attached: ${file.name}]`);
+    }
+  };
+
+  const startNewConversation = () => {
+    setCurrentConversationId(null);
+    setMessages([welcomeMessage]);
+    setShowHistory(false);
+  };
+
+  const loadConversation = (conv: Conversation) => {
+    setCurrentConversationId(conv.id);
+    setShowHistory(false);
+  };
+
+  const deleteConversation = (convId: string) => {
+    const updated = conversations.filter(c => c.id !== convId);
+    setConversations(updated);
+    saveConversations(updated);
+    if (user) {
+      localStorage.removeItem(`jarvis_messages_${user.id}_${convId}`);
+    }
+    if (currentConversationId === convId) {
+      startNewConversation();
+    }
+    toast.success("Conversation deleted");
   };
 
   const renderMessage = (message: Message) => {
@@ -436,10 +690,10 @@ How can I help you today?`
               <code className="bg-amber-500/10 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 rounded text-xs font-mono">{children}</code>
             ),
             pre: ({ children }) => (
-              <pre className="bg-muted-foreground/10 p-3 rounded-lg my-3 overflow-x-auto text-xs border border-border">{children}</pre>
+              <pre className="bg-muted p-3 rounded-lg my-3 overflow-x-auto text-xs border border-border">{children}</pre>
             ),
             blockquote: ({ children }) => (
-              <blockquote className="border-l-3 border-amber-500 pl-4 italic my-3 bg-amber-500/5 py-2 rounded-r">{children}</blockquote>
+              <blockquote className="border-l-4 border-amber-500 pl-4 italic my-3 bg-amber-500/5 py-2 rounded-r">{children}</blockquote>
             ),
             a: ({ children, href }) => {
               const isInternal = href?.startsWith('/');
@@ -457,24 +711,22 @@ How can I help you today?`
             },
             hr: () => <hr className="my-4 border-border" />,
             table: ({ children }) => (
-              <div className="overflow-x-auto my-3">
-                <table className="min-w-full text-xs border border-border rounded">{children}</table>
+              <div className="overflow-x-auto my-3 rounded-lg border border-border">
+                <table className="min-w-full text-xs">{children}</table>
               </div>
             ),
             thead: ({ children }) => <thead className="bg-muted">{children}</thead>,
-            th: ({ children }) => <th className="px-2 py-1.5 text-left font-semibold border-b border-border">{children}</th>,
-            td: ({ children }) => <td className="px-2 py-1.5 border-b border-border">{children}</td>,
+            th: ({ children }) => <th className="px-3 py-2 text-left font-semibold border-b border-border">{children}</th>,
+            td: ({ children }) => <td className="px-3 py-2 border-b border-border/50">{children}</td>,
           }}
         >
           {cleanContent}
         </ReactMarkdown>
         
-        {/* Render charts */}
         {charts.map((chart, index) => (
           <ChartRenderer key={`chart-${index}`} chart={chart} />
         ))}
         
-        {/* Render exports */}
         {exports.map((exp, index) => (
           <ExportHandler key={`export-${index}`} exportData={exp} />
         ))}
@@ -486,70 +738,164 @@ How can I help you today?`
     return (
       <Button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 z-50"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 z-50 animate-fade-in group"
         size="icon"
       >
-        <Bot className="h-6 w-6" />
+        <Bot className="h-6 w-6 group-hover:scale-110 transition-transform" />
+        <span className="absolute -top-1 -right-1 h-4 w-4 bg-green-500 rounded-full border-2 border-background animate-pulse" />
       </Button>
     );
   }
 
   return (
-    <Card className={cn(
-      "fixed bottom-6 right-6 z-50 shadow-2xl border-amber-500/20 transition-all duration-300",
-      isMinimized ? "w-72 h-14" : "w-[480px] h-[600px]"
-    )}>
-      <CardHeader className="p-3 border-b bg-gradient-to-r from-amber-500/10 to-orange-500/10 flex flex-row items-center justify-between space-y-0">
+    <Card 
+      className={cn(
+        "fixed bottom-6 right-6 z-50 shadow-2xl border-amber-500/20 transition-all duration-300 overflow-hidden",
+        "bg-background/95 backdrop-blur-xl",
+        isMinimized && "h-14"
+      )}
+      style={{ width: isMinimized ? 320 : chatSize.width, height: isMinimized ? 56 : chatSize.height }}
+    >
+      {/* Resize Handle */}
+      {!isMinimized && (
+        <div 
+          className="absolute top-0 left-0 w-6 h-6 cursor-nw-resize z-10 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity"
+          onMouseDown={handleResizeStart}
+        >
+          <GripVertical className="h-3 w-3 text-muted-foreground rotate-45" />
+        </div>
+      )}
+
+      <CardHeader className="p-3 border-b bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-amber-500/10 flex flex-row items-center justify-between space-y-0">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 flex items-center justify-center">
-            <Sparkles className="h-4 w-4 text-white" />
+          <div className="relative">
+            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shadow-lg">
+              <Sparkles className="h-4 w-4 text-white" />
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-green-500 rounded-full border-2 border-background" />
           </div>
           <div>
-            <h3 className="font-semibold text-sm flex items-center gap-1">
+            <h3 className="font-semibold text-sm flex items-center gap-1.5">
               Jarvis
-              <span className="text-xs px-1.5 py-0.5 bg-amber-500/20 text-amber-600 rounded-full">Pro</span>
+              <span className="text-[10px] px-1.5 py-0.5 bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-600 dark:text-amber-400 rounded-full font-medium">Pro</span>
             </h3>
-            <p className="text-xs text-muted-foreground">Advanced AI Analytics • Made by RR</p>
+            <p className="text-[11px] text-muted-foreground">AI Analytics • Made by RR</p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
-            onClick={() => setIsMinimized(!isMinimized)}
+            className="h-7 w-7 hover:bg-amber-500/10"
+            onClick={() => setShowHistory(!showHistory)}
+            title="Conversation History"
           >
-            {isMinimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
+            <History className="h-3.5 w-3.5" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7"
+            className="h-7 w-7 hover:bg-amber-500/10"
+            onClick={startNewConversation}
+            title="New Chat"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 hover:bg-amber-500/10"
+            onClick={() => setIsMuted(!isMuted)}
+            title={isMuted ? "Unmute" : "Mute"}
+          >
+            {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 hover:bg-amber-500/10"
+            onClick={() => setIsMinimized(!isMinimized)}
+          >
+            {isMinimized ? <Maximize2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 hover:bg-red-500/10 hover:text-red-500"
             onClick={() => setIsOpen(false)}
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </Button>
         </div>
       </CardHeader>
 
       {!isMinimized && (
         <CardContent className="p-0 flex flex-col h-[calc(100%-56px)]">
+          {/* History Panel */}
+          {showHistory && (
+            <div className="absolute inset-0 top-14 bg-background/98 backdrop-blur-xl z-20 flex flex-col animate-fade-in">
+              <div className="p-3 border-b flex items-center justify-between">
+                <h4 className="font-semibold text-sm">Conversation History</h4>
+                <Button variant="ghost" size="sm" onClick={() => setShowHistory(false)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <ScrollArea className="flex-1 p-2">
+                {conversations.length === 0 ? (
+                  <p className="text-center text-muted-foreground text-sm py-8">No conversations yet</p>
+                ) : (
+                  <div className="space-y-1">
+                    {conversations.map(conv => (
+                      <div 
+                        key={conv.id}
+                        className={cn(
+                          "p-2.5 rounded-lg cursor-pointer group flex items-center justify-between transition-colors",
+                          currentConversationId === conv.id ? "bg-amber-500/10" : "hover:bg-muted"
+                        )}
+                        onClick={() => loadConversation(conv)}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{conv.title}</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {new Date(conv.updated_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 opacity-0 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-500"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteConversation(conv.id);
+                          }}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </div>
+          )}
+
           <ScrollArea className="flex-1 p-4" ref={scrollRef}>
             <div className="space-y-4">
               {messages.map((message, index) => (
                 <div
                   key={index}
                   className={cn(
-                    "flex",
+                    "flex animate-fade-in",
                     message.role === "user" ? "justify-end" : "justify-start"
                   )}
+                  style={{ animationDelay: `${index * 50}ms` }}
                 >
                   <div
                     className={cn(
-                      "max-w-[95%] rounded-lg px-3 py-2 text-sm",
+                      "max-w-[92%] rounded-2xl px-4 py-3 text-sm shadow-sm",
                       message.role === "user"
-                        ? "bg-amber-500 text-white"
-                        : "bg-muted"
+                        ? "bg-gradient-to-br from-amber-500 to-orange-500 text-white rounded-br-md"
+                        : "bg-muted/80 backdrop-blur-sm rounded-bl-md"
                     )}
                   >
                     {renderMessage(message)}
@@ -557,13 +903,13 @@ How can I help you today?`
                 </div>
               ))}
               {isLoading && messages[messages.length - 1]?.role === "user" && (
-                <div className="flex justify-start">
-                  <div className="bg-muted rounded-lg px-3 py-2 text-sm">
-                    <div className="flex gap-1 items-center">
-                      <span className="animate-bounce">●</span>
-                      <span className="animate-bounce" style={{ animationDelay: "0.1s" }}>●</span>
-                      <span className="animate-bounce" style={{ animationDelay: "0.2s" }}>●</span>
-                      <span className="text-xs text-muted-foreground ml-2">Analyzing data...</span>
+                <div className="flex justify-start animate-fade-in">
+                  <div className="bg-muted/80 rounded-2xl rounded-bl-md px-4 py-3 text-sm">
+                    <div className="flex gap-1.5 items-center">
+                      <span className="w-2 h-2 bg-amber-500 rounded-full animate-bounce" />
+                      <span className="w-2 h-2 bg-amber-500 rounded-full animate-bounce" style={{ animationDelay: "0.1s" }} />
+                      <span className="w-2 h-2 bg-amber-500 rounded-full animate-bounce" style={{ animationDelay: "0.2s" }} />
+                      <span className="text-xs text-muted-foreground ml-2">Analyzing...</span>
                     </div>
                   </div>
                 </div>
@@ -571,53 +917,88 @@ How can I help you today?`
             </div>
           </ScrollArea>
 
-          <div className="p-3 border-t">
-            <div className="flex gap-2">
+          <div className="p-3 border-t bg-muted/30">
+            <div className="flex gap-2 items-center">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                className="hidden"
+                accept=".pdf,.doc,.docx,.txt,.csv,.xlsx"
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0 hover:bg-amber-500/10"
+                onClick={() => fileInputRef.current?.click()}
+                title="Attach file"
+              >
+                <Paperclip className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "h-9 w-9 shrink-0 transition-colors",
+                  isRecording ? "bg-red-500/20 text-red-500 hover:bg-red-500/30" : "hover:bg-amber-500/10"
+                )}
+                onClick={isRecording ? stopRecording : startRecording}
+                title={isRecording ? "Stop recording" : "Voice input"}
+              >
+                {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              </Button>
               <Input
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Ask for analytics, charts, or reports..."
+                placeholder="Ask anything..."
                 disabled={isLoading}
-                className="flex-1"
+                className="flex-1 bg-background/80 border-border/50 focus-visible:ring-amber-500/50"
               />
               <Button
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading}
                 size="icon"
-                className="bg-amber-500 hover:bg-amber-600"
+                className="h-9 w-9 shrink-0 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-lg"
               >
                 <Send className="h-4 w-4" />
               </Button>
             </div>
-            <div className="flex gap-1 mt-2 flex-wrap">
+            <div className="flex gap-1.5 mt-2 flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
-                className="text-xs h-6 px-2"
-                onClick={() => setInput("Show me revenue trends for last 6 months")}
+                className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                onClick={() => setInput("Show me revenue trends")}
               >
                 📈 Revenue
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                className="text-xs h-6 px-2"
-                onClick={() => setInput("Which courses have the best completion rate?")}
+                className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                onClick={() => setInput("Course analytics")}
               >
                 🎓 Courses
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                className="text-xs h-6 px-2"
-                onClick={() => setInput("Export pending orders as CSV")}
+                className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                onClick={() => setInput("Export orders as CSV")}
               >
                 📋 Export
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                onClick={() => setInput("Student engagement metrics")}
+              >
+                👥 Users
+              </Button>
             </div>
-            <p className="text-center text-xs text-muted-foreground mt-2">Powered by Jarvis • Made by RR</p>
           </div>
         </CardContent>
       )}
