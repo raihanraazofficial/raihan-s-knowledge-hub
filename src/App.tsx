@@ -50,6 +50,7 @@ import PostEditor from "./pages/admin/PostEditor";
 import AdminCourses from "./pages/admin/AdminCourses";
 import CourseEditor from "./pages/admin/CourseEditor";
 import AdminProducts from "./pages/admin/AdminProducts";
+import AdminInventoryAnalytics from "./pages/admin/AdminInventoryAnalytics";
 import CertificateTemplates from "./pages/admin/CertificateTemplates";
 import AdminBadges from "./pages/admin/AdminBadges";
 import AdminCoupons from "./pages/admin/AdminCoupons";
@@ -121,6 +122,7 @@ const App = () => (
               <Route path="courses" element={<AdminCourses />} />
               <Route path="courses/:id" element={<CourseEditor />} />
               <Route path="products" element={<AdminProducts />} />
+              <Route path="inventory" element={<AdminInventoryAnalytics />} />
               <Route path="certificates" element={<CertificateTemplates />} />
               <Route path="badges" element={<AdminBadges />} />
               <Route path="coupons" element={<AdminCoupons />} />

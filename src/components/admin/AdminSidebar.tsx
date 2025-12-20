@@ -46,6 +46,7 @@ const managementItems = [
   { title: 'Courses', url: '/admin/courses', icon: BookOpen },
   { title: 'Blog Posts', url: '/admin/posts', icon: FileText },
   { title: 'Products', url: '/admin/products', icon: Package },
+  { title: 'Inventory', url: '/admin/inventory', icon: TrendingUp },
   { title: 'Certificates', url: '/admin/certificates', icon: Award },
   { title: 'Badges', url: '/admin/badges', icon: Trophy },
   { title: 'Coupons', url: '/admin/coupons', icon: Ticket },
