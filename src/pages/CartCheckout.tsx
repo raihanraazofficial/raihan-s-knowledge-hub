@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,12 +12,15 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useCart } from '@/hooks/useCart';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Trash2, Tag, X, MessageCircle } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Loader2, Smartphone, CreditCard, CheckCircle, Trash2, Tag, X, MessageCircle, Bookmark, BookmarkCheck, Sparkles } from 'lucide-react';
 
 export default function CartCheckout() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { items, removeItem, clearCart, totalPrice } = useCart();
   const [loading, setLoading] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
@@ -37,8 +40,117 @@ export default function CartCheckout() {
   const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
+  const [eligibleItemIds, setEligibleItemIds] = useState<Set<string>>(new Set());
 
   const finalPrice = Math.max(0, totalPrice - discountAmount);
+
+  // Fetch saved coupons for the user
+  const { data: savedCoupons = [] } = useQuery({
+    queryKey: ['saved-coupons', user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('saved_coupons')
+        .select('*, coupons(*)')
+        .eq('user_id', user.id);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  // Auto-apply coupon from URL parameter
+  useEffect(() => {
+    const urlCoupon = searchParams.get('coupon');
+    if (urlCoupon && !appliedCoupon && items.length > 0) {
+      setCouponCode(urlCoupon.toUpperCase());
+      // Trigger apply after setting the code
+      setTimeout(() => {
+        const applyBtn = document.getElementById('apply-coupon-btn');
+        if (applyBtn) applyBtn.click();
+      }, 500);
+    }
+  }, [searchParams, items.length]);
+
+  // Helper to check item eligibility
+  const checkItemEligibility = (coupon: any) => {
+    const eligible = new Set<string>();
+    
+    if (!coupon) {
+      setEligibleItemIds(eligible);
+      return;
+    }
+
+    const courseItems = items.filter(item => item.type === 'course');
+    const productItems = items.filter(item => item.type === 'product');
+
+    // Check product type restrictions
+    if (coupon.product_type === 'course') {
+      courseItems.forEach(item => eligible.add(item.id));
+    } else if (coupon.product_type === 'product') {
+      productItems.forEach(item => eligible.add(item.id));
+    } else if (coupon.applicable_courses?.length > 0) {
+      courseItems.filter(item => coupon.applicable_courses.includes(item.id))
+        .forEach(item => eligible.add(item.id));
+    } else if (coupon.applicable_products?.length > 0) {
+      productItems.filter(item => coupon.applicable_products.includes(item.id))
+        .forEach(item => eligible.add(item.id));
+    } else {
+      // All items eligible
+      items.forEach(item => eligible.add(item.id));
+    }
+
+    setEligibleItemIds(eligible);
+  };
+
+  // Save coupon for later
+  const saveCoupon = async (couponId: string) => {
+    if (!user) {
+      toast({ title: 'Sign in required', description: 'Please sign in to save coupons.', variant: 'destructive' });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('saved_coupons')
+        .insert({ user_id: user.id, coupon_id: couponId });
+      
+      if (error) {
+        if (error.code === '23505') {
+          toast({ title: 'Already saved', description: 'This coupon is already in your saved list.' });
+        } else {
+          throw error;
+        }
+      } else {
+        toast({ title: 'Coupon saved!', description: 'You can use it later from your saved coupons.' });
+        queryClient.invalidateQueries({ queryKey: ['saved-coupons'] });
+      }
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    }
+  };
+
+  // Remove saved coupon
+  const removeSavedCoupon = async (couponId: string) => {
+    if (!user) return;
+
+    try {
+      await supabase
+        .from('saved_coupons')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('coupon_id', couponId);
+      
+      toast({ title: 'Coupon removed from saved' });
+      queryClient.invalidateQueries({ queryKey: ['saved-coupons'] });
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    }
+  };
+
+  const isCouponSaved = (couponId: string) => {
+    return savedCoupons.some((sc: any) => sc.coupon_id === couponId);
+  };
 
   const applyCoupon = async () => {
     if (!couponCode.trim()) return;
@@ -116,6 +228,7 @@ export default function CartCheckout() {
         
         setAppliedCoupon(coupon);
         setDiscountAmount(discount);
+        checkItemEligibility(coupon);
         toast({ title: 'Coupon applied!', description: `You saved ৳${discount.toFixed(0)} on eligible courses` });
         return;
       }
@@ -141,6 +254,7 @@ export default function CartCheckout() {
         
         setAppliedCoupon(coupon);
         setDiscountAmount(discount);
+        checkItemEligibility(coupon);
         toast({ title: 'Coupon applied!', description: `You saved ৳${discount.toFixed(0)} on eligible products` });
         return;
       }
@@ -156,6 +270,7 @@ export default function CartCheckout() {
 
       setAppliedCoupon(coupon);
       setDiscountAmount(discount);
+      checkItemEligibility(coupon);
       toast({ title: 'Coupon applied!', description: `You saved ৳${discount.toFixed(0)}` });
     } catch (error: any) {
       toast({ title: 'Error', description: error.message || 'Failed to apply coupon.', variant: 'destructive' });
@@ -168,6 +283,7 @@ export default function CartCheckout() {
     setAppliedCoupon(null);
     setDiscountAmount(0);
     setCouponCode('');
+    setEligibleItemIds(new Set());
     toast({ title: 'Coupon removed' });
   };
 
@@ -348,30 +464,52 @@ export default function CartCheckout() {
                 <CardTitle className="text-white">Cart Items ({items.length})</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {items.map(item => (
-                  <div key={item.id} className="flex gap-3 p-3 bg-slate-900/50 rounded-lg">
-                    <img
-                      src={item.image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=100&h=100&fit=crop'}
-                      alt={item.title}
-                      className="w-16 h-16 object-cover rounded"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-medium text-white line-clamp-2">{item.title}</h4>
-                      <Badge variant="outline" className="mt-1 text-xs border-slate-600 text-slate-400">
-                        {item.type === 'course' ? 'Course' : 'Product'}
-                      </Badge>
-                      <p className="text-amber-400 font-bold mt-1">৳{item.price}</p>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-red-400 hover:text-red-300"
-                      onClick={() => removeItem(item.id)}
+                {items.map(item => {
+                  const isEligible = eligibleItemIds.has(item.id);
+                  const showEligibility = appliedCoupon && eligibleItemIds.size > 0;
+                  
+                  return (
+                    <div 
+                      key={item.id} 
+                      className={`flex gap-3 p-3 rounded-lg relative ${
+                        showEligibility 
+                          ? isEligible 
+                            ? 'bg-emerald-500/10 border border-emerald-500/30' 
+                            : 'bg-slate-900/50 opacity-60'
+                          : 'bg-slate-900/50'
+                      }`}
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
+                      {showEligibility && isEligible && (
+                        <div className="absolute -top-2 -right-2">
+                          <Badge className="bg-emerald-500 text-white text-xs px-2 py-0.5">
+                            <Sparkles className="h-3 w-3 mr-1" />
+                            Eligible
+                          </Badge>
+                        </div>
+                      )}
+                      <img
+                        src={item.image || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=100&h=100&fit=crop'}
+                        alt={item.title}
+                        className="w-16 h-16 object-cover rounded"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-sm font-medium text-white line-clamp-2">{item.title}</h4>
+                        <Badge variant="outline" className="mt-1 text-xs border-slate-600 text-slate-400">
+                          {item.type === 'course' ? 'Course' : 'Product'}
+                        </Badge>
+                        <p className="text-amber-400 font-bold mt-1">৳{item.price}</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-red-400 hover:text-red-300"
+                        onClick={() => removeItem(item.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  );
+                })}
 
                 {/* Coupon Section */}
                 <div className="border-t border-slate-700 pt-4 space-y-3">
@@ -407,6 +545,7 @@ export default function CartCheckout() {
                         className="bg-slate-900 border-slate-700 text-white uppercase"
                       />
                       <Button
+                        id="apply-coupon-btn"
                         type="button"
                         onClick={applyCoupon}
                         disabled={couponLoading || !couponCode.trim()}
@@ -414,6 +553,65 @@ export default function CartCheckout() {
                       >
                         {couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Apply'}
                       </Button>
+                    </div>
+                  )}
+
+                  {/* Saved Coupons */}
+                  {user && savedCoupons.length > 0 && !appliedCoupon && (
+                    <div className="mt-3 space-y-2">
+                      <Label className="text-slate-400 text-xs flex items-center gap-1">
+                        <Bookmark className="h-3 w-3" />
+                        Saved Coupons
+                      </Label>
+                      {savedCoupons.map((saved: any) => (
+                        <div 
+                          key={saved.id} 
+                          className="flex items-center justify-between p-2 bg-slate-900/50 rounded border border-slate-700 hover:border-amber-500/50 cursor-pointer transition-colors"
+                          onClick={() => {
+                            setCouponCode(saved.coupons.code);
+                          }}
+                        >
+                          <div className="flex items-center gap-2">
+                            <Tag className="h-3 w-3 text-amber-400" />
+                            <span className="text-amber-400 font-mono text-sm">{saved.coupons.code}</span>
+                            <span className="text-xs text-slate-500">
+                              {saved.coupons.discount_type === 'percentage' 
+                                ? `${saved.coupons.discount_value}%` 
+                                : `৳${saved.coupons.discount_value}`}
+                            </span>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-slate-400 hover:text-red-400"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeSavedCoupon(saved.coupon_id);
+                            }}
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Save coupon button */}
+                  {appliedCoupon && user && !isCouponSaved(appliedCoupon.id) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full mt-2 text-slate-400 hover:text-amber-400"
+                      onClick={() => saveCoupon(appliedCoupon.id)}
+                    >
+                      <Bookmark className="h-4 w-4 mr-2" />
+                      Save coupon for later
+                    </Button>
+                  )}
+                  {appliedCoupon && user && isCouponSaved(appliedCoupon.id) && (
+                    <div className="flex items-center justify-center gap-1 mt-2 text-xs text-emerald-400">
+                      <BookmarkCheck className="h-3 w-3" />
+                      Coupon saved
                     </div>
                   )}
                 </div>
