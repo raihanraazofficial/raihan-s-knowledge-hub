@@ -237,25 +237,27 @@ export default function About() {
                   ) : (
                     <div className="space-y-4 text-muted-foreground text-lg leading-relaxed">
                       <p>
-                        I am <strong className="text-foreground">Raihan Uddin</strong>, known as <strong className="text-foreground">Raaz</strong>, 
-                        a Research Assistant at <strong className="text-foreground">BRAC University</strong> and an Electrical & Electronic 
-                        Engineering professional from Bangladesh.
+                        I am <strong className="text-foreground">Raihan Uddin Raaz</strong>, a researcher in Electrical and Electronic Engineering 
+                        with a strong focus on <strong className="text-amber-500">power systems</strong>, <strong className="text-amber-500">artificial intelligence</strong>, 
+                        and <strong className="text-amber-500">machine learning</strong>. I am currently working as a Research Assistant at 
+                        <strong className="text-foreground"> BRAC University</strong> where my research concentrates on power system analysis, 
+                        renewable energy integration, and data-driven optimization techniques.
                       </p>
                       <p>
-                        I completed my <strong className="text-foreground">B.Sc. in EEE</strong> (July 2023) and 
-                        <strong className="text-foreground"> M.Sc. in EEE</strong> (July 2025) from 
-                        <strong className="text-foreground"> American International University-Bangladesh (AIUB)</strong>, 
-                        where I was honored with the <strong className="text-amber-500">Dean's List</strong> for academic excellence 
-                        and the <strong className="text-amber-500">Dean's Award</strong> for the best capstone project.
+                        My academic background includes a <strong className="text-foreground">Master of Science</strong> and 
+                        <strong className="text-foreground"> Bachelor of Science</strong> in Electrical and Electronic Engineering from 
+                        <strong className="text-foreground"> American International University-Bangladesh (AIUB)</strong>, where I achieved 
+                        <strong className="text-amber-500"> Summa Cum Laude with Gold Medal and Highest Distinction</strong>. My research interests 
+                        lie at the intersection of modern power systems, advanced simulation tools, and intelligent algorithms, with particular 
+                        emphasis on AI and ML-based applications in power system operation, planning, and security.
                       </p>
                       <p>
-                        My capstone project, <strong className="text-foreground">"Deep Learning Based ATM-Booth Security System"</strong>, 
-                        showcased my expertise in applying AI/ML techniques to real-world security challenges.
-                      </p>
-                      <p>
-                        I also serve as an <strong className="text-foreground">Instructor</strong> for the 
-                        <strong className="text-foreground"> 8-Weeks Skill Development Program in Advanced Power System Analysis</strong> using 
-                        DIgSILENT PowerFactory, sharing my expertise with aspiring engineers.
+                        I have hands-on experience with industry-standard tools such as <strong className="text-foreground">DIgSILENT PowerFactory</strong>, 
+                        <strong className="text-foreground"> PSCAD</strong>, <strong className="text-foreground">ETAP</strong>, 
+                        <strong className="text-foreground"> MATLAB</strong>, and Python-based machine learning frameworks. Alongside research, 
+                        I am actively involved in teaching and training, where I instruct advanced power system analysis using professional 
+                        simulation environments. I am passionate about translating theoretical research into practical solutions that contribute 
+                        to sustainable and resilient energy systems.
                       </p>
                     </div>
                   )}
