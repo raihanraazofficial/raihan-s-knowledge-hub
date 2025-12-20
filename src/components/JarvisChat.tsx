@@ -300,47 +300,115 @@ const ExportHandler = ({ exportData }: { exportData: ExportData }) => {
   );
 };
 
-// Voice Recording Hook
-const useVoiceRecording = () => {
-  const [isRecording, setIsRecording] = useState(false);
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+// Voice Recognition Hook using Web Speech API (no API key needed)
+const useVoiceRecognition = (onTranscript: (text: string) => void) => {
+  const [isListening, setIsListening] = useState(false);
+  const [isSupported, setIsSupported] = useState(true);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
 
-  const startRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      chunksRef.current = [];
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setIsSupported(false);
+      return;
+    }
 
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
 
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
-        setAudioBlob(blob);
-        stream.getTracks().forEach(track => track.stop());
-      };
+    recognition.onresult = (event) => {
+      let finalTranscript = '';
+      let interimTranscript = '';
 
-      mediaRecorder.start();
-      setIsRecording(true);
-    } catch (error) {
-      console.error("Error accessing microphone:", error);
-      toast.error("Could not access microphone. Please check permissions.");
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+
+      if (finalTranscript) {
+        onTranscript(finalTranscript);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      console.error('Speech recognition error:', event.error);
+      if (event.error === 'not-allowed') {
+        toast.error('Microphone access denied. Please allow microphone permissions.');
+      } else if (event.error === 'no-speech') {
+        toast.info('No speech detected. Try again.');
+      } else {
+        toast.error(`Voice error: ${event.error}`);
+      }
+      setIsListening(false);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+  }, [onTranscript]);
+
+  const startListening = () => {
+    if (!isSupported) {
+      toast.error('Voice input is not supported in your browser. Try Chrome or Edge.');
+      return;
+    }
+    if (recognitionRef.current && !isListening) {
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+        toast.info('🎤 Listening... Speak now!');
+      } catch (error) {
+        console.error('Failed to start recognition:', error);
+        toast.error('Failed to start voice input');
+      }
     }
   };
 
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
+  const stopListening = () => {
+    if (recognitionRef.current && isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
     }
   };
 
-  return { isRecording, audioBlob, startRecording, stopRecording, setAudioBlob };
+  return { isListening, isSupported, startListening, stopListening };
 };
+
+// Add type declarations for Web Speech API
+interface SpeechRecognitionEvent extends Event {
+  resultIndex: number;
+  results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognitionErrorEvent extends Event {
+  error: string;
+}
+
+interface SpeechRecognition extends EventTarget {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: (event: SpeechRecognitionEvent) => void;
+  onerror: (event: SpeechRecognitionErrorEvent) => void;
+  onend: () => void;
+  start: () => void;
+  stop: () => void;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition: new () => SpeechRecognition;
+    webkitSpeechRecognition: new () => SpeechRecognition;
+  }
+}
 
 export function JarvisChat() {
   const { user } = useAuth();
@@ -360,7 +428,13 @@ export function JarvisChat() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resizeRef = useRef<{ startX: number; startY: number; startWidth: number; startHeight: number } | null>(null);
 
-  const { isRecording, audioBlob, startRecording, stopRecording, setAudioBlob } = useVoiceRecording();
+  // Voice recognition with callback to set input
+  const handleVoiceTranscript = useCallback((text: string) => {
+    setInput(prev => prev ? `${prev} ${text}` : text);
+    toast.success("Voice transcribed!");
+  }, []);
+  
+  const { isListening, isSupported, startListening, stopListening } = useVoiceRecognition(handleVoiceTranscript);
 
   const welcomeMessage: Message = {
     role: "assistant",
@@ -458,18 +532,6 @@ How can I help you today?`
     }
   }, [isOpen, isMinimized]);
 
-  // Handle voice recording result
-  useEffect(() => {
-    if (audioBlob && !isRecording) {
-      // Convert to text (simulated - in production, send to STT service)
-      toast.success("Voice recorded! Transcribing...");
-      // For now, add placeholder - in real implementation, send to Whisper API
-      setTimeout(() => {
-        setInput("(Voice message - transcription pending)");
-        setAudioBlob(null);
-      }, 1000);
-    }
-  }, [audioBlob, isRecording, setAudioBlob]);
 
   // Resize handlers
   const handleResizeStart = (e: React.MouseEvent) => {
@@ -940,12 +1002,14 @@ How can I help you today?`
                 size="icon"
                 className={cn(
                   "h-9 w-9 shrink-0 transition-colors",
-                  isRecording ? "bg-red-500/20 text-red-500 hover:bg-red-500/30" : "hover:bg-amber-500/10"
+                  isListening ? "bg-red-500/20 text-red-500 hover:bg-red-500/30" : "hover:bg-amber-500/10",
+                  !isSupported && "opacity-50 cursor-not-allowed"
                 )}
-                onClick={isRecording ? stopRecording : startRecording}
-                title={isRecording ? "Stop recording" : "Voice input"}
+                onClick={isListening ? stopListening : startListening}
+                title={!isSupported ? "Voice not supported in this browser" : isListening ? "Stop listening" : "Voice input"}
+                disabled={!isSupported}
               >
-                {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                {isListening ? <MicOff className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
               </Button>
               <Input
                 ref={inputRef}
