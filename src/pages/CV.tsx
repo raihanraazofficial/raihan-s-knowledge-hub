@@ -113,7 +113,7 @@ export default function CV() {
     },
     {
       title: "Instructor",
-      company: "8-Weeks Skill Development Program in Advanced Power System Analysis",
+      company: "8-Weeks Skill Development Program in Advanced Power System Analysis using DIgSILENT PowerFactory",
       period: "2025 - Present",
       responsibilities: [
         "Teaching Advanced Power System Analysis using DIgSILENT PowerFactory",
@@ -160,7 +160,7 @@ export default function CV() {
   const teaching = [
     {
       title: "Instructor",
-      program: "8-Weeks Skill Development Program in Advanced Power System Analysis",
+      program: "8-Weeks Skill Development Program in Advanced Power System Analysis using DIgSILENT PowerFactory",
       tool: "DIgSILENT PowerFactory",
       description: "Teaching advanced power system analysis techniques using industry-standard simulation software.",
       current: true,

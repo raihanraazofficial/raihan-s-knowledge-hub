@@ -239,7 +239,7 @@ serve(async (req) => {
 - Education: M.Sc. & B.Sc. in EEE from AIUB, Summa Cum Laude (Gold Medal) with Highest Distinction
 - Experience: 
   • Research Assistant at BRAC University (Current)
-  • Instructor for 8-Weeks Power System Analysis Program (2025-Present)
+  • Instructor for 8-Weeks Skill Development Program in Advanced Power System Analysis using DIgSILENT PowerFactory (2025-Present)
   • Research Associate at IWM - TARERAP Project under SREDA (World Bank funded)
   • Research Assistant at AIUB under Dr. Shameem Ahmad
   • Intern at DESCO
