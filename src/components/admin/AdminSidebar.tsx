@@ -17,7 +17,8 @@ import {
   FileUser,
   TrendingUp,
   Activity,
-  History
+  History,
+  Gift
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import {
@@ -49,6 +50,7 @@ const managementItems = [
   { title: 'Badges', url: '/admin/badges', icon: Trophy },
   { title: 'Coupons', url: '/admin/coupons', icon: Ticket },
   { title: 'Coupon Analytics', url: '/admin/coupon-analytics', icon: BarChart3 },
+  { title: 'Referral Analytics', url: '/admin/referral-analytics', icon: Gift },
 ];
 
 const contentItems = [
