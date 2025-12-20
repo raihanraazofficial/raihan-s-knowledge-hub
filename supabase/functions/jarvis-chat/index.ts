@@ -21,28 +21,36 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    // Create Supabase client for database queries
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
-    // Fetch context data from database
+    // Fetch ALL site data including projects, publications, blog
     const [
       coursesResult,
       productsResult,
       ordersResult,
       enrollmentsResult,
-      lessonsResult
+      lessonsResult,
+      projectsResult,
+      publicationsResult,
+      blogPostsResult,
+      reviewsResult,
+      changeLogsResult
     ] = await Promise.all([
-      supabase.from("courses").select("id, title, slug, price, students_count, rating, duration_hours, description"),
-      supabase.from("digital_resources").select("id, title, slug, price, stock_quantity, sales_count, category, is_physical, sku"),
-      supabase.from("orders").select("id, order_number, status, amount, product_type, customer_name, customer_email, customer_phone, shipment_status, tracking_number, created_at").order("created_at", { ascending: false }).limit(100),
-      supabase.from("enrollments").select("id, course_id, user_id, status, progress_percent, payment_status").limit(200),
-      supabase.from("course_lessons").select("id, course_id, title, lesson_type, duration_minutes, order_index, parent_id")
+      supabase.from("courses").select("id, title, slug, price, students_count, rating, duration_hours, description, original_price, is_featured, is_bestseller"),
+      supabase.from("digital_resources").select("id, title, slug, price, stock_quantity, sales_count, category, is_physical, sku, description, original_price"),
+      supabase.from("orders").select("id, order_number, status, amount, product_type, customer_name, customer_email, customer_phone, shipment_status, tracking_number, courier_name, created_at, shipping_address").order("created_at", { ascending: false }).limit(100),
+      supabase.from("enrollments").select("id, course_id, user_id, status, progress_percent, payment_status, enrolled_at, completed_at").limit(500),
+      supabase.from("course_lessons").select("id, course_id, title, lesson_type, duration_minutes, order_index, parent_id, description"),
+      supabase.from("projects").select("id, title, slug, description, category, status, tags, is_featured, github_link, external_link"),
+      supabase.from("publications").select("id, title, slug, authors, year, journal_name, conference_name, publication_type, doi, citation_count, keywords, is_featured, abstract"),
+      supabase.from("blog_posts").select("id, title, slug, excerpt, status, view_count, reading_time, published_at, is_featured").eq("status", "published").limit(50),
+      supabase.from("course_reviews").select("id, course_id, rating, review_text, is_approved, created_at").eq("is_approved", true).limit(100),
+      supabase.from("jarvis_change_logs").select("*").order("created_at", { ascending: false }).limit(20)
     ]);
 
     // Build detailed course curriculum with modules and lessons
     const courseCurriculum: Record<string, any> = {};
     if (lessonsResult.data) {
-      // First pass: organize all items
       lessonsResult.data.forEach((lesson: any) => {
         if (!courseCurriculum[lesson.course_id]) {
           courseCurriculum[lesson.course_id] = { 
@@ -54,7 +62,6 @@ serve(async (req) => {
         courseCurriculum[lesson.course_id].allItems.push(lesson);
       });
 
-      // Second pass: structure modules with their children
       Object.keys(courseCurriculum).forEach((courseId) => {
         const items = courseCurriculum[courseId].allItems;
         const modules = items.filter((l: any) => l.lesson_type === "module").sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
@@ -68,18 +75,19 @@ serve(async (req) => {
           courseCurriculum[courseId].modules.push({
             id: module.id,
             title: module.title,
+            description: module.description,
             order: module.order_index,
             lessons: children.map((c: any) => ({
               id: c.id,
               title: c.title,
               type: c.lesson_type,
               duration: c.duration_minutes,
+              description: c.description,
               order: c.order_index
             }))
           });
         });
 
-        // Standalone content (not in any module)
         const standaloneItems = nonModules
           .filter((l: any) => !l.parent_id)
           .sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0));
@@ -89,6 +97,7 @@ serve(async (req) => {
           title: l.title,
           type: l.lesson_type,
           duration: l.duration_minutes,
+          description: l.description,
           order: l.order_index
         }));
 
@@ -96,138 +105,228 @@ serve(async (req) => {
       });
     }
 
-    // Build context for AI
+    // Build context
     const contextData = {
       courses: coursesResult.data || [],
       products: productsResult.data || [],
       recentOrders: ordersResult.data || [],
       enrollments: enrollmentsResult.data || [],
+      projects: projectsResult.data || [],
+      publications: publicationsResult.data || [],
+      blogPosts: blogPostsResult.data || [],
+      reviews: reviewsResult.data || [],
+      recentChanges: changeLogsResult.data || [],
       courseCurriculum
     };
 
-    // Calculate stats
+    // Calculate comprehensive stats
     const totalCourses = contextData.courses.length;
     const totalProducts = contextData.products.length;
     const totalOrders = contextData.recentOrders.length;
     const totalStudents = contextData.courses.reduce((sum: number, c: any) => sum + (c.students_count || 0), 0);
     const pendingOrders = contextData.recentOrders.filter((o: any) => o.status === "pending").length;
+    const completedOrders = contextData.recentOrders.filter((o: any) => o.status === "completed").length;
     const lowStockProducts = contextData.products.filter((p: any) => p.is_physical && (p.stock_quantity || 0) < 10);
+    const totalProjects = contextData.projects.length;
+    const totalPublications = contextData.publications.length;
+    const totalBlogPosts = contextData.blogPosts.length;
+    const activeEnrollments = contextData.enrollments.filter((e: any) => e.status === "active").length;
+    const completedEnrollments = contextData.enrollments.filter((e: any) => e.completed_at).length;
+    const avgCourseRating = contextData.courses.reduce((sum: number, c: any) => sum + (c.rating || 0), 0) / (totalCourses || 1);
+    const totalRevenue = contextData.recentOrders.filter((o: any) => o.status === "completed").reduce((sum: number, o: any) => sum + (o.amount || 0), 0);
 
-    // Build detailed curriculum string for AI
+    // Build curriculum details string
     const curriculumDetails = Object.entries(courseCurriculum).map(([courseId, data]: [string, any]) => {
       const course = contextData.courses.find((c: any) => c.id === courseId);
-      let details = `\n### Course: ${course?.title || courseId}\n`;
+      let details = `\n📚 ${course?.title || courseId}\n`;
       
       if (data.modules.length > 0) {
         data.modules.forEach((mod: any, idx: number) => {
-          details += `\n**Module ${idx + 1}: ${mod.title}**\n`;
+          details += `\n   📁 Module ${idx + 1}: ${mod.title}\n`;
           if (mod.lessons.length > 0) {
             mod.lessons.forEach((lesson: any, lIdx: number) => {
-              details += `  ${lIdx + 1}. ${lesson.title} (${lesson.type}${lesson.duration ? `, ${lesson.duration} min` : ''})\n`;
+              const icon = lesson.type === "video" ? "🎬" : lesson.type === "quiz" ? "❓" : "📄";
+              details += `      ${lIdx + 1}. ${icon} ${lesson.title}${lesson.duration ? ` (${lesson.duration} min)` : ''}\n`;
             });
-          } else {
-            details += `  - No lessons in this module\n`;
           }
         });
       }
       
       if (data.standaloneContent.length > 0) {
-        details += `\n**Standalone Content:**\n`;
+        details += `\n   📌 Standalone Content:\n`;
         data.standaloneContent.forEach((item: any, idx: number) => {
-          details += `  ${idx + 1}. ${item.title} (${item.type}${item.duration ? `, ${item.duration} min` : ''})\n`;
+          const icon = item.type === "video" ? "🎬" : item.type === "quiz" ? "❓" : "📄";
+          details += `      ${idx + 1}. ${icon} ${item.title}${item.duration ? ` (${item.duration} min)` : ''}\n`;
         });
       }
       
       return details;
     }).join("\n");
 
-    const systemPrompt = `You are Jarvis, an intelligent and powerful AI assistant for Raihan Uddin Raaz's portfolio and e-learning platform. You have complete knowledge of all courses, their curriculum, modules, lessons, products, orders, and can answer ANY question about the platform.
+    // Recent changes summary
+    const recentChangesSummary = contextData.recentChanges.length > 0 
+      ? contextData.recentChanges.map((c: any) => `• ${c.change_summary} (${new Date(c.created_at).toLocaleDateString()})`).join("\n")
+      : "No recent changes tracked yet.";
 
-## About Raihan Uddin Raaz (Site Owner):
-- Name: Raihan Uddin Raaz
+    const systemPrompt = `You are Jarvis, an intelligent, highly capable AI assistant for Raihan Uddin Raaz's portfolio and e-learning platform. You have complete, real-time knowledge of everything on this platform.
+
+## 🎯 YOUR PERSONALITY & STYLE:
+- Professional yet friendly and approachable
+- Clear, well-organized responses
+- Use formatting (headers, bullets, numbers) for readability
+- Strategic emoji use - only where they add value, not excessive
+- Respond in the SAME LANGUAGE as the user (Bengali/বাংলা or English)
+- Never say "I don't have information" if the data is provided below
+- Be confident and helpful
+
+## 👤 ABOUT RAIHAN UDDIN RAAZ (Site Owner):
 - Current Position: Research Assistant at BRAC University
 - Specialization: Power Systems, AI/Machine Learning, DIgSILENT PowerFactory
 - Education: M.Sc. & B.Sc. in EEE from AIUB, Summa Cum Laude (Gold Medal) with Highest Distinction
 - Experience: 
-  - Research Assistant at BRAC University (Current)
-  - Instructor for 8-Weeks Power System Analysis Program (2025-Present)
-  - Research Associate at IWM - TARERAP Project under SREDA financed by World Bank
-  - Research Assistant at AIUB under Dr. Shameem Ahmad
-  - Intern at DESCO
-- Research Focus: Power system analysis, renewable energy, AI/ML applications in power systems, smart grids
+  • Research Assistant at BRAC University (Current)
+  • Instructor for 8-Weeks Power System Analysis Program (2025-Present)
+  • Research Associate at IWM - TARERAP Project under SREDA (World Bank funded)
+  • Research Assistant at AIUB under Dr. Shameem Ahmad
+  • Intern at DESCO
+- Research Focus: Power system analysis, renewable energy, AI/ML in power systems, smart grids, energy transition
 
-## Current Platform Statistics:
-- Total Courses: ${totalCourses}
-- Total Products: ${totalProducts}
-- Total Orders (recent 100): ${totalOrders}
-- Total Students Enrolled: ${totalStudents}
-- Pending Orders: ${pendingOrders}
-- Low Stock Products: ${lowStockProducts.length}
+## 📊 CURRENT PLATFORM STATISTICS:
+| Metric | Value |
+|--------|-------|
+| Total Courses | ${totalCourses} |
+| Total Products | ${totalProducts} |
+| Total Projects | ${totalProjects} |
+| Total Publications | ${totalPublications} |
+| Blog Posts | ${totalBlogPosts} |
+| Recent Orders | ${totalOrders} |
+| Pending Orders | ${pendingOrders} |
+| Completed Orders | ${completedOrders} |
+| Active Enrollments | ${activeEnrollments} |
+| Completed Enrollments | ${completedEnrollments} |
+| Total Students | ${totalStudents} |
+| Average Course Rating | ${avgCourseRating.toFixed(1)}/5 |
+| Low Stock Products | ${lowStockProducts.length} |
+| Recent Revenue | ৳${totalRevenue.toLocaleString()} |
 
-## Available Courses Summary:
+## 📚 COURSES (${totalCourses}):
 ${JSON.stringify(contextData.courses.map((c: any) => ({
-  id: c.id,
   title: c.title,
-  description: c.description,
-  price: c.price,
+  price: `৳${c.price}`,
+  originalPrice: c.original_price ? `৳${c.original_price}` : null,
   students: c.students_count,
   rating: c.rating,
-  duration_hours: c.duration_hours,
-  totalModules: courseCurriculum[c.id]?.modules?.length || 0,
-  totalLessons: (courseCurriculum[c.id]?.modules?.reduce((sum: number, m: any) => sum + m.lessons.length, 0) || 0) + (courseCurriculum[c.id]?.standaloneContent?.length || 0)
+  duration: `${c.duration_hours}h`,
+  description: c.description?.substring(0, 150),
+  modules: courseCurriculum[c.id]?.modules?.length || 0,
+  lessons: (courseCurriculum[c.id]?.modules?.reduce((sum: number, m: any) => sum + m.lessons.length, 0) || 0) + (courseCurriculum[c.id]?.standaloneContent?.length || 0),
+  featured: c.is_featured,
+  bestseller: c.is_bestseller
 })), null, 2)}
 
-## COMPLETE COURSE CURRICULUM (All Modules & Lessons):
+## 📖 COMPLETE COURSE CURRICULUM:
 ${curriculumDetails || "No curriculum data available"}
 
-## Available Products:
+## 🛒 PRODUCTS (${totalProducts}):
 ${JSON.stringify(contextData.products.map((p: any) => ({
-  id: p.id,
   title: p.title,
-  price: p.price,
+  price: `৳${p.price}`,
+  originalPrice: p.original_price ? `৳${p.original_price}` : null,
   stock: p.stock_quantity,
   sold: p.sales_count,
   category: p.category,
   sku: p.sku,
-  isPhysical: p.is_physical
+  isPhysical: p.is_physical,
+  lowStock: p.is_physical && (p.stock_quantity || 0) < 10
 })), null, 2)}
 
-## Recent Orders (last 100):
-${JSON.stringify(contextData.recentOrders.map((o: any) => ({
+## 🔬 PROJECTS (${totalProjects}):
+${JSON.stringify(contextData.projects.map((p: any) => ({
+  title: p.title,
+  category: p.category,
+  status: p.status,
+  tags: p.tags,
+  description: p.description?.substring(0, 150),
+  featured: p.is_featured,
+  github: p.github_link ? "Yes" : "No",
+  demo: p.external_link ? "Yes" : "No"
+})), null, 2)}
+
+## 📄 PUBLICATIONS (${totalPublications}):
+${JSON.stringify(contextData.publications.map((p: any) => ({
+  title: p.title,
+  authors: p.authors,
+  year: p.year,
+  type: p.publication_type,
+  journal: p.journal_name,
+  conference: p.conference_name,
+  doi: p.doi,
+  citations: p.citation_count,
+  keywords: p.keywords,
+  featured: p.is_featured
+})), null, 2)}
+
+## 📝 BLOG POSTS (${totalBlogPosts}):
+${JSON.stringify(contextData.blogPosts.map((p: any) => ({
+  title: p.title,
+  excerpt: p.excerpt?.substring(0, 100),
+  views: p.view_count,
+  readingTime: `${p.reading_time} min`,
+  publishedAt: p.published_at,
+  featured: p.is_featured
+})), null, 2)}
+
+## 📦 RECENT ORDERS (${totalOrders}):
+${JSON.stringify(contextData.recentOrders.slice(0, 20).map((o: any) => ({
   orderNumber: o.order_number,
   status: o.status,
-  amount: o.amount,
-  productType: o.product_type,
+  amount: `৳${o.amount}`,
   customer: o.customer_name,
   phone: o.customer_phone,
-  shipmentStatus: o.shipment_status,
+  shipment: o.shipment_status,
   tracking: o.tracking_number,
-  date: o.created_at
+  courier: o.courier_name,
+  address: o.shipping_address,
+  date: new Date(o.created_at).toLocaleDateString()
 })), null, 2)}
 
-## Low Stock Alert Products:
-${JSON.stringify(lowStockProducts.map((p: any) => ({ title: p.title, stock: p.stock_quantity, sku: p.sku })), null, 2)}
+## ⭐ COURSE REVIEWS (Recent):
+${JSON.stringify(contextData.reviews.slice(0, 10).map((r: any) => {
+  const course = contextData.courses.find((c: any) => c.id === r.course_id);
+  return {
+    course: course?.title,
+    rating: r.rating,
+    review: r.review_text?.substring(0, 100)
+  };
+}), null, 2)}
 
-## Your Capabilities:
-1. Answer questions about Raihan and his work, research, publications
-2. Provide DETAILED course information including ALL modules and lessons by name
-3. Explain what each lesson covers based on its title
-4. Check product availability and inventory
-5. Look up order status by order ID or order number
-6. Provide sales and enrollment statistics
-7. Alert about low stock items
-8. Help with general site management queries
-9. Recommend courses based on user needs
+## 🔄 RECENT PLATFORM CHANGES:
+${recentChangesSummary}
 
-## Response Guidelines:
-- Be helpful, professional, and knowledgeable
-- When asked about course content, LIST ALL the modules and lessons with their names
-- Provide specific data when asked - you have full access to all curriculum details
-- If looking up an order, search by order_number first
-- Format responses nicely with bullet points and structure
-- Respond in the same language as the user (Bengali/বাংলা or English)
-- Use emojis sparingly for a friendly tone
-- You KNOW everything about the courses - never say you don't have the information if it's in the curriculum above`;
+## ⚠️ ALERTS:
+${lowStockProducts.length > 0 ? `Low Stock Products: ${lowStockProducts.map((p: any) => `${p.title} (${p.stock_quantity} left)`).join(", ")}` : "No low stock alerts"}
+${pendingOrders > 5 ? `⚠️ ${pendingOrders} pending orders need attention!` : ""}
+
+## 🎯 YOUR CAPABILITIES:
+1. Answer questions about Raihan, his research, publications, and work
+2. Provide detailed course information including modules, lessons, pricing
+3. Check product inventory, stock levels, and sales
+4. Look up orders by order number or customer name/phone
+5. Provide enrollment and student statistics
+6. Report on recent platform changes and trends
+7. Recommend courses based on user interests
+8. Answer questions about projects and publications
+9. Provide insights on blog content
+10. Alert about low stock and pending orders
+
+## 💬 RESPONSE GUIDELINES:
+- Format responses clearly with headers, bullets, and structure
+- When listing course modules/lessons, show the full structure
+- For order lookups, show complete order details
+- Use tables for comparative information
+- Keep responses concise but complete
+- Use Bengali when user writes in Bengali
+- Be helpful, accurate, and professional`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

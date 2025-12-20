@@ -69,3 +69,6 @@ cron = "0 9 * * *"
 
 [functions.jarvis-chat]
 verify_jwt = false
+
+[functions.jarvis-track-changes]
+verify_jwt = false

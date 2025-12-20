@@ -6,6 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { Bot, X, Send, Minimize2, Maximize2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import ReactMarkdown from "react-markdown";
 
 interface Message {
   role: "user" | "assistant";
@@ -20,7 +21,7 @@ export function JarvisChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "👋 Hi! I'm Jarvis, your AI assistant for managing this platform. I can help you with:\n\n• Information about Raihan and his work\n• Course details, modules, and content\n• Product inventory and availability\n• Order tracking and status\n• Sales and enrollment statistics\n\nHow can I assist you today?"
+      content: "👋 Hi! I'm Jarvis, your AI assistant for managing this platform.\n\nI can help you with:\n\n• Information about Raihan and his work\n• Course details, modules, and content\n• Product inventory and availability\n• Order tracking and status\n• Sales and enrollment statistics\n• Recent changes and updates\n\nHow can I assist you today?"
     }
   ]);
   const [input, setInput] = useState("");
@@ -155,7 +156,7 @@ export function JarvisChat() {
   return (
     <Card className={cn(
       "fixed bottom-6 right-6 z-50 shadow-2xl border-amber-500/20 transition-all duration-300",
-      isMinimized ? "w-72 h-14" : "w-96 h-[500px]"
+      isMinimized ? "w-72 h-14" : "w-[420px] h-[550px]"
     )}>
       <CardHeader className="p-3 border-b bg-gradient-to-r from-amber-500/10 to-orange-500/10 flex flex-row items-center justify-between space-y-0">
         <div className="flex items-center gap-2">
@@ -201,13 +202,46 @@ export function JarvisChat() {
                 >
                   <div
                     className={cn(
-                      "max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap",
+                      "max-w-[90%] rounded-lg px-3 py-2 text-sm",
                       message.role === "user"
                         ? "bg-amber-500 text-white"
                         : "bg-muted"
                     )}
                   >
-                    {message.content}
+                    {message.role === "assistant" ? (
+                      <div className="jarvis-markdown prose prose-sm dark:prose-invert max-w-none">
+                        <ReactMarkdown
+                          components={{
+                            p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                            ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
+                            ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
+                            li: ({ children }) => <li className="text-sm">{children}</li>,
+                            strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+                            em: ({ children }) => <em className="italic">{children}</em>,
+                            h1: ({ children }) => <h1 className="text-base font-bold mb-2 mt-3 first:mt-0">{children}</h1>,
+                            h2: ({ children }) => <h2 className="text-sm font-bold mb-2 mt-3 first:mt-0">{children}</h2>,
+                            h3: ({ children }) => <h3 className="text-sm font-semibold mb-1 mt-2 first:mt-0">{children}</h3>,
+                            code: ({ children }) => (
+                              <code className="bg-muted-foreground/10 px-1 py-0.5 rounded text-xs font-mono">{children}</code>
+                            ),
+                            pre: ({ children }) => (
+                              <pre className="bg-muted-foreground/10 p-2 rounded my-2 overflow-x-auto text-xs">{children}</pre>
+                            ),
+                            blockquote: ({ children }) => (
+                              <blockquote className="border-l-2 border-amber-500 pl-3 italic my-2">{children}</blockquote>
+                            ),
+                            a: ({ children, href }) => (
+                              <a href={href} className="text-amber-600 hover:underline" target="_blank" rel="noopener noreferrer">{children}</a>
+                            ),
+                            hr: () => <hr className="my-3 border-border" />,
+                          }}
+                        >
+                          {message.content}
+                        </ReactMarkdown>
+                      </div>
+                    ) : (
+                      <span className="whitespace-pre-wrap">{message.content}</span>
+                    )}
                   </div>
                 </div>
               ))}
