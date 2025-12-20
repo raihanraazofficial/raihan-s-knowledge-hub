@@ -15,6 +15,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { CartSheet } from '@/components/cart/CartSheet';
 import { useCart } from '@/hooks/useCart';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -74,6 +75,22 @@ export function Header() {
   const isAdmin = userRoles?.includes('admin');
   const isBlogger = userRoles?.includes('blogger') || isAdmin;
   const isTeacher = userRoles?.includes('teacher') || isAdmin;
+
+  // Fetch user profile for avatar
+  const { data: userProfile } = useQuery({
+    queryKey: ['user-profile', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('full_name, avatar_url')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
 
   const handleSignOut = async () => {
     try {
@@ -141,9 +158,12 @@ export function Header() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="border-amber-500/50 bg-slate-800/50 text-white hover:bg-amber-500/20 hover:text-amber-300 hover:border-amber-400 gap-2">
-                  <div className="w-6 h-6 rounded-full bg-amber-500/20 flex items-center justify-center overflow-hidden">
-                    <User className="h-3.5 w-3.5 text-amber-400" />
-                  </div>
+                  <Avatar className="h-6 w-6">
+                    <AvatarImage src={userProfile?.avatar_url || ''} alt={userProfile?.full_name || 'User'} />
+                    <AvatarFallback className="bg-amber-500/20 text-amber-400 text-xs">
+                      {userProfile?.full_name?.charAt(0) || user?.email?.charAt(0)?.toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
                   Account
                 </Button>
               </DropdownMenuTrigger>
