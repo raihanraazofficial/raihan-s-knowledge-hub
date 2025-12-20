@@ -35,6 +35,10 @@ import Wishlist from "./pages/Wishlist";
 import CartCheckout from "./pages/CartCheckout";
 import MyCoupons from "./pages/MyCoupons";
 import Referrals from "./pages/Referrals";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsConditions from "./pages/TermsConditions";
+import CookiePolicy from "./pages/CookiePolicy";
+import RefundPolicy from "./pages/RefundPolicy";
 import NotFound from "./pages/NotFound";
 
 // Admin pages
@@ -107,6 +111,10 @@ const App = () => (
             <Route path="/cart-checkout" element={<CartCheckout />} />
             <Route path="/my-coupons" element={<MyCoupons />} />
             <Route path="/referrals" element={<Referrals />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsConditions />} />
+            <Route path="/cookie-policy" element={<CookiePolicy />} />
+            <Route path="/refund-policy" element={<RefundPolicy />} />
             
             {/* Admin routes */}
             <Route path="/admin/login" element={<AdminLogin />} />

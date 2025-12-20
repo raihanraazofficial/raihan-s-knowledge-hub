@@ -82,7 +82,7 @@ export function Header() {
           </div>
           <div className="flex flex-col">
             <span className="text-lg font-bold text-white font-serif">Raihan Raaz</span>
-            <span className="text-xs text-slate-400">Researcher & Educator</span>
+            <span className="text-xs text-slate-400">Researcher</span>
           </div>
         </Link>
 

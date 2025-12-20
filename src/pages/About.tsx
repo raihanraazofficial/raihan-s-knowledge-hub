@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import ReactMarkdown from 'react-markdown';
-import profilePhoto from '@/assets/profile-photo.jpg';
+import graduationPhoto from '@/assets/graduation-photo.jpg';
 
 export default function About() {
   const queryClient = useQueryClient();
@@ -100,6 +100,13 @@ export default function About() {
       current: true,
     },
     {
+      title: 'Instructor',
+      organization: '8-Weeks Skill Development Program in Advanced Power System Analysis',
+      period: '2024 - Present',
+      description: 'Teaching Advanced Power System Analysis using DIgSILENT PowerFactory. Empowering students with industry-standard simulation tools.',
+      current: true,
+    },
+    {
       title: 'Research Associate',
       organization: 'Institute of Water Modelling (IWM)',
       period: 'April 2025 - July 2025',
@@ -132,6 +139,11 @@ export default function About() {
       title: "Dean's Award",
       organization: "AIUB",
       description: "Best Capstone Project: Deep Learning Based ATM-Booth Security System",
+    },
+    {
+      title: "Summa-Cum Laude (Gold Medalist)",
+      organization: "AIUB",
+      description: "Highest Distinction for High CGPA",
     },
   ];
 
@@ -173,7 +185,7 @@ export default function About() {
                 <div className="space-y-6">
                   <div className="aspect-[3/4] rounded-2xl overflow-hidden border-4 border-amber-500/30 shadow-xl">
                     <img 
-                      src={profilePhoto} 
+                      src={graduationPhoto} 
                       alt="Raihan Uddin (Raaz)"
                       className="w-full h-full object-cover"
                     />

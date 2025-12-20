@@ -143,8 +143,10 @@ export function Footer() {
         <div className="mt-8 pt-6 border-t border-slate-700/50 flex flex-wrap justify-center md:justify-between items-center gap-4">
           <p className="text-slate-500 text-sm">© {new Date().getFullYear()} Raihan Raaz. All rights reserved.</p>
           <div className="flex gap-6 text-sm">
-            <Link to="#" className="text-slate-500 hover:text-amber-400 transition-colors">Privacy Policy</Link>
-            <Link to="#" className="text-slate-500 hover:text-amber-400 transition-colors">Terms of Service</Link>
+            <Link to="/privacy-policy" className="text-slate-500 hover:text-amber-400 transition-colors">Privacy Policy</Link>
+            <Link to="/terms" className="text-slate-500 hover:text-amber-400 transition-colors">Terms of Service</Link>
+            <Link to="/cookie-policy" className="text-slate-500 hover:text-amber-400 transition-colors">Cookie Policy</Link>
+            <Link to="/refund-policy" className="text-slate-500 hover:text-amber-400 transition-colors">Refund Policy</Link>
           </div>
         </div>
       </div>
