@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import ReactMarkdown from 'react-markdown';
 import { useToast } from '@/hooks/use-toast';
 import profilePhoto from '@/assets/profile-photo.jpg';
+import SEOHead from '@/components/SEOHead';
 
 export default function CV() {
   const queryClient = useQueryClient();

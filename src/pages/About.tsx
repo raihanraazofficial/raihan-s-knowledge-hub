@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import ReactMarkdown from 'react-markdown';
 import graduationPhoto from '@/assets/graduation-photo.jpg';
+import SEOHead from '@/components/SEOHead';
 
 export default function About() {
   const queryClient = useQueryClient();

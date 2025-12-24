@@ -19,6 +19,7 @@ import { AnimatedSection } from '@/hooks/useScrollAnimation';
 import { ProductShare } from '@/components/product/ProductShare';
 import { ProductReviews } from '@/components/product/ProductReviews';
 import { AIInsights } from '@/components/ai/AIInsights';
+import SEOHead from '@/components/SEOHead';
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -106,6 +107,15 @@ export default function ProductDetail() {
 
   return (
     <Layout>
+      <SEOHead 
+        title={product.title}
+        description={product.description || `Buy ${product.title} from Raihan Raaz`}
+        image={product.featured_image || undefined}
+        url={`/products/${product.slug}`}
+        type="product"
+        keywords={product.tags || ['Product', 'Digital Resource', 'Raihan Raaz']}
+      />
+      
       {/* Breadcrumb */}
       <div className="bg-muted/30 py-4">
         <div className="container">

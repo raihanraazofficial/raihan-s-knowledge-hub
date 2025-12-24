@@ -15,6 +15,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import confetti from 'canvas-confetti';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import SEOHead from '@/components/SEOHead';
 
 export default function Courses() {
   const { addItem, isInCart } = useCart();
@@ -141,6 +142,12 @@ export default function Courses() {
 
   return (
     <Layout>
+      <SEOHead 
+        title="Courses"
+        description="Master power systems, AI/ML, and engineering with expert-led courses by Raihan Raaz. Learn DigSILENT PowerFACTORY, ETAP, PSCAD, and more."
+        url="/courses"
+        keywords={['Courses', 'Power Systems', 'AI ML', 'DigSILENT PowerFACTORY', 'Online Learning', 'Raihan Raaz']}
+      />
       <section className="py-20 bg-background">
         <div className="container">
           <AnimatedSection animation="fade-up" className="text-center mb-12">
