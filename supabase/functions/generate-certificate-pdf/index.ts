@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { PDFDocument, rgb, StandardFonts } from "https://esm.sh/pdf-lib@1.17.1";
+import QRCode from "https://esm.sh/qrcode@1.5.3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -531,16 +532,52 @@ serve(async (req) => {
       color: grayColor,
     });
 
-    // Verification URL - positioned right below signatures
-    const verifyUrl = `Verify: https://raihanraaz.pages.dev/verify-certificate?id=${certificateNumber}`;
-    const verifyWidth = helvetica.widthOfTextAtSize(verifyUrl, 8);
-    page.drawText(verifyUrl, {
-      x: (width - verifyWidth) / 2,
-      y: signatureY - 55,
-      size: 8,
-      font: helvetica,
-      color: accentColor,
-    });
+    // Generate QR Code for verification
+    const verifyUrl = `https://www.raihanraaz.me/verify-certificate?id=${certificateNumber}`;
+    try {
+      const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
+        width: 80,
+        margin: 1,
+        color: { dark: '#215a8c', light: '#ffffff' }
+      });
+      
+      // Convert data URL to bytes
+      const qrBase64 = qrDataUrl.split(',')[1];
+      const qrBytes = Uint8Array.from(atob(qrBase64), c => c.charCodeAt(0));
+      const qrImage = await pdfDoc.embedPng(qrBytes);
+      
+      // Draw QR code centered below signatures
+      const qrSize = 60;
+      page.drawImage(qrImage, {
+        x: (width - qrSize) / 2,
+        y: signatureY - 85,
+        width: qrSize,
+        height: qrSize,
+      });
+      
+      // Add "Scan to Verify" text below QR code
+      const scanText = "Scan to Verify";
+      const scanWidth = helvetica.widthOfTextAtSize(scanText, 7);
+      page.drawText(scanText, {
+        x: (width - scanWidth) / 2,
+        y: signatureY - 95,
+        size: 7,
+        font: helvetica,
+        color: grayColor,
+      });
+    } catch (qrError) {
+      console.error("Error generating QR code:", qrError);
+      // Fallback to text URL if QR generation fails
+      const verifyText = `Verify: ${verifyUrl}`;
+      const verifyWidth = helvetica.widthOfTextAtSize(verifyText, 8);
+      page.drawText(verifyText, {
+        x: (width - verifyWidth) / 2,
+        y: signatureY - 55,
+        size: 8,
+        font: helvetica,
+        color: accentColor,
+      });
+    }
 
     // Bottom decorative divider
     page.drawLine({

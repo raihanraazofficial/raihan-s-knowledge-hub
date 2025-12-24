@@ -44,10 +44,10 @@ const generateWelcomeEmail = (email: string) => `
       
       <div style="text-align: center; padding: 24px 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; margin: 24px 0;">
         <p style="color: #64748b; font-size: 14px; margin: 0 0 16px 0;">Explore what's available:</p>
-        <a href="https://raihanraaz.me/courses" style="display: inline-block; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; margin: 0 8px;">
+        <a href="https://www.raihanraaz.me/courses" style="display: inline-block; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; margin: 0 8px;">
           📚 Courses
         </a>
-        <a href="https://raihanraaz.me/blog" style="display: inline-block; background: #f1f5f9; color: #475569; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; margin: 0 8px;">
+        <a href="https://www.raihanraaz.me/blog" style="display: inline-block; background: #f1f5f9; color: #475569; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; margin: 0 8px;">
           📝 Blog
         </a>
       </div>
@@ -62,7 +62,7 @@ const generateWelcomeEmail = (email: string) => `
     <!-- Footer -->
     <div style="text-align: center; padding: 24px;">
       <p style="color: #94a3b8; font-size: 12px; margin: 0;">
-        You're receiving this because you subscribed at raihanraaz.me
+        You're receiving this because you subscribed at www.raihanraaz.me
       </p>
       <p style="color: #cbd5e1; font-size: 11px; margin: 8px 0 0 0;">
         © ${new Date().getFullYear()} Raihan Uddin Raaz. All rights reserved.

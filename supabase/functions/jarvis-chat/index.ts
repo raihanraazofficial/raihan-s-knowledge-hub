@@ -375,7 +375,7 @@ serve(async (req) => {
 ## 🏷️ BRANDING:
 - RR = Raihan Raaz (short form)
 - Academy: RR Academy
-- Domain: raihanraaz.pages.dev
+- Domain: www.raihanraaz.me
 - Jarvis was created by RR
 
 ## 🎯 YOUR ENHANCED CAPABILITIES:
