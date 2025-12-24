@@ -13,11 +13,13 @@ import { useCart } from '@/hooks/useCart';
 import SEOHead from '@/components/SEOHead';
 
 const rotatingTexts = [
-  { text: 'Raihan Raaz', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },    // amber
-  { text: 'Researcher', color: '#3b82f6', glow: 'rgba(59, 130, 246, 0.6)' },      // blue
-  { text: 'Engineer', color: '#ec4899', glow: 'rgba(236, 72, 153, 0.6)' },        // pink
-  { text: 'Innovator', color: '#10b981', glow: 'rgba(16, 185, 129, 0.6)' },       // emerald
-  { text: 'Programmer', color: '#8b5cf6', glow: 'rgba(139, 92, 246, 0.6)' },      // violet
+  { text: 'Raihan Raaz', article: '', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },    // amber - no article for name
+  { text: 'Researcher', article: 'a', color: '#3b82f6', glow: 'rgba(59, 130, 246, 0.6)' },    // blue
+  { text: 'Engineer', article: 'an', color: '#ec4899', glow: 'rgba(236, 72, 153, 0.6)' },     // pink
+  { text: 'Innovator', article: 'an', color: '#10b981', glow: 'rgba(16, 185, 129, 0.6)' },    // emerald
+  { text: 'Programmer', article: 'a', color: '#8b5cf6', glow: 'rgba(139, 92, 246, 0.6)' },    // violet
+  { text: 'Educator', article: 'an', color: '#f97316', glow: 'rgba(249, 115, 22, 0.6)' },     // orange
+  { text: 'Problem Solver', article: 'a', color: '#06b6d4', glow: 'rgba(6, 182, 212, 0.6)' }, // cyan
 ];
 
 function RotatingTypingText() {
@@ -26,14 +28,15 @@ function RotatingTypingText() {
   const [isTyping, setIsTyping] = useState(true);
 
   const current = rotatingTexts[currentIndex];
+  const fullText = current.article ? `${current.article} ${current.text}` : current.text;
 
   useEffect(() => {
     let timeout: NodeJS.Timeout;
 
     if (isTyping) {
-      if (displayText.length < current.text.length) {
+      if (displayText.length < fullText.length) {
         timeout = setTimeout(() => {
-          setDisplayText(current.text.slice(0, displayText.length + 1));
+          setDisplayText(fullText.slice(0, displayText.length + 1));
         }, 100);
       } else {
         timeout = setTimeout(() => {
@@ -52,7 +55,7 @@ function RotatingTypingText() {
     }
 
     return () => clearTimeout(timeout);
-  }, [displayText, isTyping, current.text]);
+  }, [displayText, isTyping, fullText]);
 
   const glowStyle = {
     color: current.color,
