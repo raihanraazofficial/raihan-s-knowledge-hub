@@ -341,6 +341,7 @@ export type Database = {
           layout_orientation: string | null
           logo_url: string | null
           name: string
+          name_font: string | null
           primary_color: string
           second_signature_name: string | null
           second_signature_title: string | null
@@ -367,6 +368,7 @@ export type Database = {
           layout_orientation?: string | null
           logo_url?: string | null
           name: string
+          name_font?: string | null
           primary_color?: string
           second_signature_name?: string | null
           second_signature_title?: string | null
@@ -393,6 +395,7 @@ export type Database = {
           layout_orientation?: string | null
           logo_url?: string | null
           name?: string
+          name_font?: string | null
           primary_color?: string
           second_signature_name?: string | null
           second_signature_title?: string | null
