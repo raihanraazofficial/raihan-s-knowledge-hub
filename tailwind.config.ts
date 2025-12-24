@@ -15,6 +15,14 @@ export default {
     extend: {
       fontFamily: {
         serif: ['Playfair Display', 'Georgia', 'serif'],
+        'playfair': ['Playfair Display', 'Georgia', 'serif'],
+        'dancing': ['Dancing Script', 'cursive'],
+        'great-vibes': ['Great Vibes', 'cursive'],
+        'pacifico': ['Pacifico', 'cursive'],
+        'oswald': ['Oswald', 'sans-serif'],
+        'montserrat': ['Montserrat', 'sans-serif'],
+        'lora': ['Lora', 'serif'],
+        'merriweather': ['Merriweather', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",

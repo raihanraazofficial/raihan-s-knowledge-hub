@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { PDFDocument, rgb, StandardFonts } from "https://esm.sh/pdf-lib@1.17.1";
-import QRCode from "https://esm.sh/qrcode@1.5.3";
+import { encode as base64Encode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -30,6 +30,32 @@ async function embedImage(pdfDoc: any, imageUrl: string): Promise<any> {
     return null;
   } catch (error) {
     console.error("Error embedding image:", error);
+    return null;
+  }
+}
+
+// Generate QR code using external API (more reliable in Deno)
+async function generateQRCodeImage(url: string, pdfDoc: any): Promise<any> {
+  try {
+    console.log(`Generating QR code for: ${url}`);
+    // Use QR code API that returns PNG directly
+    const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}&bgcolor=ffffff&color=215a8c&format=png`;
+    
+    const response = await fetch(qrApiUrl);
+    if (!response.ok) {
+      console.error(`Failed to generate QR code: ${response.status}`);
+      return null;
+    }
+    
+    const imageBytes = await response.arrayBuffer();
+    const uint8Array = new Uint8Array(imageBytes);
+    
+    // Embed as PNG
+    const qrImage = await pdfDoc.embedPng(uint8Array);
+    console.log("QR code generated successfully");
+    return qrImage;
+  } catch (error) {
+    console.error("Error generating QR code:", error);
     return null;
   }
 }
@@ -154,229 +180,248 @@ serve(async (req) => {
       teacherSignatureImage = await embedImage(pdfDoc, teacherSignatureUrl);
     }
 
-    // Colors - Professional blue theme matching the web design
-    const primaryColor = rgb(0.13, 0.35, 0.55); // Deep blue #215a8c
-    const accentColor = rgb(0.20, 0.45, 0.65); // Lighter blue
-    const textColor = rgb(0.11, 0.10, 0.09);
-    const grayColor = rgb(0.47, 0.45, 0.42);
-    const goldColor = rgb(0.72, 0.53, 0.04); // For accents
+    // Colors - Gold/Amber theme matching web design
+    const goldColor = rgb(0.70, 0.51, 0.16); // Rich gold #b38228
+    const darkGoldColor = rgb(0.55, 0.39, 0.12); // Darker gold
+    const primaryBlue = rgb(0.13, 0.35, 0.55); // Deep blue #215a8c
+    const textColor = rgb(0.15, 0.12, 0.10);
+    const grayColor = rgb(0.45, 0.42, 0.40);
+    const lightGoldColor = rgb(0.85, 0.70, 0.35); // Light gold for accents
 
-    // Background - Cream/off-white like the web version
+    // Background - Cream/warm white
     page.drawRectangle({
       x: 0,
       y: 0,
       width: width,
       height: height,
-      color: rgb(0.99, 0.98, 0.96),
+      color: rgb(0.99, 0.97, 0.93),
     });
 
     // Outer border margin
     const margin = 20;
     
-    // Outer decorative border - thick
+    // Outer decorative border - thick gold
     page.drawRectangle({
       x: margin,
       y: margin,
       width: width - 2 * margin,
       height: height - 2 * margin,
-      borderColor: primaryColor,
-      borderWidth: 6,
+      borderColor: goldColor,
+      borderWidth: 8,
     });
 
-    // Second border - thin
+    // Second border - thin gold
     page.drawRectangle({
-      x: margin + 10,
-      y: margin + 10,
-      width: width - 2 * (margin + 10),
-      height: height - 2 * (margin + 10),
-      borderColor: accentColor,
-      borderWidth: 1,
+      x: margin + 12,
+      y: margin + 12,
+      width: width - 2 * (margin + 12),
+      height: height - 2 * (margin + 12),
+      borderColor: lightGoldColor,
+      borderWidth: 1.5,
     });
 
-    // Inner decorative border
+    // Inner decorative border - double line effect
     page.drawRectangle({
-      x: margin + 15,
-      y: margin + 15,
-      width: width - 2 * (margin + 15),
-      height: height - 2 * (margin + 15),
-      borderColor: primaryColor,
-      borderWidth: 2,
+      x: margin + 18,
+      y: margin + 18,
+      width: width - 2 * (margin + 18),
+      height: height - 2 * (margin + 18),
+      borderColor: goldColor,
+      borderWidth: 3,
     });
 
-    // Corner decorations - ornate L-shapes with circles
-    const cornerOffset = 25;
-    const cornerLength = 40;
+    // Corner decorations - ornate gold corners
+    const cornerOffset = 28;
+    const cornerLength = 55;
     const cornerPositions = [
-      // Top-left
       { x: margin + cornerOffset, y: height - margin - cornerOffset, dx: 1, dy: -1 },
-      // Top-right
       { x: width - margin - cornerOffset, y: height - margin - cornerOffset, dx: -1, dy: -1 },
-      // Bottom-left
       { x: margin + cornerOffset, y: margin + cornerOffset, dx: 1, dy: 1 },
-      // Bottom-right
       { x: width - margin - cornerOffset, y: margin + cornerOffset, dx: -1, dy: 1 },
     ];
 
     cornerPositions.forEach(corner => {
-      // Horizontal line
+      // Thick L-shape
       page.drawLine({
         start: { x: corner.x, y: corner.y },
         end: { x: corner.x + (cornerLength * corner.dx), y: corner.y },
-        thickness: 3,
-        color: primaryColor,
+        thickness: 4,
+        color: goldColor,
       });
-      // Vertical line
       page.drawLine({
         start: { x: corner.x, y: corner.y },
         end: { x: corner.x, y: corner.y + (cornerLength * corner.dy) },
-        thickness: 3,
-        color: primaryColor,
+        thickness: 4,
+        color: goldColor,
       });
-      // Circle at corner
+      // Outer corner circle
       page.drawCircle({
         x: corner.x,
         y: corner.y,
-        size: 5,
-        color: primaryColor,
+        size: 8,
+        color: goldColor,
+      });
+      // Inner corner circle
+      page.drawCircle({
+        x: corner.x,
+        y: corner.y,
+        size: 4,
+        color: rgb(0.99, 0.97, 0.93),
+      });
+      // End circles on lines
+      page.drawCircle({
+        x: corner.x + (cornerLength * corner.dx * 0.7),
+        y: corner.y,
+        size: 3,
+        color: goldColor,
+      });
+      page.drawCircle({
+        x: corner.x,
+        y: corner.y + (cornerLength * corner.dy * 0.7),
+        size: 3,
+        color: goldColor,
       });
     });
 
-    // Academy name at top
-    const logoY = height - 70;
-    const academyName = "RR Academy";
-    const academyNameWidth = timesRoman.widthOfTextAtSize(academyName, 20);
+    // ============ RR ACADEMY - Top Header ============
+    const logoY = height - 65;
+    const academyName = "RR ACADEMY";
+    const academyNameWidth = timesRoman.widthOfTextAtSize(academyName, 28);
     page.drawText(academyName, {
       x: (width - academyNameWidth) / 2,
       y: logoY,
-      size: 20,
+      size: 28,
       font: timesRoman,
-      color: primaryColor,
+      color: goldColor,
     });
 
-    // Decorative lines under academy name
-    const headerLineWidth = 180;
+    // Tagline under academy name
+    const tagline = "Excellence in Education";
+    const taglineWidth = timesItalic.widthOfTextAtSize(tagline, 11);
+    page.drawText(tagline, {
+      x: (width - taglineWidth) / 2,
+      y: logoY - 18,
+      size: 11,
+      font: timesItalic,
+      color: darkGoldColor,
+    });
+
+    // Decorative line under header
+    const headerLineWidth = 200;
     page.drawLine({
-      start: { x: (width - headerLineWidth) / 2, y: logoY - 12 },
-      end: { x: (width + headerLineWidth) / 2, y: logoY - 12 },
-      thickness: 1,
-      color: accentColor,
+      start: { x: (width - headerLineWidth) / 2, y: logoY - 30 },
+      end: { x: (width + headerLineWidth) / 2, y: logoY - 30 },
+      thickness: 1.5,
+      color: lightGoldColor,
+    });
+    // Center diamond
+    page.drawCircle({
+      x: width / 2,
+      y: logoY - 30,
+      size: 4,
+      color: goldColor,
     });
 
-    // Title - "CERTIFICATE"
+    // ============ CERTIFICATE Title ============
     const titleText = "CERTIFICATE";
-    const titleSize = 48;
+    const titleSize = 54;
     const titleWidth = timesRoman.widthOfTextAtSize(titleText, titleSize);
     page.drawText(titleText, {
       x: (width - titleWidth) / 2,
-      y: height - 130,
+      y: height - 140,
       size: titleSize,
       font: timesRoman,
-      color: primaryColor,
+      color: goldColor,
     });
 
     // Subtitle - "OF COMPLETION"
     const subtitleText = "OF COMPLETION";
-    const subtitleSize = 18;
+    const subtitleSize = 20;
     const subtitleWidth = helveticaBold.widthOfTextAtSize(subtitleText, subtitleSize);
     page.drawText(subtitleText, {
       x: (width - subtitleWidth) / 2,
-      y: height - 155,
+      y: height - 168,
       size: subtitleSize,
       font: helveticaBold,
-      color: accentColor,
+      color: darkGoldColor,
     });
 
-    // Decorative divider with diamond
-    const dividerY = height - 175;
+    // Decorative scroll divider
+    const dividerY = height - 190;
+    // Left scroll line
     page.drawLine({
-      start: { x: width / 2 - 100, y: dividerY },
-      end: { x: width / 2 - 15, y: dividerY },
-      thickness: 1,
-      color: primaryColor,
+      start: { x: width / 2 - 120, y: dividerY },
+      end: { x: width / 2 - 20, y: dividerY },
+      thickness: 1.5,
+      color: goldColor,
     });
-    // Diamond shape in center
-    const diamondSize = 5;
+    // Center ornament - diamond with dots
+    page.drawCircle({ x: width / 2 - 10, y: dividerY, size: 2.5, color: goldColor });
+    page.drawCircle({ x: width / 2, y: dividerY + 5, size: 3.5, color: goldColor });
+    page.drawCircle({ x: width / 2, y: dividerY - 5, size: 3.5, color: goldColor });
+    page.drawCircle({ x: width / 2 + 10, y: dividerY, size: 2.5, color: goldColor });
+    // Right scroll line
     page.drawLine({
-      start: { x: width / 2 - diamondSize, y: dividerY },
-      end: { x: width / 2, y: dividerY + diamondSize },
-      thickness: 1,
-      color: primaryColor,
-    });
-    page.drawLine({
-      start: { x: width / 2, y: dividerY + diamondSize },
-      end: { x: width / 2 + diamondSize, y: dividerY },
-      thickness: 1,
-      color: primaryColor,
-    });
-    page.drawLine({
-      start: { x: width / 2 + diamondSize, y: dividerY },
-      end: { x: width / 2, y: dividerY - diamondSize },
-      thickness: 1,
-      color: primaryColor,
-    });
-    page.drawLine({
-      start: { x: width / 2, y: dividerY - diamondSize },
-      end: { x: width / 2 - diamondSize, y: dividerY },
-      thickness: 1,
-      color: primaryColor,
-    });
-    page.drawLine({
-      start: { x: width / 2 + 15, y: dividerY },
-      end: { x: width / 2 + 100, y: dividerY },
-      thickness: 1,
-      color: primaryColor,
+      start: { x: width / 2 + 20, y: dividerY },
+      end: { x: width / 2 + 120, y: dividerY },
+      thickness: 1.5,
+      color: goldColor,
     });
 
     // "This Certificate is Proudly Presented to"
     const certifyText = "This Certificate is Proudly Presented to";
-    const certifySize = 12;
+    const certifySize = 13;
     const certifyWidth = timesItalic.widthOfTextAtSize(certifyText, certifySize);
     page.drawText(certifyText, {
       x: (width - certifyWidth) / 2,
-      y: height - 210,
+      y: height - 225,
       size: certifySize,
       font: timesItalic,
       color: grayColor,
     });
 
-    // Recipient name - Large italic with gold/brown color
-    const nameSize = 36;
+    // ============ Recipient Name - Large Elegant ============
+    const nameSize = 42;
     const nameWidth = timesItalic.widthOfTextAtSize(profileName, nameSize);
     page.drawText(profileName, {
       x: (width - nameWidth) / 2,
-      y: height - 255,
+      y: height - 275,
       size: nameSize,
       font: timesItalic,
       color: goldColor,
     });
 
     // Decorative line under name
-    const nameLineWidth = Math.min(nameWidth + 80, 450);
+    const nameLineWidth = Math.min(nameWidth + 100, 500);
     page.drawLine({
-      start: { x: (width - nameLineWidth) / 2, y: height - 270 },
-      end: { x: (width + nameLineWidth) / 2, y: height - 270 },
-      thickness: 1,
-      color: accentColor,
+      start: { x: (width - nameLineWidth) / 2, y: height - 292 },
+      end: { x: (width + nameLineWidth) / 2, y: height - 292 },
+      thickness: 2,
+      color: lightGoldColor,
     });
+    // Small circles at line ends
+    page.drawCircle({ x: (width - nameLineWidth) / 2, y: height - 292, size: 3, color: goldColor });
+    page.drawCircle({ x: (width + nameLineWidth) / 2, y: height - 292, size: 3, color: goldColor });
 
     // "For successfully completing"
-    const completedText = "For successfully completing";
-    const completedSize = 11;
+    const completedText = "For successfully completing the course";
+    const completedSize = 12;
     const completedWidth = helvetica.widthOfTextAtSize(completedText, completedSize);
     page.drawText(completedText, {
       x: (width - completedWidth) / 2,
-      y: height - 300,
+      y: height - 325,
       size: completedSize,
       font: helvetica,
       color: grayColor,
     });
 
-    // Course name
-    const courseSize = 20;
-    const courseWidth = timesRoman.widthOfTextAtSize(courseName, courseSize);
-    page.drawText(courseName, {
+    // ============ Course Name ============
+    const courseSize = 22;
+    const courseDisplayName = `"${courseName}"`;
+    const courseWidth = timesRoman.widthOfTextAtSize(courseDisplayName, courseSize);
+    page.drawText(courseDisplayName, {
       x: (width - courseWidth) / 2,
-      y: height - 325,
+      y: height - 355,
       size: courseSize,
       font: timesRoman,
       color: textColor,
@@ -384,54 +429,64 @@ serve(async (req) => {
 
     // Date of Issue
     const dateText = `Date of Issue: ${issueDate}`;
-    const dateSize = 10;
+    const dateSize = 11;
     const dateWidth = helvetica.widthOfTextAtSize(dateText, dateSize);
     page.drawText(dateText, {
       x: (width - dateWidth) / 2,
-      y: height - 350,
+      y: height - 385,
       size: dateSize,
       font: helvetica,
       color: grayColor,
     });
 
-    // Certificate ID - Centered, before signatures
-    const certIdY = height - 385;
+    // ============ Certificate ID Box ============
+    const certIdY = height - 420;
+    // Background box
+    page.drawRectangle({
+      x: width / 2 - 100,
+      y: certIdY - 8,
+      width: 200,
+      height: 32,
+      color: rgb(0.98, 0.95, 0.88),
+      borderColor: lightGoldColor,
+      borderWidth: 1,
+    });
+    
     const certIdLabel = "Certificate ID";
-    const certIdLabelWidth = helvetica.widthOfTextAtSize(certIdLabel, 9);
+    const certIdLabelWidth = helvetica.widthOfTextAtSize(certIdLabel, 8);
     page.drawText(certIdLabel, {
       x: (width - certIdLabelWidth) / 2,
       y: certIdY + 12,
-      size: 9,
+      size: 8,
       font: helvetica,
       color: grayColor,
     });
-    const certIdWidth = helveticaBold.widthOfTextAtSize(certificateNumber, 11);
+    const certIdWidth = helveticaBold.widthOfTextAtSize(certificateNumber, 12);
     page.drawText(certificateNumber, {
       x: (width - certIdWidth) / 2,
-      y: certIdY,
-      size: 11,
+      y: certIdY - 2,
+      size: 12,
       font: helveticaBold,
-      color: primaryColor,
+      color: primaryBlue,
     });
 
     // Horizontal divider before signatures
-    const sigDividerY = certIdY - 25;
+    const sigDividerY = certIdY - 30;
     page.drawLine({
-      start: { x: margin + 50, y: sigDividerY },
-      end: { x: width - margin - 50, y: sigDividerY },
-      thickness: 1,
-      color: primaryColor,
+      start: { x: margin + 60, y: sigDividerY },
+      end: { x: width - margin - 60, y: sigDividerY },
+      thickness: 1.5,
+      color: lightGoldColor,
     });
 
-    // Signature section - moved up
-    const signatureY = 110;
-    const signatureLineWidth = 160;
-    const leftSignatureX = width / 2 - 200;
-    const rightSignatureX = width / 2 + 40;
+    // ============ Signature Section ============
+    const signatureY = 95;
+    const signatureLineWidth = 170;
+    const leftSignatureX = width / 2 - 220;
+    const rightSignatureX = width / 2 + 50;
 
-    // Draw signature images if available
-    const signatureImgHeight = 40;
-    const signatureImgWidth = 100;
+    const signatureImgHeight = 45;
+    const signatureImgWidth = 110;
 
     // Left signature - Founder
     if (founderSignatureImage) {
@@ -440,7 +495,7 @@ serve(async (req) => {
       const imgWidth = (imgHeight / imgDims.height) * imgDims.width;
       page.drawImage(founderSignatureImage, {
         x: leftSignatureX + (signatureLineWidth - imgWidth) / 2,
-        y: signatureY + 8,
+        y: signatureY + 10,
         width: imgWidth,
         height: imgHeight,
       });
@@ -449,36 +504,36 @@ serve(async (req) => {
     page.drawLine({
       start: { x: leftSignatureX, y: signatureY },
       end: { x: leftSignatureX + signatureLineWidth, y: signatureY },
-      thickness: 1.5,
-      color: primaryColor,
+      thickness: 2,
+      color: goldColor,
     });
     
     const founderName = "Raihan Uddin";
-    const founderNameWidth = timesItalic.widthOfTextAtSize(founderName, 12);
+    const founderNameWidth = timesItalic.widthOfTextAtSize(founderName, 13);
     page.drawText(founderName, {
       x: leftSignatureX + (signatureLineWidth - founderNameWidth) / 2,
-      y: signatureY - 14,
-      size: 12,
+      y: signatureY - 16,
+      size: 13,
       font: timesItalic,
       color: textColor,
     });
     
     const founderTitle = "Founder & Lead Instructor";
-    const founderTitleWidth = helvetica.widthOfTextAtSize(founderTitle, 8);
+    const founderTitleWidth = helvetica.widthOfTextAtSize(founderTitle, 9);
     page.drawText(founderTitle, {
       x: leftSignatureX + (signatureLineWidth - founderTitleWidth) / 2,
-      y: signatureY - 26,
-      size: 8,
+      y: signatureY - 30,
+      size: 9,
       font: helvetica,
-      color: primaryColor,
+      color: goldColor,
     });
 
     const founderOrg = "RR Academy";
-    const founderOrgWidth = helvetica.widthOfTextAtSize(founderOrg, 7);
+    const founderOrgWidth = helvetica.widthOfTextAtSize(founderOrg, 8);
     page.drawText(founderOrg, {
       x: leftSignatureX + (signatureLineWidth - founderOrgWidth) / 2,
-      y: signatureY - 37,
-      size: 7,
+      y: signatureY - 42,
+      size: 8,
       font: helvetica,
       color: grayColor,
     });
@@ -490,7 +545,7 @@ serve(async (req) => {
       const imgWidth = (imgHeight / imgDims.height) * imgDims.width;
       page.drawImage(teacherSignatureImage, {
         x: rightSignatureX + (signatureLineWidth - imgWidth) / 2,
-        y: signatureY + 8,
+        y: signatureY + 10,
         width: imgWidth,
         height: imgHeight,
       });
@@ -499,92 +554,95 @@ serve(async (req) => {
     page.drawLine({
       start: { x: rightSignatureX, y: signatureY },
       end: { x: rightSignatureX + signatureLineWidth, y: signatureY },
-      thickness: 1.5,
-      color: primaryColor,
+      thickness: 2,
+      color: goldColor,
     });
 
-    const teacherNameWidth = timesItalic.widthOfTextAtSize(teacherName, 12);
+    const teacherNameWidth = timesItalic.widthOfTextAtSize(teacherName, 13);
     page.drawText(teacherName, {
       x: rightSignatureX + (signatureLineWidth - teacherNameWidth) / 2,
-      y: signatureY - 14,
-      size: 12,
+      y: signatureY - 16,
+      size: 13,
       font: timesItalic,
       color: textColor,
     });
     
     const teacherTitle = "Course Teacher";
-    const teacherTitleWidth = helvetica.widthOfTextAtSize(teacherTitle, 8);
+    const teacherTitleWidth = helvetica.widthOfTextAtSize(teacherTitle, 9);
     page.drawText(teacherTitle, {
       x: rightSignatureX + (signatureLineWidth - teacherTitleWidth) / 2,
-      y: signatureY - 26,
-      size: 8,
+      y: signatureY - 30,
+      size: 9,
       font: helvetica,
-      color: primaryColor,
+      color: goldColor,
     });
 
     const teacherOrg = "RR Academy";
-    const teacherOrgWidth = helvetica.widthOfTextAtSize(teacherOrg, 7);
+    const teacherOrgWidth = helvetica.widthOfTextAtSize(teacherOrg, 8);
     page.drawText(teacherOrg, {
       x: rightSignatureX + (signatureLineWidth - teacherOrgWidth) / 2,
-      y: signatureY - 37,
-      size: 7,
+      y: signatureY - 42,
+      size: 8,
       font: helvetica,
       color: grayColor,
     });
 
-    // Generate QR Code for verification
+    // ============ QR Code - Using external API ============
     const verifyUrl = `https://www.raihanraaz.me/verify-certificate?id=${certificateNumber}`;
-    try {
-      const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
-        width: 80,
-        margin: 1,
-        color: { dark: '#215a8c', light: '#ffffff' }
+    const qrImage = await generateQRCodeImage(verifyUrl, pdfDoc);
+    
+    if (qrImage) {
+      const qrSize = 70;
+      const qrX = (width - qrSize) / 2;
+      const qrY = signatureY - 70;
+      
+      // White background for QR
+      page.drawRectangle({
+        x: qrX - 5,
+        y: qrY - 5,
+        width: qrSize + 10,
+        height: qrSize + 10,
+        color: rgb(1, 1, 1),
+        borderColor: lightGoldColor,
+        borderWidth: 1,
       });
       
-      // Convert data URL to bytes
-      const qrBase64 = qrDataUrl.split(',')[1];
-      const qrBytes = Uint8Array.from(atob(qrBase64), c => c.charCodeAt(0));
-      const qrImage = await pdfDoc.embedPng(qrBytes);
-      
-      // Draw QR code centered below signatures
-      const qrSize = 60;
       page.drawImage(qrImage, {
-        x: (width - qrSize) / 2,
-        y: signatureY - 85,
+        x: qrX,
+        y: qrY,
         width: qrSize,
         height: qrSize,
       });
       
-      // Add "Scan to Verify" text below QR code
+      // "Scan to Verify" text
       const scanText = "Scan to Verify";
-      const scanWidth = helvetica.widthOfTextAtSize(scanText, 7);
+      const scanWidth = helvetica.widthOfTextAtSize(scanText, 8);
       page.drawText(scanText, {
         x: (width - scanWidth) / 2,
-        y: signatureY - 95,
-        size: 7,
+        y: qrY - 12,
+        size: 8,
         font: helvetica,
         color: grayColor,
       });
-    } catch (qrError) {
-      console.error("Error generating QR code:", qrError);
+    } else {
       // Fallback to text URL if QR generation fails
-      const verifyText = `Verify: ${verifyUrl}`;
-      const verifyWidth = helvetica.widthOfTextAtSize(verifyText, 8);
+      const verifyText = `Verify at: raihanraaz.me/verify-certificate`;
+      const verifyWidth = helvetica.widthOfTextAtSize(verifyText, 9);
       page.drawText(verifyText, {
         x: (width - verifyWidth) / 2,
         y: signatureY - 55,
-        size: 8,
+        size: 9,
         font: helvetica,
-        color: accentColor,
+        color: primaryBlue,
       });
     }
 
-    // Bottom decorative divider
+    // Bottom decorative line
     page.drawLine({
-      start: { x: margin + 50, y: margin + 25 },
-      end: { x: width - margin - 50, y: margin + 25 },
-      thickness: 1,
-      color: primaryColor,
+      start: { x: margin + 60, y: margin + 28 },
+      end: { x: width - margin - 60, y: margin + 28 },
+      thickness: 1.5,
+      color: lightGoldColor,
     });
 
     // Generate PDF bytes
