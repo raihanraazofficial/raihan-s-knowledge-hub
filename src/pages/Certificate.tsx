@@ -392,13 +392,19 @@ export default function Certificate() {
                             </div>
                           </div>
 
-                          {/* Signatures Section */}
-                          <div className="grid grid-cols-2 gap-10 md:gap-20 max-w-2xl mx-auto pt-8 border-t-2 border-amber-300/40 dark:border-amber-700/30">
+                          {/* Signatures & QR Code Section - 3 columns */}
+                          <div className="grid grid-cols-3 gap-6 md:gap-10 max-w-3xl mx-auto pt-8 border-t-2 border-amber-300/40 dark:border-amber-700/30">
                             {/* Founder Signature */}
                             <div className="text-center">
-                              <div className="border-b-2 border-amber-500/50 mb-3 h-20 flex items-end justify-center pb-2">
+                              {/* Line ABOVE signature */}
+                              <div className="border-t-2 border-amber-500/50 pt-3 h-20 flex items-start justify-center">
                                 {founderSignature ? (
-                                  <img src={founderSignature} alt="Founder signature" className="h-16 object-contain" />
+                                  <img 
+                                    src={founderSignature} 
+                                    alt="Founder signature" 
+                                    className="h-14 object-contain"
+                                    style={{ mixBlendMode: 'multiply' }}
+                                  />
                                 ) : (
                                   <span 
                                     className="text-amber-500/50 text-2xl"
@@ -409,13 +415,13 @@ export default function Certificate() {
                                 )}
                               </div>
                               <p 
-                                className="font-bold text-foreground text-base md:text-lg"
+                                className="font-bold text-foreground text-sm md:text-base"
                                 style={{ fontFamily: "'Playfair Display', serif" }}
                               >
                                 Raihan Uddin
                               </p>
                               <p 
-                                className="text-sm text-amber-600 dark:text-amber-500"
+                                className="text-xs text-amber-600 dark:text-amber-500"
                                 style={{ fontFamily: "'Cormorant Garamond', serif" }}
                               >
                                 Founder & Lead Instructor
@@ -425,9 +431,15 @@ export default function Certificate() {
                             
                             {/* Course Teacher Signature */}
                             <div className="text-center">
-                              <div className="border-b-2 border-amber-500/50 mb-3 h-20 flex items-end justify-center pb-2">
+                              {/* Line ABOVE signature */}
+                              <div className="border-t-2 border-amber-500/50 pt-3 h-20 flex items-start justify-center">
                                 {teacherSignature ? (
-                                  <img src={teacherSignature} alt="Teacher signature" className="h-16 object-contain" />
+                                  <img 
+                                    src={teacherSignature} 
+                                    alt="Teacher signature" 
+                                    className="h-14 object-contain"
+                                    style={{ mixBlendMode: 'multiply' }}
+                                  />
                                 ) : (
                                   <span 
                                     className="text-amber-500/50 text-2xl"
@@ -438,31 +450,31 @@ export default function Certificate() {
                                 )}
                               </div>
                               <p 
-                                className="font-bold text-foreground text-base md:text-lg"
+                                className="font-bold text-foreground text-sm md:text-base"
                                 style={{ fontFamily: "'Playfair Display', serif" }}
                               >
                                 {teacherName || 'Course Instructor'}
                               </p>
                               <p 
-                                className="text-sm text-amber-600 dark:text-amber-500"
+                                className="text-xs text-amber-600 dark:text-amber-500"
                                 style={{ fontFamily: "'Cormorant Garamond', serif" }}
                               >
                                 Course Teacher
                               </p>
                               <p className="text-xs text-muted-foreground mt-1">RR Academy</p>
                             </div>
-                          </div>
 
-                          {/* QR Code Section */}
-                          <div className="flex flex-col items-center mt-10 pt-8 border-t border-amber-200/50 dark:border-amber-800/30">
-                            {qrCodeUrl && (
-                              <div className="bg-white p-3 rounded-xl shadow-lg border-2 border-amber-200">
-                                <img src={qrCodeUrl} alt="Verify QR Code" className="w-24 h-24 md:w-28 md:h-28" />
-                              </div>
-                            )}
-                            <p className="mt-3 text-xs text-muted-foreground flex items-center gap-1">
-                              <QrCode className="h-3 w-3" /> Scan to verify this certificate
-                            </p>
+                            {/* QR Code - Right side */}
+                            <div className="flex flex-col items-center justify-center">
+                              {qrCodeUrl && (
+                                <div className="bg-white p-2 rounded-lg shadow-lg border-2 border-amber-200">
+                                  <img src={qrCodeUrl} alt="Verify QR Code" className="w-16 h-16 md:w-20 md:h-20" />
+                                </div>
+                              )}
+                              <p className="mt-2 text-[10px] text-muted-foreground flex items-center gap-1">
+                                <QrCode className="h-3 w-3" /> Scan to verify
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>

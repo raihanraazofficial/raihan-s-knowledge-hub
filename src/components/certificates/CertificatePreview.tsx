@@ -271,70 +271,100 @@ export function CertificatePreview({ template, scale = 0.5 }: CertificatePreview
             )}
           </div>
 
-          {/* Footer Section */}
+          {/* Footer Section - Signatures & QR in 3 columns */}
           <div className="w-full">
-            {/* Signatures */}
-            <div className="flex justify-around mb-3">
+            {/* Signatures and QR Code Row */}
+            <div className="flex justify-around items-start mb-3">
               {template.signature_name && (
-                <div className="text-center">
+                <div className="text-center flex-1">
+                  {/* Line ABOVE signature */}
                   <div 
                     style={{ 
-                      width: '80px', 
+                      width: '70px', 
                       height: '1px', 
                       background: template.text_color || '#1c1917',
-                      margin: '0 auto 4px',
+                      margin: '0 auto 3px',
                     }} 
                   />
-                  <p style={{ fontFamily: bodyFont, fontSize: '8px', color: template.text_color || '#1c1917' }}>
+                  {/* Signature image placeholder with blend mode */}
+                  <div 
+                    className="h-6 flex items-center justify-center mb-1"
+                    style={{ 
+                      fontFamily: "'Great Vibes', cursive",
+                      fontSize: '10px',
+                      color: template.text_color || '#1c1917',
+                      opacity: 0.4,
+                    }}
+                  >
+                    Signature
+                  </div>
+                  <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917' }}>
                     {template.signature_name}
                   </p>
-                  <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917', opacity: 0.6 }}>
+                  <p style={{ fontFamily: bodyFont, fontSize: '6px', color: template.text_color || '#1c1917', opacity: 0.6 }}>
                     {template.signature_title}
                   </p>
                 </div>
               )}
               {template.second_signature_name && (
-                <div className="text-center">
+                <div className="text-center flex-1">
+                  {/* Line ABOVE signature */}
                   <div 
                     style={{ 
-                      width: '80px', 
+                      width: '70px', 
                       height: '1px', 
                       background: template.text_color || '#1c1917',
-                      margin: '0 auto 4px',
+                      margin: '0 auto 3px',
                     }} 
                   />
-                  <p style={{ fontFamily: bodyFont, fontSize: '8px', color: template.text_color || '#1c1917' }}>
+                  {/* Signature image placeholder with blend mode */}
+                  <div 
+                    className="h-6 flex items-center justify-center mb-1"
+                    style={{ 
+                      fontFamily: "'Great Vibes', cursive",
+                      fontSize: '10px',
+                      color: template.text_color || '#1c1917',
+                      opacity: 0.4,
+                    }}
+                  >
+                    Signature
+                  </div>
+                  <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917' }}>
                     {template.second_signature_name}
                   </p>
-                  <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917', opacity: 0.6 }}>
+                  <p style={{ fontFamily: bodyFont, fontSize: '6px', color: template.text_color || '#1c1917', opacity: 0.6 }}>
                     {template.second_signature_title}
+                  </p>
+                </div>
+              )}
+              
+              {/* QR Code - Right side in same row */}
+              {template.show_qr_code !== false && (
+                <div className="text-center flex-1 flex flex-col items-center">
+                  <div 
+                    className="w-10 h-10 rounded border flex items-center justify-center text-[6px]"
+                    style={{ 
+                      borderColor: template.primary_color || '#d97706',
+                      backgroundColor: '#fff',
+                    }}
+                  >
+                    QR
+                  </div>
+                  <p style={{ fontFamily: bodyFont, fontSize: '5px', color: template.text_color || '#1c1917', opacity: 0.5, marginTop: '2px' }}>
+                    Scan to verify
                   </p>
                 </div>
               )}
             </div>
 
             {/* Date and Certificate Number */}
-            <div className="flex justify-between items-end px-4">
-              <div className="text-left">
-                <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917', opacity: 0.6 }}>
-                  Date: {SAMPLE_DATA.completionDate}
-                </p>
-                <p style={{ fontFamily: bodyFont, fontSize: '6px', color: template.text_color || '#1c1917', opacity: 0.5 }}>
-                  {SAMPLE_DATA.certificateNumber}
-                </p>
-              </div>
-              
-              {template.show_qr_code !== false && (
-                <div 
-                  className="w-10 h-10 rounded border flex items-center justify-center text-[6px]"
-                  style={{ 
-                    borderColor: template.primary_color || '#d97706',
-                    backgroundColor: '#fff',
-                  }}
-                >
-                  QR
-                </div>
-              )}
+            <div className="flex justify-center items-center gap-4 px-4">
+              <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917', opacity: 0.6 }}>
+                Date: {SAMPLE_DATA.completionDate}
+              </p>
+              <p style={{ fontFamily: bodyFont, fontSize: '6px', color: template.text_color || '#1c1917', opacity: 0.5 }}>
+                {SAMPLE_DATA.certificateNumber}
+              </p>
             </div>
 
             {template.footer_text && (

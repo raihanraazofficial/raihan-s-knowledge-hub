@@ -479,40 +479,42 @@ serve(async (req) => {
       color: lightGoldColor,
     });
 
-    // ============ Signature Section ============
+    // ============ Signature Section with QR Code ============
     const signatureY = 95;
-    const signatureLineWidth = 170;
-    const leftSignatureX = width / 2 - 220;
-    const rightSignatureX = width / 2 + 50;
+    const signatureLineWidth = 150;
+    const leftSignatureX = margin + 80;
+    const rightSignatureX = width / 2 - 75;
+    const qrSectionX = width - margin - 160;
 
     const signatureImgHeight = 45;
-    const signatureImgWidth = 110;
+    const signatureImgWidth = 100;
 
     // Left signature - Founder
+    // Draw line ABOVE signature first
+    page.drawLine({
+      start: { x: leftSignatureX, y: signatureY + 55 },
+      end: { x: leftSignatureX + signatureLineWidth, y: signatureY + 55 },
+      thickness: 2,
+      color: goldColor,
+    });
+
     if (founderSignatureImage) {
       const imgDims = founderSignatureImage.scale(signatureImgWidth / founderSignatureImage.width);
       const imgHeight = Math.min(imgDims.height, signatureImgHeight);
       const imgWidth = (imgHeight / imgDims.height) * imgDims.width;
       page.drawImage(founderSignatureImage, {
         x: leftSignatureX + (signatureLineWidth - imgWidth) / 2,
-        y: signatureY + 10,
+        y: signatureY + 8,
         width: imgWidth,
         height: imgHeight,
       });
     }
-
-    page.drawLine({
-      start: { x: leftSignatureX, y: signatureY },
-      end: { x: leftSignatureX + signatureLineWidth, y: signatureY },
-      thickness: 2,
-      color: goldColor,
-    });
     
     const founderName = "Raihan Uddin";
     const founderNameWidth = timesItalic.widthOfTextAtSize(founderName, 13);
     page.drawText(founderName, {
       x: leftSignatureX + (signatureLineWidth - founderNameWidth) / 2,
-      y: signatureY - 16,
+      y: signatureY - 8,
       size: 13,
       font: timesItalic,
       color: textColor,
@@ -522,7 +524,7 @@ serve(async (req) => {
     const founderTitleWidth = helvetica.widthOfTextAtSize(founderTitle, 9);
     page.drawText(founderTitle, {
       x: leftSignatureX + (signatureLineWidth - founderTitleWidth) / 2,
-      y: signatureY - 30,
+      y: signatureY - 22,
       size: 9,
       font: helvetica,
       color: goldColor,
@@ -532,36 +534,37 @@ serve(async (req) => {
     const founderOrgWidth = helvetica.widthOfTextAtSize(founderOrg, 8);
     page.drawText(founderOrg, {
       x: leftSignatureX + (signatureLineWidth - founderOrgWidth) / 2,
-      y: signatureY - 42,
+      y: signatureY - 34,
       size: 8,
       font: helvetica,
       color: grayColor,
     });
 
     // Right signature - Course Teacher
+    // Draw line ABOVE signature first
+    page.drawLine({
+      start: { x: rightSignatureX, y: signatureY + 55 },
+      end: { x: rightSignatureX + signatureLineWidth, y: signatureY + 55 },
+      thickness: 2,
+      color: goldColor,
+    });
+
     if (teacherSignatureImage) {
       const imgDims = teacherSignatureImage.scale(signatureImgWidth / teacherSignatureImage.width);
       const imgHeight = Math.min(imgDims.height, signatureImgHeight);
       const imgWidth = (imgHeight / imgDims.height) * imgDims.width;
       page.drawImage(teacherSignatureImage, {
         x: rightSignatureX + (signatureLineWidth - imgWidth) / 2,
-        y: signatureY + 10,
+        y: signatureY + 8,
         width: imgWidth,
         height: imgHeight,
       });
     }
 
-    page.drawLine({
-      start: { x: rightSignatureX, y: signatureY },
-      end: { x: rightSignatureX + signatureLineWidth, y: signatureY },
-      thickness: 2,
-      color: goldColor,
-    });
-
     const teacherNameWidth = timesItalic.widthOfTextAtSize(teacherName, 13);
     page.drawText(teacherName, {
       x: rightSignatureX + (signatureLineWidth - teacherNameWidth) / 2,
-      y: signatureY - 16,
+      y: signatureY - 8,
       size: 13,
       font: timesItalic,
       color: textColor,
@@ -571,7 +574,7 @@ serve(async (req) => {
     const teacherTitleWidth = helvetica.widthOfTextAtSize(teacherTitle, 9);
     page.drawText(teacherTitle, {
       x: rightSignatureX + (signatureLineWidth - teacherTitleWidth) / 2,
-      y: signatureY - 30,
+      y: signatureY - 22,
       size: 9,
       font: helvetica,
       color: goldColor,
@@ -581,20 +584,20 @@ serve(async (req) => {
     const teacherOrgWidth = helvetica.widthOfTextAtSize(teacherOrg, 8);
     page.drawText(teacherOrg, {
       x: rightSignatureX + (signatureLineWidth - teacherOrgWidth) / 2,
-      y: signatureY - 42,
+      y: signatureY - 34,
       size: 8,
       font: helvetica,
       color: grayColor,
     });
 
-    // ============ QR Code - Using external API ============
+    // ============ QR Code - Right side next to signatures ============
     const verifyUrl = `https://www.raihanraaz.me/verify-certificate?id=${certificateNumber}`;
     const qrImage = await generateQRCodeImage(verifyUrl, pdfDoc);
     
     if (qrImage) {
       const qrSize = 70;
-      const qrX = (width - qrSize) / 2;
-      const qrY = signatureY - 70;
+      const qrX = qrSectionX + 20;
+      const qrY = signatureY - 5;
       
       // White background for QR
       page.drawRectangle({
@@ -618,7 +621,7 @@ serve(async (req) => {
       const scanText = "Scan to Verify";
       const scanWidth = helvetica.widthOfTextAtSize(scanText, 8);
       page.drawText(scanText, {
-        x: (width - scanWidth) / 2,
+        x: qrX + (qrSize - scanWidth) / 2,
         y: qrY - 12,
         size: 8,
         font: helvetica,
@@ -626,11 +629,11 @@ serve(async (req) => {
       });
     } else {
       // Fallback to text URL if QR generation fails
-      const verifyText = `Verify at: raihanraaz.me/verify-certificate`;
+      const verifyText = `Verify: raihanraaz.me`;
       const verifyWidth = helvetica.widthOfTextAtSize(verifyText, 9);
       page.drawText(verifyText, {
-        x: (width - verifyWidth) / 2,
-        y: signatureY - 55,
+        x: qrSectionX + (100 - verifyWidth) / 2,
+        y: signatureY + 20,
         size: 9,
         font: helvetica,
         color: primaryBlue,
