@@ -480,24 +480,26 @@ serve(async (req) => {
     });
 
     // ============ Signature Section with QR Code ============
-    const signatureY = 95;
+    const signatureY = 90;
     const signatureLineWidth = 150;
+    const smallLineWidth = 80;
     const leftSignatureX = margin + 80;
     const rightSignatureX = width / 2 - 75;
     const qrSectionX = width - margin - 160;
 
-    const signatureImgHeight = 45;
+    const signatureImgHeight = 40;
     const signatureImgWidth = 100;
 
     // Left signature - Founder
-    // Draw line ABOVE signature first
+    // Draw BIG line ABOVE signature photo
     page.drawLine({
-      start: { x: leftSignatureX, y: signatureY + 55 },
-      end: { x: leftSignatureX + signatureLineWidth, y: signatureY + 55 },
+      start: { x: leftSignatureX, y: signatureY + 50 },
+      end: { x: leftSignatureX + signatureLineWidth, y: signatureY + 50 },
       thickness: 2,
       color: goldColor,
     });
 
+    // Signature image
     if (founderSignatureImage) {
       const imgDims = founderSignatureImage.scale(signatureImgWidth / founderSignatureImage.width);
       const imgHeight = Math.min(imgDims.height, signatureImgHeight);
@@ -510,21 +512,30 @@ serve(async (req) => {
       });
     }
     
+    // Founder Name
     const founderName = "Raihan Uddin";
-    const founderNameWidth = timesItalic.widthOfTextAtSize(founderName, 13);
+    const founderNameWidth = timesItalic.widthOfTextAtSize(founderName, 12);
     page.drawText(founderName, {
       x: leftSignatureX + (signatureLineWidth - founderNameWidth) / 2,
-      y: signatureY - 8,
-      size: 13,
+      y: signatureY - 6,
+      size: 12,
       font: timesItalic,
       color: textColor,
+    });
+
+    // Draw SMALL line BELOW name
+    page.drawLine({
+      start: { x: leftSignatureX + (signatureLineWidth - smallLineWidth) / 2, y: signatureY - 12 },
+      end: { x: leftSignatureX + (signatureLineWidth + smallLineWidth) / 2, y: signatureY - 12 },
+      thickness: 1,
+      color: lightGoldColor,
     });
     
     const founderTitle = "Founder & Lead Instructor";
     const founderTitleWidth = helvetica.widthOfTextAtSize(founderTitle, 9);
     page.drawText(founderTitle, {
       x: leftSignatureX + (signatureLineWidth - founderTitleWidth) / 2,
-      y: signatureY - 22,
+      y: signatureY - 24,
       size: 9,
       font: helvetica,
       color: goldColor,
@@ -534,21 +545,22 @@ serve(async (req) => {
     const founderOrgWidth = helvetica.widthOfTextAtSize(founderOrg, 8);
     page.drawText(founderOrg, {
       x: leftSignatureX + (signatureLineWidth - founderOrgWidth) / 2,
-      y: signatureY - 34,
+      y: signatureY - 36,
       size: 8,
       font: helvetica,
       color: grayColor,
     });
 
     // Right signature - Course Teacher
-    // Draw line ABOVE signature first
+    // Draw BIG line ABOVE signature photo
     page.drawLine({
-      start: { x: rightSignatureX, y: signatureY + 55 },
-      end: { x: rightSignatureX + signatureLineWidth, y: signatureY + 55 },
+      start: { x: rightSignatureX, y: signatureY + 50 },
+      end: { x: rightSignatureX + signatureLineWidth, y: signatureY + 50 },
       thickness: 2,
       color: goldColor,
     });
 
+    // Signature image
     if (teacherSignatureImage) {
       const imgDims = teacherSignatureImage.scale(signatureImgWidth / teacherSignatureImage.width);
       const imgHeight = Math.min(imgDims.height, signatureImgHeight);
@@ -561,20 +573,29 @@ serve(async (req) => {
       });
     }
 
-    const teacherNameWidth = timesItalic.widthOfTextAtSize(teacherName, 13);
+    // Teacher Name
+    const teacherNameWidth = timesItalic.widthOfTextAtSize(teacherName, 12);
     page.drawText(teacherName, {
       x: rightSignatureX + (signatureLineWidth - teacherNameWidth) / 2,
-      y: signatureY - 8,
-      size: 13,
+      y: signatureY - 6,
+      size: 12,
       font: timesItalic,
       color: textColor,
+    });
+
+    // Draw SMALL line BELOW name
+    page.drawLine({
+      start: { x: rightSignatureX + (signatureLineWidth - smallLineWidth) / 2, y: signatureY - 12 },
+      end: { x: rightSignatureX + (signatureLineWidth + smallLineWidth) / 2, y: signatureY - 12 },
+      thickness: 1,
+      color: lightGoldColor,
     });
     
     const teacherTitle = "Course Teacher";
     const teacherTitleWidth = helvetica.widthOfTextAtSize(teacherTitle, 9);
     page.drawText(teacherTitle, {
       x: rightSignatureX + (signatureLineWidth - teacherTitleWidth) / 2,
-      y: signatureY - 22,
+      y: signatureY - 24,
       size: 9,
       font: helvetica,
       color: goldColor,
@@ -584,7 +605,7 @@ serve(async (req) => {
     const teacherOrgWidth = helvetica.widthOfTextAtSize(teacherOrg, 8);
     page.drawText(teacherOrg, {
       x: rightSignatureX + (signatureLineWidth - teacherOrgWidth) / 2,
-      y: signatureY - 34,
+      y: signatureY - 36,
       size: 8,
       font: helvetica,
       color: grayColor,

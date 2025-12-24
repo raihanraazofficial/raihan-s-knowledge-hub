@@ -277,62 +277,84 @@ export function CertificatePreview({ template, scale = 0.5 }: CertificatePreview
             <div className="flex justify-around items-start mb-3">
               {template.signature_name && (
                 <div className="text-center flex-1">
-                  {/* Line ABOVE signature */}
+                  {/* BIG Line ABOVE signature */}
                   <div 
                     style={{ 
                       width: '70px', 
-                      height: '1px', 
-                      background: template.text_color || '#1c1917',
-                      margin: '0 auto 3px',
+                      height: '2px', 
+                      background: template.primary_color || '#d97706',
+                      margin: '0 auto 4px',
                     }} 
                   />
-                  {/* Signature image placeholder with blend mode */}
+                  {/* Signature image placeholder */}
                   <div 
-                    className="h-6 flex items-center justify-center mb-1"
+                    className="h-5 flex items-center justify-center mb-1"
                     style={{ 
                       fontFamily: "'Great Vibes', cursive",
-                      fontSize: '10px',
+                      fontSize: '9px',
                       color: template.text_color || '#1c1917',
                       opacity: 0.4,
                     }}
                   >
                     Signature
                   </div>
-                  <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917' }}>
+                  {/* Name */}
+                  <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917', fontWeight: 600 }}>
                     {template.signature_name}
                   </p>
-                  <p style={{ fontFamily: bodyFont, fontSize: '6px', color: template.text_color || '#1c1917', opacity: 0.6 }}>
+                  {/* SMALL Line BELOW name */}
+                  <div 
+                    style={{ 
+                      width: '35px', 
+                      height: '1px', 
+                      background: template.text_color || '#1c1917',
+                      opacity: 0.3,
+                      margin: '2px auto',
+                    }} 
+                  />
+                  <p style={{ fontFamily: bodyFont, fontSize: '6px', color: template.primary_color || '#d97706' }}>
                     {template.signature_title}
                   </p>
                 </div>
               )}
               {template.second_signature_name && (
                 <div className="text-center flex-1">
-                  {/* Line ABOVE signature */}
+                  {/* BIG Line ABOVE signature */}
                   <div 
                     style={{ 
                       width: '70px', 
-                      height: '1px', 
-                      background: template.text_color || '#1c1917',
-                      margin: '0 auto 3px',
+                      height: '2px', 
+                      background: template.primary_color || '#d97706',
+                      margin: '0 auto 4px',
                     }} 
                   />
-                  {/* Signature image placeholder with blend mode */}
+                  {/* Signature image placeholder */}
                   <div 
-                    className="h-6 flex items-center justify-center mb-1"
+                    className="h-5 flex items-center justify-center mb-1"
                     style={{ 
                       fontFamily: "'Great Vibes', cursive",
-                      fontSize: '10px',
+                      fontSize: '9px',
                       color: template.text_color || '#1c1917',
                       opacity: 0.4,
                     }}
                   >
                     Signature
                   </div>
-                  <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917' }}>
+                  {/* Name */}
+                  <p style={{ fontFamily: bodyFont, fontSize: '7px', color: template.text_color || '#1c1917', fontWeight: 600 }}>
                     {template.second_signature_name}
                   </p>
-                  <p style={{ fontFamily: bodyFont, fontSize: '6px', color: template.text_color || '#1c1917', opacity: 0.6 }}>
+                  {/* SMALL Line BELOW name */}
+                  <div 
+                    style={{ 
+                      width: '35px', 
+                      height: '1px', 
+                      background: template.text_color || '#1c1917',
+                      opacity: 0.3,
+                      margin: '2px auto',
+                    }} 
+                  />
+                  <p style={{ fontFamily: bodyFont, fontSize: '6px', color: template.primary_color || '#d97706' }}>
                     {template.second_signature_title}
                   </p>
                 </div>

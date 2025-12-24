@@ -396,72 +396,90 @@ export default function Certificate() {
                           <div className="grid grid-cols-3 gap-6 md:gap-10 max-w-3xl mx-auto pt-8 border-t-2 border-amber-300/40 dark:border-amber-700/30">
                             {/* Founder Signature */}
                             <div className="text-center">
-                              {/* Line ABOVE signature */}
-                              <div className="border-t-2 border-amber-500/50 pt-3 h-20 flex items-start justify-center">
+                              {/* BIG Line ABOVE signature photo */}
+                              <div className="border-t-2 border-amber-500/60 w-full mb-2"></div>
+                              
+                              {/* Signature image */}
+                              <div className="h-14 flex items-center justify-center">
                                 {founderSignature ? (
                                   <img 
                                     src={founderSignature} 
                                     alt="Founder signature" 
-                                    className="h-14 object-contain"
+                                    className="h-12 object-contain"
                                     style={{ mixBlendMode: 'multiply' }}
                                   />
                                 ) : (
                                   <span 
-                                    className="text-amber-500/50 text-2xl"
+                                    className="text-amber-500/40 text-xl"
                                     style={{ fontFamily: "'Pinyon Script', 'Great Vibes', cursive" }}
                                   >
                                     Signature
                                   </span>
                                 )}
                               </div>
+                              
+                              {/* Name */}
                               <p 
                                 className="font-bold text-foreground text-sm md:text-base"
                                 style={{ fontFamily: "'Playfair Display', serif" }}
                               >
                                 Raihan Uddin
                               </p>
+                              
+                              {/* SMALL Line BELOW name */}
+                              <div className="border-t border-amber-400/40 w-16 mx-auto mt-1 mb-1"></div>
+                              
                               <p 
                                 className="text-xs text-amber-600 dark:text-amber-500"
                                 style={{ fontFamily: "'Cormorant Garamond', serif" }}
                               >
                                 Founder & Lead Instructor
                               </p>
-                              <p className="text-xs text-muted-foreground mt-1">RR Academy</p>
+                              <p className="text-xs text-muted-foreground">RR Academy</p>
                             </div>
                             
                             {/* Course Teacher Signature */}
                             <div className="text-center">
-                              {/* Line ABOVE signature */}
-                              <div className="border-t-2 border-amber-500/50 pt-3 h-20 flex items-start justify-center">
+                              {/* BIG Line ABOVE signature photo */}
+                              <div className="border-t-2 border-amber-500/60 w-full mb-2"></div>
+                              
+                              {/* Signature image */}
+                              <div className="h-14 flex items-center justify-center">
                                 {teacherSignature ? (
                                   <img 
                                     src={teacherSignature} 
                                     alt="Teacher signature" 
-                                    className="h-14 object-contain"
+                                    className="h-12 object-contain"
                                     style={{ mixBlendMode: 'multiply' }}
                                   />
                                 ) : (
                                   <span 
-                                    className="text-amber-500/50 text-2xl"
+                                    className="text-amber-500/40 text-xl"
                                     style={{ fontFamily: "'Pinyon Script', 'Great Vibes', cursive" }}
                                   >
                                     Signature
                                   </span>
                                 )}
                               </div>
+                              
+                              {/* Name */}
                               <p 
                                 className="font-bold text-foreground text-sm md:text-base"
                                 style={{ fontFamily: "'Playfair Display', serif" }}
                               >
                                 {teacherName || 'Course Instructor'}
                               </p>
+                              
+                              {/* SMALL Line BELOW name */}
+                              <div className="border-t border-amber-400/40 w-16 mx-auto mt-1 mb-1"></div>
+                              
                               <p 
                                 className="text-xs text-amber-600 dark:text-amber-500"
                                 style={{ fontFamily: "'Cormorant Garamond', serif" }}
                               >
                                 Course Teacher
                               </p>
-                              <p className="text-xs text-muted-foreground mt-1">RR Academy</p>
+                              <p className="text-xs text-muted-foreground">RR Academy</p>
                             </div>
 
                             {/* QR Code - Right side */}
