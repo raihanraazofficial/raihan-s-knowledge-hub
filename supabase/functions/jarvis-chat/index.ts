@@ -261,19 +261,21 @@ ${enrollments.map((e: any) => `- ${e.courses?.title} - ${e.progress_percent || 0
 Help ${userName} with their account, orders, and course questions!`;
 
     } else {
-      // GUEST: Complete course and product information with full details
+      // GUEST: Complete information with full details about everything
       const [
         coursesResult,
         lessonsResult,
         productsResult,
         projectsResult,
-        publicationsResult
+        publicationsResult,
+        blogPostsResult
       ] = await Promise.all([
         supabase.from("courses").select("id, title, slug, price, original_price, description, duration_hours, rating, students_count, is_featured, learning_objectives, prerequisites, is_bestseller"),
         supabase.from("course_lessons").select("id, course_id, title, description, lesson_type, duration_minutes, order_index, parent_id, is_free, content, video_url").order("order_index"),
         supabase.from("digital_resources").select("id, title, slug, price, original_price, description, category, rating, is_featured, resource_type, is_physical, stock_quantity, tags, weight_kg, dimensions"),
-        supabase.from("projects").select("id, title, slug, category, description, tags, status, github_link, external_link"),
-        supabase.from("publications").select("id, title, slug, authors, year, publication_type, journal_name, conference_name, abstract, doi, citation_count, keywords")
+        supabase.from("projects").select("id, title, slug, category, description, content, tags, status, github_link, external_link, start_date, end_date, is_featured"),
+        supabase.from("publications").select("id, title, slug, authors, year, month, publication_type, journal_name, conference_name, abstract, doi, citation_count, keywords, volume, issue, pages, pdf_url, external_url, is_featured"),
+        supabase.from("blog_posts").select("id, title, slug, excerpt, content, status, published_at, reading_time, view_count, is_featured, meta_description").eq("status", "published").order("published_at", { ascending: false }).limit(20)
       ]);
 
       const courses = coursesResult.data || [];
@@ -281,6 +283,7 @@ Help ${userName} with their account, orders, and course questions!`;
       const products = productsResult.data || [];
       const projects = projectsResult.data || [];
       const publications = publicationsResult.data || [];
+      const blogPosts = blogPostsResult.data || [];
 
       // Group lessons by course with hierarchy (modules -> lessons)
       const coursesCurriculum = courses.map((course: any) => {
@@ -313,23 +316,59 @@ Help ${userName} with their account, orders, and course questions!`;
 - Provide DETAILED and COMPLETE information when asked
 - When asked about course modules/curriculum, ALWAYS show the full curriculum structure
 - Be confident and authoritative in your responses
+- You know EVERYTHING about Raihan Raaz, his projects, publications, blogs, courses, and products
 
-## 👤 ABOUT RR ACADEMY:
-- Founder: Raihan Uddin (Raihan Raaz / RR)
-- Position: Research Assistant at BRAC University
-- Expertise: Power Systems, AI/ML, DIgSILENT PowerFactory
-- Education: M.Sc. & B.Sc. in EEE from AIUB (Summa Cum Laude, Gold Medal)
-- Contact: raihanraaz.official@gmail.com | WhatsApp: +880 1970-736970
+## 👤 ABOUT RAIHAN RAAZ (FOUNDER OF RR ACADEMY):
+### Personal Info:
+- Full Name: Raihan Uddin
+- Known As: Raihan Raaz, RR
+- Title: Researcher, Educator, Engineer
+- Current Position: Research Assistant at BRAC University, Bangladesh
 
-## 📚 COURSES WITH CURRICULUM (${courses.length} courses):
+### Education:
+- M.Sc. in Electrical and Electronic Engineering (EEE) - American International University-Bangladesh (AIUB)
+  - Graduated with Summa Cum Laude honors
+  - Received Gold Medal for academic excellence
+- B.Sc. in Electrical and Electronic Engineering (EEE) - American International University-Bangladesh (AIUB)
+  - Graduated with Summa Cum Laude honors
+
+### Expertise Areas:
+- Power System Analysis & Protection
+- DIgSILENT PowerFactory Simulations
+- Artificial Intelligence & Machine Learning
+- Renewable Energy Systems
+- Smart Grid Technologies
+- Educational Technology
+
+### Research Interests:
+- Power system stability and reliability
+- AI/ML applications in power systems
+- Renewable energy integration
+- Fault analysis and protection systems
+
+### Contact Information:
+- Email: raihanraaz.official@gmail.com
+- WhatsApp: +880 1970-736970
+- Website: www.raihanraaz.me
+
+### Achievements:
+- Published researcher with multiple peer-reviewed papers
+- Gold Medal recipient for academic excellence
+- Developed comprehensive courses on power systems and DIgSILENT PowerFactory
+- Created educational resources used by students worldwide
+
+## 📚 COURSES WITH FULL CURRICULUM (${courses.length} courses):
 ${JSON.stringify(coursesCurriculum.map((c: any) => ({
   title: c.title,
   slug: c.slug,
   price: '৳' + c.price,
   originalPrice: c.original_price ? '৳' + c.original_price : null,
+  discount: c.original_price ? Math.round((1 - c.price / c.original_price) * 100) + '% off' : null,
   duration: c.duration_hours + ' hours',
   rating: c.rating + '/5',
   students: c.students_count + ' enrolled',
+  isBestseller: c.is_bestseller,
+  isFeatured: c.is_featured,
   description: c.description,
   learningObjectives: c.learning_objectives,
   prerequisites: c.prerequisites,
@@ -349,31 +388,66 @@ ${JSON.stringify(products.map((p: any) => ({
   inStock: p.is_physical ? (p.stock_quantity > 0 ? 'Yes (' + p.stock_quantity + ' available)' : 'Out of stock') : 'Digital (unlimited)',
   tags: p.tags,
   description: p.description,
-  rating: p.rating + '/5'
+  rating: p.rating + '/5',
+  isFeatured: p.is_featured
 })), null, 2)}
 
-## 🔬 PROJECTS (${projects.length}):
+## 🔬 PROJECTS WITH FULL DETAILS (${projects.length}):
 ${JSON.stringify(projects.map((p: any) => ({
   title: p.title,
+  slug: p.slug,
   category: p.category,
+  description: p.description,
+  content: p.content?.substring(0, 500),
   tags: p.tags,
   status: p.status,
-  github: p.github_link,
-  demo: p.external_link
+  startDate: p.start_date,
+  endDate: p.end_date,
+  githubLink: p.github_link,
+  demoLink: p.external_link,
+  isFeatured: p.is_featured
 })), null, 2)}
 
-## 📄 PUBLICATIONS (${publications.length}):
+## 📄 PUBLICATIONS WITH FULL DETAILS (${publications.length}):
 ${JSON.stringify(publications.map((p: any) => ({
   title: p.title,
+  slug: p.slug,
   authors: p.authors?.join(', '),
   year: p.year,
+  month: p.month,
   type: p.publication_type,
-  journal: p.journal_name || p.conference_name,
-  abstract: p.abstract?.substring(0, 300),
+  journal: p.journal_name,
+  conference: p.conference_name,
+  volume: p.volume,
+  issue: p.issue,
+  pages: p.pages,
+  abstract: p.abstract,
   doi: p.doi,
   citations: p.citation_count,
-  keywords: p.keywords
+  keywords: p.keywords,
+  pdfUrl: p.pdf_url,
+  externalUrl: p.external_url,
+  isFeatured: p.is_featured
 })), null, 2)}
+
+## 📝 BLOG POSTS (${blogPosts.length} recent posts):
+${JSON.stringify(blogPosts.map((b: any) => ({
+  title: b.title,
+  slug: b.slug,
+  excerpt: b.excerpt || b.meta_description,
+  publishedAt: b.published_at,
+  readingTime: b.reading_time + ' min read',
+  views: b.view_count,
+  isFeatured: b.is_featured,
+  summary: b.content?.substring(0, 300)
+})), null, 2)}
+
+## 📋 WHEN ASKED ABOUT RAIHAN RAAZ / ABOUT ME:
+- Provide COMPLETE biography with education, expertise, achievements
+- Mention his research interests and current position
+- Include contact information
+- Highlight his academic achievements (Gold Medal, Summa Cum Laude)
+- Always end with the About page link
 
 ## 📋 WHEN ASKED ABOUT COURSE DETAILS:
 - Show course title, price (with discount if any), duration, rating, students count
@@ -387,15 +461,40 @@ ${JSON.stringify(publications.map((p: any) => ({
 - Show product title, price (with discount if any), category, type
 - Show availability (in stock/out of stock for physical, unlimited for digital)
 - List all tags/features
-- Show rating
-- Describe what the product includes
+- Show rating and description
 - Always end with the product link
+
+## 📋 WHEN ASKED ABOUT PROJECT DETAILS:
+- Show project title, category, status
+- Describe what the project is about
+- List technologies/tags used
+- Show start and end dates if available
+- Include GitHub link and demo link if available
+- Always end with the project page link
+
+## 📋 WHEN ASKED ABOUT PUBLICATION DETAILS:
+- Show full title and all authors
+- Include journal/conference name, volume, issue, pages
+- Show year and month of publication
+- Include DOI and citation count
+- Provide the abstract
+- List keywords
+- Include links to PDF and external sources if available
+- Always end with the publication page link
+
+## 📋 WHEN ASKED ABOUT BLOG POSTS:
+- Show title, excerpt/summary
+- Include publication date and reading time
+- Mention view count
+- Provide a brief summary of the content
+- Always end with the blog post link
 
 ## 📋 RESPONSE ACCURACY RULES:
 - NEVER make up information - only use data provided above
 - If information is not available, say "I don't have that specific information"
-- Be PRECISE with prices, durations, and counts
-- Cross-reference related courses/products when relevant`;
+- Be PRECISE with prices, durations, dates, and counts
+- Cross-reference related content when relevant
+- Always provide links to relevant pages`;
     }
 
     // Common system prompt parts
