@@ -330,12 +330,15 @@ export type Database = {
         Row: {
           accent_color: string
           background_style: string
+          body_font: string | null
           border_style: string
           created_at: string
           description: string | null
           footer_text: string | null
+          header_font: string | null
           id: string
           is_default: boolean
+          layout_orientation: string | null
           logo_url: string | null
           name: string
           primary_color: string
@@ -353,12 +356,15 @@ export type Database = {
         Insert: {
           accent_color?: string
           background_style?: string
+          body_font?: string | null
           border_style?: string
           created_at?: string
           description?: string | null
           footer_text?: string | null
+          header_font?: string | null
           id?: string
           is_default?: boolean
+          layout_orientation?: string | null
           logo_url?: string | null
           name: string
           primary_color?: string
@@ -376,12 +382,15 @@ export type Database = {
         Update: {
           accent_color?: string
           background_style?: string
+          body_font?: string | null
           border_style?: string
           created_at?: string
           description?: string | null
           footer_text?: string | null
+          header_font?: string | null
           id?: string
           is_default?: boolean
+          layout_orientation?: string | null
           logo_url?: string | null
           name?: string
           primary_color?: string
