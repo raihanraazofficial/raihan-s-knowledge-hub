@@ -28,7 +28,8 @@ export default function Certificate() {
             duration_hours,
             teacher_id,
             founder_signature_url,
-            teacher_signature_url
+            teacher_signature_url,
+            certificate_template_id
           )
         `)
         .eq('certificate_number', certificateNumber)
@@ -57,7 +58,26 @@ export default function Certificate() {
         teacherProfile = teacherData;
       }
 
-      return { ...cert, profile, teacherProfile };
+      // Fetch certificate template if exists
+      let template = null;
+      if (cert.courses?.certificate_template_id) {
+        const { data: templateData } = await supabase
+          .from('certificate_templates')
+          .select('*')
+          .eq('id', cert.courses.certificate_template_id)
+          .single();
+        template = templateData;
+      } else {
+        // Get default template
+        const { data: defaultTemplate } = await supabase
+          .from('certificate_templates')
+          .select('*')
+          .eq('is_default', true)
+          .single();
+        template = defaultTemplate;
+      }
+
+      return { ...cert, profile, teacherProfile, template };
     },
   });
 
@@ -134,6 +154,17 @@ export default function Certificate() {
     month: 'long',
     day: 'numeric',
   });
+
+  // Template settings with fallbacks
+  const template = certificate.template;
+  const primaryColor = template?.primary_color || '#d97706';
+  const secondaryColor = template?.secondary_color || '#f59e0b';
+  const accentColor = template?.accent_color || '#fef3c7';
+  const textColor = template?.text_color || '#1c1917';
+  const logoUrl = template?.logo_url || null;
+  const headerFont = template?.header_font || 'Cinzel';
+  const bodyFont = template?.body_font || 'Cormorant Garamond';
+  const nameFont = template?.name_font || 'Great Vibes';
 
   return (
     <Layout>
@@ -246,17 +277,33 @@ export default function Certificate() {
                           {/* Header with Logo & Academy Name */}
                           <div className="text-center mb-8 md:mb-10">
                             <div className="flex items-center justify-center gap-4 mb-4">
-                              <div className="p-4 rounded-full bg-gradient-to-br from-amber-100 to-amber-200 dark:from-amber-900/30 dark:to-amber-800/20 border-2 border-amber-400/50 shadow-lg">
-                                <GraduationCap className="h-10 w-10 md:h-14 md:w-14 text-amber-600 dark:text-amber-500" />
-                              </div>
+                              {logoUrl ? (
+                                <img 
+                                  src={logoUrl} 
+                                  alt="Logo" 
+                                  className="h-14 w-14 md:h-20 md:w-20 object-contain rounded-full border-2 shadow-lg"
+                                  style={{ borderColor: primaryColor }}
+                                />
+                              ) : (
+                                <div 
+                                  className="p-4 rounded-full shadow-lg"
+                                  style={{ 
+                                    background: `linear-gradient(135deg, ${accentColor}, ${secondaryColor}20)`,
+                                    borderWidth: '2px',
+                                    borderColor: `${primaryColor}80`
+                                  }}
+                                >
+                                  <GraduationCap className="h-10 w-10 md:h-14 md:w-14" style={{ color: primaryColor }} />
+                                </div>
+                              )}
                             </div>
                             {/* RR ACADEMY - Stylish Font */}
                             <h1 
                               className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-[0.2em] md:tracking-[0.3em] uppercase"
                               style={{ 
-                                fontFamily: "'Cinzel', 'Playfair Display', serif",
-                                color: 'rgb(180, 130, 40)',
-                                textShadow: '1px 1px 2px rgba(180, 130, 40, 0.3)'
+                                fontFamily: `'${headerFont}', 'Playfair Display', serif`,
+                                color: primaryColor,
+                                textShadow: `1px 1px 2px ${primaryColor}30`
                               }}
                             >
                               RR Academy
@@ -265,7 +312,7 @@ export default function Certificate() {
                               className="text-sm md:text-base mt-2 italic"
                               style={{ 
                                 fontFamily: "'Great Vibes', 'Dancing Script', cursive",
-                                color: 'rgb(160, 110, 30)'
+                                color: secondaryColor
                               }}
                             >
                               Excellence in Education
@@ -274,9 +321,9 @@ export default function Certificate() {
 
                           {/* Decorative Gold Divider */}
                           <div className="flex items-center justify-center gap-3 mb-8 md:mb-10">
-                            <div className="h-0.5 w-20 md:w-32 bg-gradient-to-r from-transparent via-amber-400 to-amber-500"></div>
-                            <div className="text-amber-500 text-2xl">❧</div>
-                            <div className="h-0.5 w-20 md:w-32 bg-gradient-to-l from-transparent via-amber-400 to-amber-500"></div>
+                            <div className="h-0.5 w-20 md:w-32" style={{ background: `linear-gradient(to right, transparent, ${secondaryColor})` }}></div>
+                            <div style={{ color: secondaryColor }} className="text-2xl">❧</div>
+                            <div className="h-0.5 w-20 md:w-32" style={{ background: `linear-gradient(to left, transparent, ${secondaryColor})` }}></div>
                           </div>
 
                           {/* CERTIFICATE - Stylish Font */}
@@ -284,9 +331,9 @@ export default function Certificate() {
                             <h2 
                               className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-[0.15em] uppercase"
                               style={{ 
-                                fontFamily: "'Cinzel', 'Playfair Display', serif",
-                                color: 'rgb(180, 130, 40)',
-                                textShadow: '2px 2px 4px rgba(180, 130, 40, 0.2)'
+                                fontFamily: `'${headerFont}', 'Playfair Display', serif`,
+                                color: primaryColor,
+                                textShadow: `2px 2px 4px ${primaryColor}20`
                               }}
                             >
                               Certificate
@@ -294,8 +341,8 @@ export default function Certificate() {
                             <p 
                               className="text-2xl md:text-3xl tracking-[0.25em] uppercase mt-2"
                               style={{ 
-                                fontFamily: "'Cormorant Garamond', 'Playfair Display', serif",
-                                color: 'rgb(140, 100, 30)'
+                                fontFamily: `'${bodyFont}', 'Playfair Display', serif`,
+                                color: secondaryColor
                               }}
                             >
                               of Completion
@@ -319,7 +366,7 @@ export default function Certificate() {
                           <div className="text-center mb-4">
                             <p 
                               className="text-lg md:text-xl text-muted-foreground italic"
-                              style={{ fontFamily: "'Cormorant Garamond', 'Lora', serif" }}
+                              style={{ fontFamily: `'${bodyFont}', 'Lora', serif` }}
                             >
                               This Certificate is Proudly Presented to
                             </p>
@@ -330,10 +377,10 @@ export default function Certificate() {
                             <h3 
                               className="text-4xl md:text-5xl lg:text-6xl py-4 inline-block px-8"
                               style={{ 
-                                fontFamily: "'Great Vibes', 'Dancing Script', cursive",
-                                color: 'rgb(180, 130, 40)',
-                                borderBottom: '3px solid rgb(200, 160, 60)',
-                                textShadow: '1px 1px 3px rgba(180, 130, 40, 0.2)'
+                                fontFamily: `'${nameFont}', 'Dancing Script', cursive`,
+                                color: primaryColor,
+                                borderBottom: `3px solid ${secondaryColor}`,
+                                textShadow: `1px 1px 3px ${primaryColor}20`
                               }}
                             >
                               {recipientName}
@@ -344,7 +391,7 @@ export default function Certificate() {
                           <div className="text-center mb-8 md:mb-10 max-w-2xl mx-auto">
                             <p 
                               className="text-base md:text-lg text-muted-foreground mb-4"
-                              style={{ fontFamily: "'Cormorant Garamond', 'Lora', serif" }}
+                              style={{ fontFamily: `'${bodyFont}', 'Lora', serif` }}
                             >
                               For successfully completing the course
                             </p>
@@ -362,7 +409,7 @@ export default function Certificate() {
                               <Calendar className="h-4 w-4" />
                               <p 
                                 className="text-sm md:text-base"
-                                style={{ fontFamily: "'Cormorant Garamond', 'Lora', serif" }}
+                                style={{ fontFamily: `'${bodyFont}', 'Lora', serif` }}
                               >
                                 Date of Issue: <span className="font-semibold">{issueDate}</span>
                               </p>
@@ -371,15 +418,21 @@ export default function Certificate() {
 
                           {/* Decorative Divider */}
                           <div className="flex items-center justify-center gap-3 mb-8">
-                            <div className="h-px w-24 md:w-40 bg-gradient-to-r from-transparent via-amber-400/50 to-amber-500/40"></div>
-                            <div className="w-4 h-4 rotate-45 border border-amber-400/50"></div>
-                            <div className="h-px w-24 md:w-40 bg-gradient-to-l from-transparent via-amber-400/50 to-amber-500/40"></div>
+                            <div className="h-px w-24 md:w-40" style={{ background: `linear-gradient(to right, transparent, ${secondaryColor}60)` }}></div>
+                            <div className="w-4 h-4 rotate-45" style={{ borderWidth: '1px', borderColor: `${secondaryColor}60` }}></div>
+                            <div className="h-px w-24 md:w-40" style={{ background: `linear-gradient(to left, transparent, ${secondaryColor}60)` }}></div>
                           </div>
 
                           {/* Certificate ID - Before Signatures */}
                           <div className="text-center mb-10">
-                            <div className="inline-flex items-center gap-3 bg-gradient-to-r from-amber-50 to-amber-100 dark:from-amber-900/20 dark:to-amber-800/10 px-8 py-4 rounded-xl border-2 border-amber-300/50 dark:border-amber-700/30 shadow-inner">
-                              <Award className="h-6 w-6 text-amber-600 dark:text-amber-500" />
+                            <div 
+                              className="inline-flex items-center gap-3 px-8 py-4 rounded-xl border-2 shadow-inner"
+                              style={{ 
+                                background: `linear-gradient(to right, ${accentColor}40, ${accentColor}80)`,
+                                borderColor: `${secondaryColor}50`
+                              }}
+                            >
+                              <Award className="h-6 w-6" style={{ color: primaryColor }} />
                               <div>
                                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Certificate ID</p>
                                 <p 
@@ -393,7 +446,10 @@ export default function Certificate() {
                           </div>
 
                           {/* Signatures & QR Code Section - 3 columns */}
-                          <div className="grid grid-cols-3 gap-6 md:gap-10 max-w-3xl mx-auto pt-8 border-t-2 border-amber-300/40 dark:border-amber-700/30">
+                          <div 
+                            className="grid grid-cols-3 gap-6 md:gap-10 max-w-3xl mx-auto pt-8 border-t-2"
+                            style={{ borderColor: `${secondaryColor}40` }}
+                          >
                             {/* Founder Signature */}
                             <div className="text-center">
                               {/* Signature image */}

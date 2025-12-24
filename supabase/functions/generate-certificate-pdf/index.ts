@@ -107,6 +107,27 @@ serve(async (req) => {
       );
     }
 
+    // Fetch certificate template
+    let template = null;
+    if (certificate.courses?.certificate_template_id) {
+      const { data: templateData } = await supabase
+        .from("certificate_templates")
+        .select("*")
+        .eq("id", certificate.courses.certificate_template_id)
+        .single();
+      template = templateData;
+    } else {
+      // Get default template
+      const { data: defaultTemplate } = await supabase
+        .from("certificate_templates")
+        .select("*")
+        .eq("is_default", true)
+        .single();
+      template = defaultTemplate;
+    }
+
+    console.log("Using template:", template?.name || "default hardcoded");
+
     // Track download
     await supabase
       .from("certificates")
@@ -180,21 +201,52 @@ serve(async (req) => {
       teacherSignatureImage = await embedImage(pdfDoc, teacherSignatureUrl);
     }
 
-    // Colors - Gold/Amber theme matching web design
-    const goldColor = rgb(0.70, 0.51, 0.16); // Rich gold #b38228
-    const darkGoldColor = rgb(0.55, 0.39, 0.12); // Darker gold
-    const primaryBlue = rgb(0.13, 0.35, 0.55); // Deep blue #215a8c
-    const textColor = rgb(0.15, 0.12, 0.10);
-    const grayColor = rgb(0.45, 0.42, 0.40);
-    const lightGoldColor = rgb(0.85, 0.70, 0.35); // Light gold for accents
+    // Embed logo if template has one
+    let logoImage = null;
+    if (template?.logo_url) {
+      logoImage = await embedImage(pdfDoc, template.logo_url);
+    }
 
-    // Background - Cream/warm white
+    // Helper function to parse hex color to RGB
+    const hexToRgb = (hex: string) => {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      if (result) {
+        return rgb(
+          parseInt(result[1], 16) / 255,
+          parseInt(result[2], 16) / 255,
+          parseInt(result[3], 16) / 255
+        );
+      }
+      return rgb(0.70, 0.51, 0.16); // Default gold
+    };
+
+    // Colors from template or defaults
+    const primaryColor = template?.primary_color || '#d97706';
+    const secondaryColor = template?.secondary_color || '#f59e0b';
+    const accentColor = template?.accent_color || '#fef3c7';
+    const templateTextColor = template?.text_color || '#1c1917';
+
+    const goldColor = hexToRgb(primaryColor);
+    const lightGoldColor = hexToRgb(secondaryColor);
+    const primaryBlue = rgb(0.13, 0.35, 0.55); // Deep blue #215a8c
+    const textColor = hexToRgb(templateTextColor);
+    const grayColor = rgb(0.45, 0.42, 0.40);
+    const darkGoldColor = rgb(goldColor.red * 0.8, goldColor.green * 0.8, goldColor.blue * 0.8);
+
+    // Parse accent color for background
+    const bgColor = hexToRgb(accentColor);
+
+    // Background - Use template accent color
     page.drawRectangle({
       x: 0,
       y: 0,
       width: width,
       height: height,
-      color: rgb(0.99, 0.97, 0.93),
+      color: rgb(
+        0.95 + bgColor.red * 0.04,
+        0.93 + bgColor.green * 0.04,
+        0.89 + bgColor.blue * 0.04
+      ),
     });
 
     // Outer border margin
@@ -285,11 +337,26 @@ serve(async (req) => {
 
     // ============ RR ACADEMY - Top Header ============
     const logoY = height - 65;
+    
+    // Draw logo if available
+    if (logoImage) {
+      const logoSize = 50;
+      const logoWidth = logoSize;
+      const logoHeight = (logoImage.height / logoImage.width) * logoSize;
+      page.drawImage(logoImage, {
+        x: (width - logoWidth) / 2,
+        y: logoY - 15,
+        width: logoWidth,
+        height: logoHeight,
+      });
+    }
+    
     const academyName = "RR ACADEMY";
     const academyNameWidth = timesRoman.widthOfTextAtSize(academyName, 28);
+    const academyNameY = logoImage ? logoY - 70 : logoY;
     page.drawText(academyName, {
       x: (width - academyNameWidth) / 2,
-      y: logoY,
+      y: academyNameY,
       size: 28,
       font: timesRoman,
       color: goldColor,
@@ -300,7 +367,7 @@ serve(async (req) => {
     const taglineWidth = timesItalic.widthOfTextAtSize(tagline, 11);
     page.drawText(tagline, {
       x: (width - taglineWidth) / 2,
-      y: logoY - 18,
+      y: academyNameY - 18,
       size: 11,
       font: timesItalic,
       color: darkGoldColor,
