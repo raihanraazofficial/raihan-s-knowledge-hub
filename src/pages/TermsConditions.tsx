@@ -6,7 +6,7 @@ const sections = [
   {
     icon: FileText,
     title: 'Acceptance of Terms',
-    content: `By accessing and using this website (raihanraaz.com), you accept and agree to be bound 
+    content: `By accessing and using this website (www.raihanraaz.me), you accept and agree to be bound 
               by the terms and provisions of this agreement. If you do not agree to these terms, 
               please do not use this website.`
   },

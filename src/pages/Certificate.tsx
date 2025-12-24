@@ -6,8 +6,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Award, CheckCircle, Calendar, BookOpen, Share2, Download, GraduationCap } from 'lucide-react';
+import { Award, CheckCircle, Calendar, BookOpen, Share2, Download, GraduationCap, QrCode } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 
 export default function Certificate() {
   const { certificateNumber } = useParams();
@@ -58,6 +60,20 @@ export default function Certificate() {
       return { ...cert, profile, teacherProfile };
     },
   });
+
+  const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
+
+  // Generate QR code when certificate loads
+  useEffect(() => {
+    if (certificate?.certificate_number) {
+      const verifyUrl = `https://www.raihanraaz.me/verify-certificate?id=${certificate.certificate_number}`;
+      QRCode.toDataURL(verifyUrl, {
+        width: 120,
+        margin: 1,
+        color: { dark: '#215a8c', light: '#ffffff' }
+      }).then(setQrCodeUrl).catch(console.error);
+    }
+  }, [certificate?.certificate_number]);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -338,6 +354,19 @@ export default function Certificate() {
                             <p className="text-xs text-muted-foreground">RR Academy</p>
                           </div>
                         </div>
+
+                        {/* QR Code for Verification */}
+                        {qrCodeUrl && (
+                          <div className="text-center mt-6 pt-6 border-t border-primary/20">
+                            <div className="inline-flex flex-col items-center gap-2">
+                              <img src={qrCodeUrl} alt="Verification QR Code" className="w-20 h-20 md:w-24 md:h-24" />
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                <QrCode className="h-3 w-3" />
+                                Scan to Verify
+                              </p>
+                            </div>
+                          </div>
+                        )}
 
                         </div>
                       </div>

@@ -103,7 +103,7 @@ const handler = async (req: Request): Promise<Response> => {
                 </div>
 
                 <p style="text-align: center; margin: 30px 0;">
-                  <a href="https://raihanraaz.pages.dev/learn/${enrollment.course_id}" 
+                  <a href="https://www.raihanraaz.me/learn/${enrollment.course_id}" 
                      style="background: #f59e0b; color: #1e293b; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">
                     Continue Learning →
                   </a>

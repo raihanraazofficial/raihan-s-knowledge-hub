@@ -125,7 +125,7 @@ serve(async (req) => {
               </p>
 
               <div style="text-align: center; margin: 30px 0;">
-                <a href="https://raihanraaz.pages.dev/cart-checkout?coupon=${coupon.code}" 
+                <a href="https://www.raihanraaz.me/cart-checkout?coupon=${coupon.code}" 
                    style="background: #f59e0b; color: #0f172a; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
                   Use Coupon Now
                 </a>

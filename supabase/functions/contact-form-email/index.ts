@@ -79,7 +79,7 @@ const generateNotificationEmail = (data: ContactFormRequest) => `
     <!-- Footer -->
     <div style="text-align: center; padding: 24px;">
       <p style="color: #94a3b8; font-size: 12px; margin: 0;">
-        Received via raihanraaz.me contact form
+        Received via www.raihanraaz.me contact form
       </p>
       <p style="color: #cbd5e1; font-size: 11px; margin: 8px 0 0 0;">
         ${new Date().toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })}
@@ -122,10 +122,10 @@ const generateConfirmationEmail = (name: string) => `
       
       <!-- Quick Links -->
       <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px;">
-        <a href="https://raihanraaz.me/courses" style="display: inline-block; background: #fef3c7; color: #92400e; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
+        <a href="https://www.raihanraaz.me/courses" style="display: inline-block; background: #fef3c7; color: #92400e; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
           📚 View Courses
         </a>
-        <a href="https://raihanraaz.me/products" style="display: inline-block; background: #f1f5f9; color: #475569; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
+        <a href="https://www.raihanraaz.me/products" style="display: inline-block; background: #f1f5f9; color: #475569; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">
           🛒 Browse Products
         </a>
       </div>
@@ -145,7 +145,7 @@ const generateConfirmationEmail = (name: string) => `
       <div style="margin-top: 12px;">
         <a href="https://www.linkedin.com/in/raihan-raaz/" style="color: #64748b; text-decoration: none; font-size: 12px; margin: 0 8px;">LinkedIn</a>
         <a href="https://github.com/raihan-raaz" style="color: #64748b; text-decoration: none; font-size: 12px; margin: 0 8px;">GitHub</a>
-        <a href="https://raihanraaz.me" style="color: #64748b; text-decoration: none; font-size: 12px; margin: 0 8px;">Website</a>
+        <a href="https://www.raihanraaz.me" style="color: #64748b; text-decoration: none; font-size: 12px; margin: 0 8px;">Website</a>
       </div>
     </div>
   </div>
