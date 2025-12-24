@@ -39,7 +39,7 @@ interface CertificateTemplate {
   header_font?: string;
   body_font?: string;
   name_font?: string;
-  layout?: string;
+  layout_orientation?: string;
 }
 
 const defaultTemplate: Partial<CertificateTemplate> = {
@@ -56,10 +56,10 @@ const defaultTemplate: Partial<CertificateTemplate> = {
   show_qr_code: true,
   show_duration: true,
   is_default: false,
-  header_font: 'cinzel',
-  body_font: 'inter',
-  name_font: 'greatVibes',
-  layout: 'horizontal',
+  header_font: 'Cinzel',
+  body_font: 'Cormorant Garamond',
+  name_font: 'Great Vibes',
+  layout_orientation: 'horizontal',
 };
 
 const fontOptions = [
@@ -130,6 +130,10 @@ export default function CertificateTemplates() {
           show_qr_code: data.show_qr_code,
           show_duration: data.show_duration,
           is_default: data.is_default,
+          header_font: data.header_font,
+          body_font: data.body_font,
+          name_font: data.name_font,
+          layout_orientation: data.layout_orientation,
         };
         const { error } = await supabase
           .from('certificate_templates')
@@ -476,8 +480,8 @@ export default function CertificateTemplates() {
                               <div className="grid gap-2">
                                 <Label className="text-xs">Orientation</Label>
                                 <Select
-                                  value={formData.layout || 'horizontal'}
-                                  onValueChange={v => updateFormData('layout', v)}
+                                  value={formData.layout_orientation || 'horizontal'}
+                                  onValueChange={v => updateFormData('layout_orientation', v)}
                                 >
                                   <SelectTrigger>
                                     <SelectValue />
