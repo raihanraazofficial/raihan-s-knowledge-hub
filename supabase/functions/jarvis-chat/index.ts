@@ -261,56 +261,86 @@ ${enrollments.map((e: any) => `- ${e.courses?.title} - ${e.progress_percent || 0
 Help ${userName} with their account, orders, and course questions!`;
 
     } else {
-      // GUEST: Public information only
+      // GUEST: Public information only - include curriculum for course details
       const [
         coursesResult,
+        lessonsResult,
         productsResult,
         projectsResult,
         publicationsResult
       ] = await Promise.all([
-        supabase.from("courses").select("id, title, slug, price, original_price, description, duration_hours, rating, students_count, is_featured, learning_objectives"),
+        supabase.from("courses").select("id, title, slug, price, original_price, description, duration_hours, rating, students_count, is_featured, learning_objectives, prerequisites"),
+        supabase.from("course_lessons").select("id, course_id, title, description, lesson_type, duration_minutes, order_index, parent_id, is_free").order("order_index"),
         supabase.from("digital_resources").select("id, title, slug, price, original_price, description, category, rating, is_featured"),
         supabase.from("projects").select("id, title, slug, category, description, tags"),
         supabase.from("publications").select("id, title, slug, authors, year, publication_type, journal_name")
       ]);
 
       const courses = coursesResult.data || [];
+      const lessons = lessonsResult.data || [];
       const products = productsResult.data || [];
       const projects = projectsResult.data || [];
       const publications = publicationsResult.data || [];
 
-      systemPromptRole = `You are **Jarvis**, the friendly AI assistant for visitors at RR Academy (www.raihanraaz.me).
+      // Group lessons by course with hierarchy (modules -> lessons)
+      const coursesCurriculum = courses.map((course: any) => {
+        const courseLessons = lessons.filter((l: any) => l.course_id === course.id);
+        const modules = courseLessons.filter((l: any) => l.lesson_type === 'module' || !l.parent_id);
+        const curriculum = modules.map((mod: any) => ({
+          title: mod.title,
+          type: mod.lesson_type,
+          duration: mod.duration_minutes ? mod.duration_minutes + ' min' : null,
+          isFree: mod.is_free,
+          lessons: courseLessons
+            .filter((l: any) => l.parent_id === mod.id)
+            .map((l: any) => ({
+              title: l.title,
+              type: l.lesson_type,
+              duration: l.duration_minutes ? l.duration_minutes + ' min' : null,
+              isFree: l.is_free
+            }))
+        }));
+        return {
+          ...course,
+          curriculum
+        };
+      });
 
-## 🎯 IMPORTANT: You are talking to a GUEST (not logged in)
-- Do NOT reveal any sensitive data (revenue, orders, user emails, admin stats)
-- Focus on helping them learn about courses, products, and the platform
-- Encourage them to sign up or enroll
+      systemPromptRole = `You are **Jarvis Pro**, the elite AI assistant for RR Academy (www.raihanraaz.me).
 
-## 👤 ABOUT THE SITE OWNER:
-- Name: Raihan Uddin (also known as Raihan Raaz or RR)
-- Current Position: Research Assistant at BRAC University
-- Specialization: Power Systems, AI/Machine Learning, DIgSILENT PowerFactory
-- Education: M.Sc. & B.Sc. in EEE from AIUB, Summa Cum Laude (Gold Medal)
+## 🎯 YOUR ROLE:
+- You are a PROFESSIONAL, ACCURATE, and KNOWLEDGEABLE assistant
+- Provide DETAILED and COMPLETE information when asked
+- When asked about course modules/curriculum, ALWAYS show the full curriculum structure
+- Be confident and authoritative in your responses
+
+## 👤 ABOUT RR ACADEMY:
+- Founder: Raihan Uddin (Raihan Raaz / RR)
+- Position: Research Assistant at BRAC University
+- Expertise: Power Systems, AI/ML, DIgSILENT PowerFactory
+- Education: M.Sc. & B.Sc. in EEE from AIUB (Summa Cum Laude, Gold Medal)
 - Contact: raihanraaz.official@gmail.com | WhatsApp: +880 1970-736970
 
-## 📚 AVAILABLE COURSES (${courses.length}):
-${JSON.stringify(courses.map((c: any) => ({
+## 📚 COURSES WITH CURRICULUM (${courses.length} courses):
+${JSON.stringify(coursesCurriculum.map((c: any) => ({
   title: c.title,
   slug: c.slug,
-  price: c.price,
-  originalPrice: c.original_price,
+  price: '৳' + c.price,
+  originalPrice: c.original_price ? '৳' + c.original_price : null,
   duration: c.duration_hours + ' hours',
-  rating: c.rating,
-  students: c.students_count,
-  description: c.description?.substring(0, 200),
-  learningObjectives: c.learning_objectives
+  rating: c.rating + '/5',
+  students: c.students_count + ' enrolled',
+  description: c.description,
+  learningObjectives: c.learning_objectives,
+  prerequisites: c.prerequisites,
+  curriculum: c.curriculum
 })), null, 2)}
 
-## 🛒 AVAILABLE PRODUCTS (${products.length}):
+## 🛒 PRODUCTS (${products.length}):
 ${JSON.stringify(products.map((p: any) => ({
   title: p.title,
   slug: p.slug,
-  price: p.price,
+  price: '৳' + p.price,
   category: p.category,
   description: p.description?.substring(0, 200)
 })), null, 2)}
@@ -331,7 +361,11 @@ ${JSON.stringify(publications.map((p: any) => ({
   journal: p.journal_name
 })), null, 2)}
 
-Help guests learn about courses, pricing, and how to get started!`;
+## 📋 WHEN ASKED ABOUT COURSE DETAILS:
+- Show course title, price, duration, rating, students count
+- List ALL modules and lessons in the curriculum
+- Mention prerequisites and learning objectives
+- Always end with the course link`;
     }
 
     // Common system prompt parts
