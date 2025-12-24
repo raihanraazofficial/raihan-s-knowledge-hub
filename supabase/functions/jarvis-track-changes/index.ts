@@ -297,6 +297,25 @@ serve(async (req) => {
     if (changeLogs.length > 0) {
       await supabase.from("jarvis_change_logs").insert(changeLogs);
       console.log(`Recorded ${changeLogs.length} changes`);
+      
+      // Ping Google & Bing when content changes (courses, products, blog, publications, projects)
+      const contentChanges = changeLogs.filter(log => 
+        ['course', 'product', 'blog', 'publication', 'project'].includes(log.entity_type)
+      );
+      
+      if (contentChanges.length > 0) {
+        console.log('Content changed, pinging search engines...');
+        try {
+          const sitemapUrl = 'https://raihanraaz.me/sitemap.xml';
+          await Promise.allSettled([
+            fetch(`https://www.google.com/ping?sitemap=${encodeURIComponent(sitemapUrl)}`),
+            fetch(`https://www.bing.com/ping?sitemap=${encodeURIComponent(sitemapUrl)}`)
+          ]);
+          console.log('Search engines pinged for content update');
+        } catch (pingError) {
+          console.error('Failed to ping search engines:', pingError);
+        }
+      }
     }
 
     // SMART CLEANUP: Keep only 24 hourly snapshots + create daily summaries
