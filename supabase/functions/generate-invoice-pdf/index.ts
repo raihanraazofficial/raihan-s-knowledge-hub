@@ -346,9 +346,12 @@ const handler = async (req: Request): Promise<Response> => {
   <div class="watermark">${isPending ? 'PENDING' : 'PAID'}</div>
   
   <div class="header">
-    <div class="header-left">
-      <h1>INVOICE</h1>
-      <p>Raihan Raaz - Courses & Products</p>
+    <div class="header-left" style="display: flex; align-items: center; gap: 16px;">
+      <img src="https://raihanraaz.me/logo.ico" alt="RR Academy" style="height: 50px; width: 50px; border-radius: 50%; object-fit: cover;">
+      <div>
+        <h1>INVOICE</h1>
+        <p>Raihan Raaz - Courses & Products</p>
+      </div>
     </div>
     <div class="status-badge">
       <span class="status-dot"></span>

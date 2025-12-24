@@ -285,16 +285,12 @@ export default function Certificate() {
                                   style={{ borderColor: primaryColor }}
                                 />
                               ) : (
-                                <div 
-                                  className="p-4 rounded-full shadow-lg"
-                                  style={{ 
-                                    background: `linear-gradient(135deg, ${accentColor}, ${secondaryColor}20)`,
-                                    borderWidth: '2px',
-                                    borderColor: `${primaryColor}80`
-                                  }}
-                                >
-                                  <GraduationCap className="h-10 w-10 md:h-14 md:w-14" style={{ color: primaryColor }} />
-                                </div>
+                                <img 
+                                  src="/logo.ico" 
+                                  alt="RR Academy Logo" 
+                                  className="h-14 w-14 md:h-20 md:w-20 object-contain rounded-full border-2 shadow-lg"
+                                  style={{ borderColor: primaryColor }}
+                                />
                               )}
                             </div>
                             {/* RR ACADEMY - Stylish Font */}
