@@ -84,7 +84,7 @@ const handler = async (req: Request): Promise<Response> => {
 
         try {
           await resend.emails.send({
-            from: "Course Platform <onboarding@resend.dev>",
+            from: "Raihan Raaz <administrator@raihanraaz.me>",
             to: [enrollment.student_email],
             subject: `⚠️ Course Access Expiring Soon - 7 Days Left`,
             html: `
@@ -129,7 +129,7 @@ const handler = async (req: Request): Promise<Response> => {
 
         try {
           await resend.emails.send({
-            from: "Course Platform <onboarding@resend.dev>",
+            from: "Raihan Raaz <administrator@raihanraaz.me>",
             to: [enrollment.student_email],
             subject: `🚨 URGENT: Course Access Expires Tomorrow!`,
             html: `

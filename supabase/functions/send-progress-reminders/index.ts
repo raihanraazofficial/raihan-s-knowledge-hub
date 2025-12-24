@@ -77,7 +77,7 @@ const handler = async (req: Request): Promise<Response> => {
 
         try {
           await resend.emails.send({
-            from: "Course Platform <onboarding@resend.dev>",
+            from: "Raihan Raaz <administrator@raihanraaz.me>",
             to: [enrollment.student_email],
             subject: `📚 Continue Your Learning Journey - ${enrollment.course_title}`,
             html: `

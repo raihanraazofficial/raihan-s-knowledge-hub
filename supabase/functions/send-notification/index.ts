@@ -437,7 +437,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const emailResponse = await resend.emails.send({
-      from: "Course Platform <onboarding@resend.dev>",
+      from: "Raihan Raaz <administrator@raihanraaz.me>",
       to: [to],
       subject,
       html,

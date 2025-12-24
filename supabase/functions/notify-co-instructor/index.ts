@@ -112,7 +112,7 @@ Deno.serve(async (req) => {
       console.log(`Sending ${action} notification to: ${coInstructorEmail}`)
 
       const emailResponse = await resend.emails.send({
-        from: 'Course Notifications <notifications@resend.dev>',
+        from: 'Course Notifications <administrator@raihanraaz.me>',
         to: [coInstructorEmail],
         subject,
         html: htmlContent,

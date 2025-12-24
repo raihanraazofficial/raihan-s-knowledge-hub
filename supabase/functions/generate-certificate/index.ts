@@ -221,7 +221,7 @@ serve(async (req) => {
         console.log(`Sending certificate email to: ${profile.email}`);
         
         const emailResponse = await resend.emails.send({
-          from: "Certificates <onboarding@resend.dev>",
+          from: "Certificates <administrator@raihanraaz.me>",
           to: [profile.email],
           subject: `🎉 Congratulations! Your Certificate for "${course.title}" is Ready`,
           html: `

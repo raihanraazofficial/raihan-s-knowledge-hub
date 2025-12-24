@@ -59,7 +59,7 @@ serve(async (req) => {
 
     // Send email to customer
     const emailResult = await resend.emails.send({
-      from: "Orders <onboarding@resend.dev>",
+      from: "Orders <administrator@raihanraaz.me>",
       to: [body.customerEmail],
       subject: `Order Received - ${body.orderNumber}`,
       html: `
