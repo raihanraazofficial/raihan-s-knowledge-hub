@@ -482,7 +482,6 @@ serve(async (req) => {
     // ============ Signature Section with QR Code ============
     const signatureY = 90;
     const signatureLineWidth = 150;
-    const smallLineWidth = 80;
     const leftSignatureX = margin + 80;
     const rightSignatureX = width / 2 - 75;
     const qrSectionX = width - margin - 160;
@@ -522,20 +521,12 @@ serve(async (req) => {
       font: timesItalic,
       color: textColor,
     });
-
-    // Draw SMALL line BELOW name
-    page.drawLine({
-      start: { x: leftSignatureX + (signatureLineWidth - smallLineWidth) / 2, y: signatureY - 12 },
-      end: { x: leftSignatureX + (signatureLineWidth + smallLineWidth) / 2, y: signatureY - 12 },
-      thickness: 1,
-      color: lightGoldColor,
-    });
     
     const founderTitle = "Founder & Lead Instructor";
     const founderTitleWidth = helvetica.widthOfTextAtSize(founderTitle, 9);
     page.drawText(founderTitle, {
       x: leftSignatureX + (signatureLineWidth - founderTitleWidth) / 2,
-      y: signatureY - 24,
+      y: signatureY - 20,
       size: 9,
       font: helvetica,
       color: goldColor,
@@ -545,7 +536,7 @@ serve(async (req) => {
     const founderOrgWidth = helvetica.widthOfTextAtSize(founderOrg, 8);
     page.drawText(founderOrg, {
       x: leftSignatureX + (signatureLineWidth - founderOrgWidth) / 2,
-      y: signatureY - 36,
+      y: signatureY - 32,
       size: 8,
       font: helvetica,
       color: grayColor,
@@ -582,20 +573,12 @@ serve(async (req) => {
       font: timesItalic,
       color: textColor,
     });
-
-    // Draw SMALL line BELOW name
-    page.drawLine({
-      start: { x: rightSignatureX + (signatureLineWidth - smallLineWidth) / 2, y: signatureY - 12 },
-      end: { x: rightSignatureX + (signatureLineWidth + smallLineWidth) / 2, y: signatureY - 12 },
-      thickness: 1,
-      color: lightGoldColor,
-    });
     
     const teacherTitle = "Course Teacher";
     const teacherTitleWidth = helvetica.widthOfTextAtSize(teacherTitle, 9);
     page.drawText(teacherTitle, {
       x: rightSignatureX + (signatureLineWidth - teacherTitleWidth) / 2,
-      y: signatureY - 24,
+      y: signatureY - 20,
       size: 9,
       font: helvetica,
       color: goldColor,
@@ -605,7 +588,7 @@ serve(async (req) => {
     const teacherOrgWidth = helvetica.widthOfTextAtSize(teacherOrg, 8);
     page.drawText(teacherOrg, {
       x: rightSignatureX + (signatureLineWidth - teacherOrgWidth) / 2,
-      y: signatureY - 36,
+      y: signatureY - 32,
       size: 8,
       font: helvetica,
       color: grayColor,

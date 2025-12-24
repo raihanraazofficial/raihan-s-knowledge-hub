@@ -426,9 +426,6 @@ export default function Certificate() {
                                 Raihan Uddin
                               </p>
                               
-                              {/* SMALL Line BELOW name */}
-                              <div className="border-t border-amber-400/40 w-16 mx-auto mt-1 mb-1"></div>
-                              
                               <p 
                                 className="text-xs text-amber-600 dark:text-amber-500"
                                 style={{ fontFamily: "'Cormorant Garamond', serif" }}
@@ -469,9 +466,6 @@ export default function Certificate() {
                               >
                                 {teacherName || 'Course Instructor'}
                               </p>
-                              
-                              {/* SMALL Line BELOW name */}
-                              <div className="border-t border-amber-400/40 w-16 mx-auto mt-1 mb-1"></div>
                               
                               <p 
                                 className="text-xs text-amber-600 dark:text-amber-500"
