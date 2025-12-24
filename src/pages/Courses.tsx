@@ -144,6 +144,7 @@ export default function Courses() {
       <section className="py-20 bg-background">
         <div className="container">
           <AnimatedSection animation="fade-up" className="text-center mb-12">
+            <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
             <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4 font-serif">
               Courses
             </h1>
