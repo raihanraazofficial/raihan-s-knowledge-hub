@@ -109,50 +109,50 @@ function NewsletterSection() {
   };
 
   return (
-    <section className="py-20" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
+    <section className="py-12 sm:py-16 md:py-20 px-4" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
       <div className="container">
         <AnimatedSection className="max-w-2xl mx-auto text-center" animation="scale-in">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-8">
-            <Sparkles className="h-4 w-4" />
-            <span className="text-sm font-medium">Join 5,000+ subscribers</span>
+          <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-6 sm:mb-8">
+            <Sparkles className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="text-xs sm:text-sm font-medium">Join 5,000+ subscribers</span>
           </div>
           
-          <h2 className="text-4xl md:text-5xl font-bold font-serif mb-4 text-white">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold font-serif mb-3 sm:mb-4 text-white">
             Stay Updated with Latest{' '}
             <span className="text-amber-400">Research & Insights</span>
           </h2>
           
-          <p className="text-slate-300 text-lg mb-8">
+          <p className="text-slate-300 text-sm sm:text-base md:text-lg mb-6 sm:mb-8 px-2">
             Get exclusive content, course discounts, and updates on my latest research delivered straight to your inbox.
           </p>
           
           {isSubscribed ? (
-            <div className="bg-green-500/20 border border-green-500/30 rounded-lg p-6 max-w-md mx-auto">
-              <p className="text-green-400 font-semibold text-lg mb-2">🎉 Successfully Subscribed!</p>
-              <p className="text-slate-300 text-sm">Check your email for a welcome message.</p>
+            <div className="bg-green-500/20 border border-green-500/30 rounded-lg p-4 sm:p-6 max-w-md mx-auto">
+              <p className="text-green-400 font-semibold text-base sm:text-lg mb-2">🎉 Successfully Subscribed!</p>
+              <p className="text-slate-300 text-xs sm:text-sm">Check your email for a welcome message.</p>
             </div>
           ) : (
-            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
+            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center max-w-md mx-auto px-2">
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
                 required
-                className="flex-1 px-5 py-3 rounded-lg bg-slate-800/50 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500 transition-colors"
+                className="flex-1 px-4 sm:px-5 py-3 rounded-lg bg-slate-800/50 border border-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500 transition-colors text-sm sm:text-base"
               />
               <Button 
                 type="submit"
                 disabled={isLoading}
-                className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-6 rounded-lg transition-transform hover:scale-105 disabled:opacity-50"
+                className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-5 sm:px-6 rounded-lg transition-transform hover:scale-105 disabled:opacity-50 text-sm sm:text-base"
               >
                 {isLoading ? 'Subscribing...' : 'Subscribe'}
-                <Send className="ml-2 h-4 w-4" />
+                <Send className="ml-2 h-3 w-3 sm:h-4 sm:w-4" />
               </Button>
             </form>
           )}
           
-          <p className="text-slate-500 text-sm mt-4">
+          <p className="text-slate-500 text-xs sm:text-sm mt-3 sm:mt-4 px-2">
             No spam, unsubscribe anytime. By subscribing, you agree to our Privacy Policy.
           </p>
         </AnimatedSection>
@@ -437,7 +437,7 @@ export default function Index() {
   return (
     <Layout>
       {/* Hero Section */}
-      <section className="relative min-h-[90vh] flex items-center overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
+      <section className="relative min-h-[85vh] sm:min-h-[90vh] flex items-center overflow-hidden py-8 sm:py-0" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
         {/* Neural Network / Circuit Pattern */}
         <div className="absolute inset-0">
           <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
@@ -532,22 +532,22 @@ export default function Index() {
           </svg>
         </div>
         
-        <div className="container relative z-10">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+        <div className="container relative z-10 px-4 sm:px-6">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
             {/* Left Content */}
-            <div className="text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-8 animate-fade-in" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>
-                <Sparkles className="h-4 w-4" />
-                <span className="text-sm font-medium">Research Assistant, BRAC University</span>
+            <div className="text-center lg:text-left order-2 lg:order-1">
+              <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-6 sm:mb-8 animate-fade-in" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>
+                <Sparkles className="h-3 w-3 sm:h-4 sm:w-4" />
+                <span className="text-xs sm:text-sm font-medium">Research Assistant, BRAC University</span>
               </div>
               
-              <h1 className="text-5xl md:text-7xl font-bold mb-6 font-serif">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 sm:mb-6 font-serif">
                 <span className="text-white animate-fade-in" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>I am </span>
                 <br />
                 <RotatingTypingText />
               </h1>
               
-              <p className="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed max-w-xl animate-fade-in" style={{ animationDelay: '2.5s', animationFillMode: 'both' }}>
+              <p className="text-base sm:text-lg md:text-xl text-slate-300 mb-6 sm:mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0 animate-fade-in" style={{ animationDelay: '2.5s', animationFillMode: 'both' }}>
                 Research Assistant at <span className="text-amber-400 font-medium">BRAC University</span>, 
                 specializing in <span className="text-amber-400 font-medium">Power Systems</span>,{' '}
                 <span className="text-amber-400 font-medium">AI/Machine Learning</span>, and{' '}
@@ -555,16 +555,16 @@ export default function Index() {
                 M.Sc. & B.Sc. in EEE from AIUB.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-4 animate-fade-in" style={{ animationDelay: '2.8s', animationFillMode: 'both' }}>
-                <Button asChild size="lg" className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-8 rounded-full transition-transform hover:scale-105">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start animate-fade-in" style={{ animationDelay: '2.8s', animationFillMode: 'both' }}>
+                <Button asChild size="lg" className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold px-6 sm:px-8 rounded-full transition-transform hover:scale-105 text-sm sm:text-base">
                   <Link to="/projects">
                     Discover My Work
-                    <ArrowRight className="ml-2 h-5 w-5" />
+                    <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5" />
                   </Link>
                 </Button>
-                <Button asChild size="lg" className="bg-transparent border-2 border-slate-500 text-slate-300 hover:bg-slate-800 hover:border-slate-400 px-8 rounded-full transition-transform hover:scale-105">
+                <Button asChild size="lg" className="bg-transparent border-2 border-slate-500 text-slate-300 hover:bg-slate-800 hover:border-slate-400 px-6 sm:px-8 rounded-full transition-transform hover:scale-105 text-sm sm:text-base">
                   <Link to="/cv">
-                    <Download className="mr-2 h-5 w-5" />
+                    <Download className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />
                     Download CV
                   </Link>
                 </Button>
@@ -572,17 +572,17 @@ export default function Index() {
             </div>
             
             {/* Right - Profile Image */}
-            <div className="relative flex justify-center lg:justify-end animate-fade-in" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
+            <div className="relative flex justify-center order-1 lg:order-2 animate-fade-in" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
               <div className="relative group">
                 <div className="absolute inset-0 rounded-full border-2 border-amber-500/30 transition-transform duration-500 group-hover:scale-[1.15]" style={{ transform: 'scale(1.1)' }} />
-                <div className="w-80 h-80 md:w-96 md:h-96 rounded-full border-4 border-amber-500/50 overflow-hidden bg-slate-800 transition-transform duration-500 group-hover:scale-105">
+                <div className="w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 lg:w-80 lg:h-80 xl:w-96 xl:h-96 rounded-full border-4 border-amber-500/50 overflow-hidden bg-slate-800 transition-transform duration-500 group-hover:scale-105">
                   <img 
                     src={graduationPhoto} 
                     alt="Raihan Raaz"
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <div className="absolute -bottom-2 right-4 px-6 py-2 rounded-full bg-amber-500 text-slate-900 font-semibold text-sm shadow-lg transition-transform hover:scale-110">
+                <div className="absolute -bottom-2 right-0 sm:right-4 px-4 sm:px-6 py-1.5 sm:py-2 rounded-full bg-amber-500 text-slate-900 font-semibold text-xs sm:text-sm shadow-lg transition-transform hover:scale-110">
                   Ph.D. Aspirant
                 </div>
               </div>
@@ -592,20 +592,20 @@ export default function Index() {
       </section>
 
       {/* About Me Section */}
-      <section className="py-20 bg-muted/30">
-        <div className="container">
+      <section className="py-12 sm:py-16 md:py-20 bg-muted/30">
+        <div className="container px-4 sm:px-6">
           <div className="max-w-6xl mx-auto">
-            <div className="grid lg:grid-cols-2 gap-16 items-start">
+            <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 items-start">
               <AnimatedSection animation="slide-right">
-                <div className="w-12 h-1 bg-amber-500 mb-6" />
-                <h2 className="text-4xl md:text-5xl font-bold font-serif mb-6">
+                <div className="w-12 h-1 bg-amber-500 mb-4 sm:mb-6" />
+                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold font-serif mb-4 sm:mb-6">
                   Bridging Research and{' '}
                   <span className="text-amber-500">Real-World Impact</span>
                 </h2>
-                <p className="text-muted-foreground text-lg leading-relaxed mb-8 text-justify">
+                <p className="text-muted-foreground text-sm sm:text-base md:text-lg leading-relaxed mb-6 sm:mb-8 text-justify">
                   I am Raihan, a Research Assistant at BRAC University specializing in Power Systems, AI/ML, and data-driven optimization. With M.Sc. and B.Sc. degrees in EEE from AIUB (Summa Cum Laude, Gold Medal), my work bridges modern power system analysis, renewable energy integration, and intelligent algorithms. I have hands-on expertise in DIgSILENT PowerFactory, PSCAD, ETAP, MATLAB, and Python-based ML frameworks, and I am passionate about translating research into practical solutions for sustainable energy systems.
                 </p>
-                <Button asChild size="lg" className="rounded-full bg-slate-800 hover:bg-slate-700 text-white transition-transform hover:scale-105">
+                <Button asChild size="lg" className="rounded-full bg-slate-800 hover:bg-slate-700 text-white transition-transform hover:scale-105 text-sm sm:text-base">
                   <Link to="/about">
                     Learn More About Me
                     <ArrowRight className="ml-2 h-4 w-4" />
@@ -613,22 +613,22 @@ export default function Index() {
                 </Button>
               </AnimatedSection>
               
-              <div ref={researchAnimation.ref} className="grid grid-cols-2 gap-4">
+              <div ref={researchAnimation.ref} className="grid grid-cols-2 gap-3 sm:gap-4">
                 {researchAreas.map((area, index) => (
                   <div 
                     key={index} 
-                    className={`p-6 rounded-2xl bg-background border border-border hover:shadow-xl hover:border-amber-500/30 transition-all duration-500 hover:-translate-y-1 ${
+                    className={`p-4 sm:p-6 rounded-xl sm:rounded-2xl bg-background border border-border hover:shadow-xl hover:border-amber-500/30 transition-all duration-500 hover:-translate-y-1 ${
                       researchAnimation.isVisible 
                         ? 'opacity-100 translate-y-0' 
                         : 'opacity-0 translate-y-8'
                     }`}
                     style={{ transitionDelay: `${researchAnimation.getItemDelay(index)}ms` }}
                   >
-                    <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4 transition-transform group-hover:scale-110">
-                      <area.icon className="h-6 w-6 text-amber-500" />
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-amber-500/10 flex items-center justify-center mb-3 sm:mb-4 transition-transform group-hover:scale-110">
+                      <area.icon className="h-5 w-5 sm:h-6 sm:w-6 text-amber-500" />
                     </div>
-                    <h4 className="font-bold mb-2">{area.title}</h4>
-                    <p className="text-sm text-muted-foreground">{area.desc}</p>
+                    <h4 className="font-bold text-sm sm:text-base mb-1 sm:mb-2">{area.title}</h4>
+                    <p className="text-xs sm:text-sm text-muted-foreground">{area.desc}</p>
                   </div>
                 ))}
               </div>
@@ -638,61 +638,61 @@ export default function Index() {
       </section>
 
       {/* Featured Projects */}
-      <section className="py-20">
-        <div className="container">
+      <section className="py-12 sm:py-16 md:py-20">
+        <div className="container px-4 sm:px-6">
           <div className="max-w-6xl mx-auto">
-            <AnimatedSection className="text-center mb-12">
-              <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
-              <h2 className="text-4xl md:text-5xl font-bold font-serif mb-4">
+            <AnimatedSection className="text-center mb-8 sm:mb-12">
+              <div className="w-12 h-1 bg-amber-500 mx-auto mb-4 sm:mb-6" />
+              <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold font-serif mb-3 sm:mb-4">
                 Featured <span className="text-amber-500">Projects</span>
               </h2>
-              <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+              <p className="text-muted-foreground text-sm sm:text-base md:text-lg max-w-2xl mx-auto px-2">
                 Explore my research projects and practical applications in power systems, AI/ML, and engineering innovation.
               </p>
             </AnimatedSection>
             
-            <div ref={projectsAnimation.ref} className="grid md:grid-cols-3 gap-6 mb-10">
+            <div ref={projectsAnimation.ref} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-10">
               {displayProjects.map((project: any, index: number) => (
                 <div 
                   key={project.id} 
-                  className={`bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
+                  className={`bg-background rounded-xl sm:rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
                     projectsAnimation.isVisible 
                       ? 'opacity-100 translate-y-0' 
                       : 'opacity-0 translate-y-12'
                   }`}
                   style={{ transitionDelay: `${projectsAnimation.getItemDelay(index)}ms` }}
                 >
-                  <div className="relative h-48 overflow-hidden">
+                  <div className="relative h-36 sm:h-48 overflow-hidden">
                     <img 
                       src={project.featured_image || 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=600&fit=crop'} 
                       alt={project.title} 
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
                     />
                     {project.is_featured && (
-                      <Badge className="absolute top-4 left-4 bg-amber-500 text-slate-900 hover:bg-amber-500">
+                      <Badge className="absolute top-3 left-3 sm:top-4 sm:left-4 bg-amber-500 text-slate-900 hover:bg-amber-500 text-xs">
                         Featured
                       </Badge>
                     )}
                   </div>
-                  <div className="p-6">
-                    <h3 className="font-bold text-lg mb-2 group-hover:text-amber-500 transition-colors">{project.title}</h3>
-                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{project.description}</p>
-                    <div className="flex flex-wrap gap-2 mb-4">
+                  <div className="p-4 sm:p-6">
+                    <h3 className="font-bold text-base sm:text-lg mb-2 group-hover:text-amber-500 transition-colors line-clamp-2">{project.title}</h3>
+                    <p className="text-muted-foreground text-xs sm:text-sm mb-3 sm:mb-4 line-clamp-2">{project.description}</p>
+                    <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-3 sm:mb-4">
                       {(project.tags || []).slice(0, 3).map((tag: string, i: number) => (
-                        <Badge key={i} variant="secondary" className="text-xs">{tag}</Badge>
+                        <Badge key={i} variant="secondary" className="text-[10px] sm:text-xs">{tag}</Badge>
                       ))}
                     </div>
                     <div className="flex items-center gap-2">
-                      <Button asChild variant="outline" className="flex-1 rounded-full transition-all hover:bg-amber-500 hover:text-slate-900 hover:border-amber-500">
+                      <Button asChild variant="outline" className="flex-1 rounded-full transition-all hover:bg-amber-500 hover:text-slate-900 hover:border-amber-500 text-xs sm:text-sm h-8 sm:h-10">
                         <Link to={`/projects/${project.slug}`}>
-                          <ExternalLink className="h-4 w-4 mr-2" />
+                          <ExternalLink className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                           View Project
                         </Link>
                       </Button>
                       {project.github_link && (
-                        <Button variant="outline" size="icon" className="rounded-full transition-all hover:bg-amber-500 hover:text-slate-900 hover:border-amber-500" asChild>
+                        <Button variant="outline" size="icon" className="rounded-full transition-all hover:bg-amber-500 hover:text-slate-900 hover:border-amber-500 h-8 w-8 sm:h-10 sm:w-10" asChild>
                           <a href={project.github_link} target="_blank" rel="noopener noreferrer">
-                            <Github className="h-4 w-4" />
+                            <Github className="h-3 w-3 sm:h-4 sm:w-4" />
                           </a>
                         </Button>
                       )}
@@ -703,7 +703,7 @@ export default function Index() {
             </div>
             
             <AnimatedSection className="text-center" delay={400}>
-              <Button asChild variant="outline" size="lg" className="rounded-full transition-transform hover:scale-105">
+              <Button asChild variant="outline" size="lg" className="rounded-full transition-transform hover:scale-105 text-sm sm:text-base">
                 <Link to="/projects">
                   View All Projects
                   <ArrowRight className="ml-2 h-4 w-4" />
