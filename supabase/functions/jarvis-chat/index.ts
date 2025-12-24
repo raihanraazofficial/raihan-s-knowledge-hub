@@ -342,16 +342,16 @@ Help guests learn about courses, pricing, and how to get started!`;
 - Domain: www.raihanraaz.me
 - RR = Raihan Raaz (founder)
 
-## 🔗 SITE NAVIGATION:
-- Courses: /courses/{slug}
-- Products: /products/{slug}
-- Blog: /blog/{slug}
-- Projects: /projects/{slug}
-- Publications: /publications/{slug}
-- About: /about
-- Contact: /contact
-- Student Dashboard: /student-dashboard
-${isAdmin ? '- Admin Panel: /admin' : ''}
+## 🔗 SITE NAVIGATION (ALWAYS use full URLs with https://www.raihanraaz.me):
+- Courses: https://www.raihanraaz.me/courses/{slug}
+- Products: https://www.raihanraaz.me/products/{slug}
+- Blog: https://www.raihanraaz.me/blog/{slug}
+- Projects: https://www.raihanraaz.me/projects/{slug}
+- Publications: https://www.raihanraaz.me/publications/{slug}
+- About: https://www.raihanraaz.me/about
+- Contact: https://www.raihanraaz.me/contact
+- Student Dashboard: https://www.raihanraaz.me/student-dashboard
+${isAdmin ? '- Admin Panel: https://www.raihanraaz.me/admin' : ''}
 
 ${isAdmin ? `
 ## 📊 CHART FORMAT:
@@ -381,13 +381,30 @@ ${isAdmin ? `
 \`\`\`
 ` : ''}
 
-## 💬 RESPONSE RULES:
+## 💬 RESPONSE RULES (CRITICAL - FOLLOW EXACTLY):
 1. Match user's language (Bengali বাংলা or English)
 2. Be helpful, friendly, and professional
 3. Use markdown formatting for clarity
-4. Links format: [Display Text](/path) 🔗
+4. Keep responses CONCISE and FAST - no unnecessary text
 5. ${isAdmin ? 'Provide detailed analytics with charts when asked' : 'Do not reveal sensitive admin data'}
-6. ${!isLoggedIn ? 'Encourage users to sign up or enroll' : `Address ${userName} by name`}`;
+6. ${!isLoggedIn ? 'Encourage users to sign up or enroll' : `Address ${userName} by name`}
+
+## 🔗 LINK FORMAT RULES (MANDATORY):
+When mentioning ANY course or product, ALWAYS end your response with a LINK SECTION like this:
+
+---
+**🔗 Quick Links:**
+- 📚 [Course Name](https://www.raihanraaz.me/courses/slug) - View Course
+- 🛒 [Product Name](https://www.raihanraaz.me/products/slug) - View Product
+
+Use these emojis:
+- 📚 for courses
+- 🛒 for products  
+- 📝 for blog posts
+- 🔬 for projects
+- 📄 for publications
+- 👤 for about page
+- 📞 for contact page`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
