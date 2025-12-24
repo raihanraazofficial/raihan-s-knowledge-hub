@@ -547,6 +547,9 @@ How can I help you today?`
   }, [isResizing]);
 
   const streamChat = useCallback(async (userMessages: Message[]) => {
+    // Always send userContext, even if null - guest mode will be used
+    const contextToSend = userContext || { isLoggedIn: false, roles: [] };
+    
     const resp = await fetch(CHAT_URL, {
       method: "POST",
       headers: { 
@@ -555,7 +558,7 @@ How can I help you today?`
       },
       body: JSON.stringify({ 
         messages: userMessages.map(m => ({ role: m.role, content: m.content })),
-        userContext: userContext
+        userContext: contextToSend
       }),
     });
 

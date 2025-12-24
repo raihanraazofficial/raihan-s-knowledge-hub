@@ -45,60 +45,32 @@ serve(async (req) => {
     let systemPromptRole = '';
 
     if (isAdmin) {
-      // ADMIN: Full database access
+      // ADMIN: Optimized queries - only essential data with smaller limits
       const [
         coursesResult,
         productsResult,
         ordersResult,
         enrollmentsResult,
-        lessonsResult,
-        lessonProgressResult,
-        projectsResult,
-        publicationsResult,
-        blogPostsFullResult,
-        reviewsResult,
-        changeLogsResult,
-        badgesResult,
-        userBadgesResult,
-        couponsResult,
-        couponUsageResult,
-        certificatesResult,
-        quizAttemptsResult,
-        profilesResult,
-        pointsHistoryResult,
-        productSalesResult
+        profilesCountResult,
+        certificatesCountResult,
+        couponsResult
       ] = await Promise.all([
-        supabase.from("courses").select("*"),
-        supabase.from("digital_resources").select("*"),
-        supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(500),
-        supabase.from("enrollments").select("*, profiles:user_id(full_name, email)").limit(1000),
-        supabase.from("course_lessons").select("*"),
-        supabase.from("lesson_progress").select("*").limit(2000),
-        supabase.from("projects").select("*"),
-        supabase.from("publications").select("*"),
-        supabase.from("blog_posts").select("*, blog_categories(name, slug)"),
-        supabase.from("course_reviews").select("*, profiles:user_id(full_name)").limit(500),
-        supabase.from("jarvis_change_logs").select("*").order("created_at", { ascending: false }).limit(100),
-        supabase.from("badges").select("*"),
-        supabase.from("user_badges").select("*, badges(*), profiles:user_id(full_name)").limit(200),
-        supabase.from("coupons").select("*"),
-        supabase.from("coupon_usage").select("*").limit(500),
-        supabase.from("certificates").select("*, courses(title)").limit(500),
-        supabase.from("quiz_attempts").select("*").limit(1000),
-        supabase.from("profiles").select("*").limit(1000),
-        supabase.from("points_history").select("*").limit(1000),
-        supabase.from("product_sales").select("*").limit(500)
+        supabase.from("courses").select("id, title, slug, price, students_count, rating"),
+        supabase.from("digital_resources").select("id, title, price, stock_quantity, is_physical, sales_count"),
+        supabase.from("orders").select("id, order_number, status, amount, customer_name, product_type, created_at").order("created_at", { ascending: false }).limit(100),
+        supabase.from("enrollments").select("id, status, progress_percent").limit(500),
+        supabase.from("profiles").select("id", { count: 'exact', head: true }),
+        supabase.from("certificates").select("id", { count: 'exact', head: true }),
+        supabase.from("coupons").select("id, code, is_active")
       ]);
 
       const courses = coursesResult.data || [];
       const products = productsResult.data || [];
       const orders = ordersResult.data || [];
       const enrollments = enrollmentsResult.data || [];
-      const lessons = lessonsResult.data || [];
-      const profiles = profilesResult.data || [];
-      const certificates = certificatesResult.data || [];
       const coupons = couponsResult.data || [];
-      const badges = badgesResult.data || [];
+      const totalUsers = profilesCountResult.count || 0;
+      const totalCertificates = certificatesCountResult.count || 0;
 
       // Calculate stats
       const totalCourses = courses.length;
@@ -106,7 +78,6 @@ serve(async (req) => {
       const totalOrders = orders.length;
       const pendingOrders = orders.filter((o: any) => o.status === "pending").length;
       const completedOrders = orders.filter((o: any) => o.status === "completed").length;
-      const totalUsers = profiles.length;
       const totalRevenue = orders.filter((o: any) => o.status === "completed").reduce((sum: number, o: any) => sum + (o.amount || 0), 0);
       const activeEnrollments = enrollments.filter((e: any) => e.status === "active").length;
       const lowStockProducts = products.filter((p: any) => p.is_physical && (p.stock_quantity || 0) < 10);
@@ -133,7 +104,7 @@ serve(async (req) => {
 | Pending Orders | ${pendingOrders} |
 | Completed Orders | ${completedOrders} |
 | Total Users | ${totalUsers} |
-| Total Certificates | ${certificates.length} |
+| Total Certificates | ${totalCertificates} |
 | Active Coupons | ${coupons.filter((c: any) => c.is_active).length} |
 | Total Revenue | ৳${totalRevenue.toLocaleString()} |
 | Active Enrollments | ${activeEnrollments} |
