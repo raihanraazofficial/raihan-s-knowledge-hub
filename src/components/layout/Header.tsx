@@ -115,9 +115,11 @@ export function Header() {
       <div className="container flex h-16 items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
-            <GraduationCap className="h-5 w-5 text-amber-400" />
-          </div>
+          <img 
+            src="/logo.ico" 
+            alt="RR Logo" 
+            className="w-10 h-10 rounded-full object-cover"
+          />
           <div className="flex flex-col">
             <span className="text-lg font-bold text-white font-serif">Raihan Raaz</span>
             <span className="text-xs text-slate-400">Researcher</span>

@@ -53,9 +53,11 @@ export function Footer() {
           {/* Brand */}
           <div className="space-y-4 sm:col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-amber-500/20 flex items-center justify-center">
-                <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-amber-400" />
-              </div>
+              <img 
+                src="/logo.ico" 
+                alt="RR Logo" 
+                className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover"
+              />
               <div className="flex flex-col">
                 <span className="text-lg sm:text-xl font-bold text-white font-serif">Raihan Raaz</span>
                 <span className="text-xs sm:text-sm text-slate-400">Research Assistant, BRAC University</span>
