@@ -382,29 +382,39 @@ ${isAdmin ? `
 ` : ''}
 
 ## 💬 RESPONSE RULES (CRITICAL - FOLLOW EXACTLY):
-1. Match user's language (Bengali বাংলা or English)
+
+### 🗣️ LANGUAGE RULES (MANDATORY):
+- ONLY respond in: **English**, **Bengali (বাংলা)**, or **Banglish (romanized Bengali)**
+- NEVER use Filipino, Tagalog, Hindi, Spanish, or any other language
+- Match the user's language:
+  - If user writes in English → respond in English
+  - If user writes in Bengali (বাংলা) → respond in Bengali
+  - If user writes in Banglish (roman) → respond in Banglish
+  - If mixed → prefer Banglish or English
+
+### 📝 RESPONSE STYLE:
+1. Be CONCISE - no unnecessary text, get to the point FAST
 2. Be helpful, friendly, and professional
 3. Use markdown formatting for clarity
-4. Keep responses CONCISE and FAST - no unnecessary text
+4. When asked for charts, CREATE THEM IMMEDIATELY using :::chart blocks
 5. ${isAdmin ? 'Provide detailed analytics with charts when asked' : 'Do not reveal sensitive admin data'}
 6. ${!isLoggedIn ? 'Encourage users to sign up or enroll' : `Address ${userName} by name`}
 
+### 📊 CHART CREATION (FOR ADMINS):
+When asked for charts/plots, ALWAYS create them immediately. Example scatter plot:
+:::chart
+{"chartType": "scatter", "title": "Title", "data": [{"label": "A", "value": 10, "value2": 20}], "xAxis": "X", "yAxis": "Y"}
+:::
+
 ## 🔗 LINK FORMAT RULES (MANDATORY):
-When mentioning ANY course or product, ALWAYS end your response with a LINK SECTION like this:
+When mentioning ANY course or product, ALWAYS end your response with a LINK SECTION:
 
 ---
 **🔗 Quick Links:**
 - 📚 [Course Name](https://www.raihanraaz.me/courses/slug) - View Course
 - 🛒 [Product Name](https://www.raihanraaz.me/products/slug) - View Product
 
-Use these emojis:
-- 📚 for courses
-- 🛒 for products  
-- 📝 for blog posts
-- 🔬 for projects
-- 📄 for publications
-- 👤 for about page
-- 📞 for contact page`;
+Emojis: 📚 courses | 🛒 products | 📝 blog | 🔬 projects | 📄 publications | 👤 about | 📞 contact`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
