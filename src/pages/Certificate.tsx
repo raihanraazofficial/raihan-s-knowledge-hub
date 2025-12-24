@@ -396,9 +396,6 @@ export default function Certificate() {
                           <div className="grid grid-cols-3 gap-6 md:gap-10 max-w-3xl mx-auto pt-8 border-t-2 border-amber-300/40 dark:border-amber-700/30">
                             {/* Founder Signature */}
                             <div className="text-center">
-                              {/* BIG Line ABOVE signature photo */}
-                              <div className="border-t-2 border-amber-500/60 w-full mb-2"></div>
-                              
                               {/* Signature image */}
                               <div className="h-14 flex items-center justify-center">
                                 {founderSignature ? (
@@ -417,6 +414,9 @@ export default function Certificate() {
                                   </span>
                                 )}
                               </div>
+                              
+                              {/* Line BELOW signature, ABOVE name */}
+                              <div className="border-t-2 border-amber-500/60 w-full mt-1 mb-2"></div>
                               
                               {/* Name */}
                               <p 
@@ -437,9 +437,6 @@ export default function Certificate() {
                             
                             {/* Course Teacher Signature */}
                             <div className="text-center">
-                              {/* BIG Line ABOVE signature photo */}
-                              <div className="border-t-2 border-amber-500/60 w-full mb-2"></div>
-                              
                               {/* Signature image */}
                               <div className="h-14 flex items-center justify-center">
                                 {teacherSignature ? (
@@ -458,6 +455,9 @@ export default function Certificate() {
                                   </span>
                                 )}
                               </div>
+                              
+                              {/* Line BELOW signature, ABOVE name */}
+                              <div className="border-t-2 border-amber-500/60 w-full mt-1 mb-2"></div>
                               
                               {/* Name */}
                               <p 

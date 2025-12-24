@@ -490,26 +490,26 @@ serve(async (req) => {
     const signatureImgWidth = 100;
 
     // Left signature - Founder
-    // Draw BIG line ABOVE signature photo
-    page.drawLine({
-      start: { x: leftSignatureX, y: signatureY + 50 },
-      end: { x: leftSignatureX + signatureLineWidth, y: signatureY + 50 },
-      thickness: 2,
-      color: goldColor,
-    });
-
-    // Signature image
+    // Signature image first (at top)
     if (founderSignatureImage) {
       const imgDims = founderSignatureImage.scale(signatureImgWidth / founderSignatureImage.width);
       const imgHeight = Math.min(imgDims.height, signatureImgHeight);
       const imgWidth = (imgHeight / imgDims.height) * imgDims.width;
       page.drawImage(founderSignatureImage, {
         x: leftSignatureX + (signatureLineWidth - imgWidth) / 2,
-        y: signatureY + 8,
+        y: signatureY + 15,
         width: imgWidth,
         height: imgHeight,
       });
     }
+
+    // Draw line BELOW signature, ABOVE name
+    page.drawLine({
+      start: { x: leftSignatureX, y: signatureY + 8 },
+      end: { x: leftSignatureX + signatureLineWidth, y: signatureY + 8 },
+      thickness: 2,
+      color: goldColor,
+    });
     
     // Founder Name
     const founderName = "Raihan Uddin";
@@ -543,26 +543,26 @@ serve(async (req) => {
     });
 
     // Right signature - Course Teacher
-    // Draw BIG line ABOVE signature photo
-    page.drawLine({
-      start: { x: rightSignatureX, y: signatureY + 50 },
-      end: { x: rightSignatureX + signatureLineWidth, y: signatureY + 50 },
-      thickness: 2,
-      color: goldColor,
-    });
-
-    // Signature image
+    // Signature image first (at top)
     if (teacherSignatureImage) {
       const imgDims = teacherSignatureImage.scale(signatureImgWidth / teacherSignatureImage.width);
       const imgHeight = Math.min(imgDims.height, signatureImgHeight);
       const imgWidth = (imgHeight / imgDims.height) * imgDims.width;
       page.drawImage(teacherSignatureImage, {
         x: rightSignatureX + (signatureLineWidth - imgWidth) / 2,
-        y: signatureY + 8,
+        y: signatureY + 15,
         width: imgWidth,
         height: imgHeight,
       });
     }
+
+    // Draw line BELOW signature, ABOVE name
+    page.drawLine({
+      start: { x: rightSignatureX, y: signatureY + 8 },
+      end: { x: rightSignatureX + signatureLineWidth, y: signatureY + 8 },
+      thickness: 2,
+      color: goldColor,
+    });
 
     // Teacher Name
     const teacherNameWidth = timesItalic.widthOfTextAtSize(teacherName, 12);
