@@ -11,9 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Pencil, Trash2, Award, Check, Loader2, BarChart3 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Award, Check, Loader2, BarChart3, Eye, Palette, Type, Layout } from 'lucide-react';
 import { CertificateAnalytics } from '@/components/certificates/CertificateAnalytics';
+import { CertificatePreview } from '@/components/certificates/CertificatePreview';
 
 interface CertificateTemplate {
   id: string;
@@ -34,6 +36,10 @@ interface CertificateTemplate {
   show_qr_code: boolean;
   show_duration: boolean;
   is_default: boolean;
+  header_font?: string;
+  body_font?: string;
+  name_font?: string;
+  layout?: string;
 }
 
 const defaultTemplate: Partial<CertificateTemplate> = {
@@ -50,7 +56,31 @@ const defaultTemplate: Partial<CertificateTemplate> = {
   show_qr_code: true,
   show_duration: true,
   is_default: false,
+  header_font: 'cinzel',
+  body_font: 'inter',
+  name_font: 'greatVibes',
+  layout: 'horizontal',
 };
+
+const fontOptions = [
+  { value: 'cinzel', label: 'Cinzel (Elegant Serif)' },
+  { value: 'playfair', label: 'Playfair Display (Classic)' },
+  { value: 'cormorant', label: 'Cormorant Garamond (Refined)' },
+  { value: 'greatVibes', label: 'Great Vibes (Script)' },
+  { value: 'pinyon', label: 'Pinyon Script (Formal)' },
+  { value: 'inter', label: 'Inter (Modern Sans)' },
+  { value: 'roboto', label: 'Roboto (Clean Sans)' },
+  { value: 'lora', label: 'Lora (Readable Serif)' },
+];
+
+const colorPresets = [
+  { name: 'Gold Classic', primary: '#d97706', secondary: '#f59e0b', accent: '#fef3c7', text: '#1c1917' },
+  { name: 'Royal Blue', primary: '#1e40af', secondary: '#3b82f6', accent: '#dbeafe', text: '#1e293b' },
+  { name: 'Emerald', primary: '#047857', secondary: '#10b981', accent: '#d1fae5', text: '#1e293b' },
+  { name: 'Burgundy', primary: '#991b1b', secondary: '#dc2626', accent: '#fee2e2', text: '#1c1917' },
+  { name: 'Purple Elegance', primary: '#7c3aed', secondary: '#a78bfa', accent: '#ede9fe', text: '#1e293b' },
+  { name: 'Midnight', primary: '#475569', secondary: '#94a3b8', accent: '#f1f5f9', text: '#0f172a' },
+];
 
 export default function CertificateTemplates() {
   const { toast } = useToast();
@@ -58,6 +88,7 @@ export default function CertificateTemplates() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<CertificateTemplate | null>(null);
   const [formData, setFormData] = useState<Partial<CertificateTemplate>>(defaultTemplate);
+  const [activeEditorTab, setActiveEditorTab] = useState('colors');
 
   const { data: templates, isLoading } = useQuery({
     queryKey: ['certificate-templates'],
@@ -135,12 +166,10 @@ export default function CertificateTemplates() {
 
   const setDefaultMutation = useMutation({
     mutationFn: async (id: string) => {
-      // Unset all defaults first
       await supabase
         .from('certificate_templates')
         .update({ is_default: false })
         .neq('id', id);
-      // Set the new default
       const { error } = await supabase
         .from('certificate_templates')
         .update({ is_default: true })
@@ -161,6 +190,7 @@ export default function CertificateTemplates() {
       setEditingTemplate(null);
       setFormData(defaultTemplate);
     }
+    setActiveEditorTab('colors');
     setIsDialogOpen(true);
   };
 
@@ -180,6 +210,16 @@ export default function CertificateTemplates() {
 
   const updateFormData = (key: keyof CertificateTemplate, value: unknown) => {
     setFormData(prev => ({ ...prev, [key]: value }));
+  };
+
+  const applyColorPreset = (preset: typeof colorPresets[0]) => {
+    setFormData(prev => ({
+      ...prev,
+      primary_color: preset.primary,
+      secondary_color: preset.secondary,
+      accent_color: preset.accent,
+      text_color: preset.text,
+    }));
   };
 
   if (isLoading) {
@@ -217,351 +257,487 @@ export default function CertificateTemplates() {
 
         <TabsContent value="templates" className="space-y-6">
           <div className="flex justify-end">
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={() => handleOpenDialog()}>
-              <Plus className="h-4 w-4 mr-2" />
-              New Template
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>{editingTemplate ? 'Edit Template' : 'Create Template'}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-6 py-4">
-              {/* Basic Info */}
-              <div className="grid gap-4">
-                <div className="grid gap-2">
-                  <Label>Template Name *</Label>
-                  <Input
-                    value={formData.name || ''}
-                    onChange={e => updateFormData('name', e.target.value)}
-                    placeholder="e.g., Professional Blue"
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label>Description</Label>
-                  <Textarea
-                    value={formData.description || ''}
-                    onChange={e => updateFormData('description', e.target.value)}
-                    placeholder="Brief description of this template"
-                    rows={2}
-                  />
-                </div>
-              </div>
-
-              {/* Colors */}
-              <div>
-                <h3 className="font-medium mb-3">Colors</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label>Primary Color</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={formData.primary_color || '#d97706'}
-                        onChange={e => updateFormData('primary_color', e.target.value)}
-                        className="w-12 h-10 p-1"
-                      />
-                      <Input
-                        value={formData.primary_color || '#d97706'}
-                        onChange={e => updateFormData('primary_color', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Secondary Color</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={formData.secondary_color || '#f59e0b'}
-                        onChange={e => updateFormData('secondary_color', e.target.value)}
-                        className="w-12 h-10 p-1"
-                      />
-                      <Input
-                        value={formData.secondary_color || '#f59e0b'}
-                        onChange={e => updateFormData('secondary_color', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Accent/Background Color</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={formData.accent_color || '#fef3c7'}
-                        onChange={e => updateFormData('accent_color', e.target.value)}
-                        className="w-12 h-10 p-1"
-                      />
-                      <Input
-                        value={formData.accent_color || '#fef3c7'}
-                        onChange={e => updateFormData('accent_color', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Text Color</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        type="color"
-                        value={formData.text_color || '#1c1917'}
-                        onChange={e => updateFormData('text_color', e.target.value)}
-                        className="w-12 h-10 p-1"
-                      />
-                      <Input
-                        value={formData.text_color || '#1c1917'}
-                        onChange={e => updateFormData('text_color', e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Styles */}
-              <div>
-                <h3 className="font-medium mb-3">Style</h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label>Background Style</Label>
-                    <Select
-                      value={formData.background_style || 'gradient'}
-                      onValueChange={v => updateFormData('background_style', v)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="solid">Solid White</SelectItem>
-                        <SelectItem value="gradient">Linear Gradient</SelectItem>
-                        <SelectItem value="radial">Radial Gradient</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Border Style</Label>
-                    <Select
-                      value={formData.border_style || 'double'}
-                      onValueChange={v => updateFormData('border_style', v)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="single">Single Line</SelectItem>
-                        <SelectItem value="double">Double Line</SelectItem>
-                        <SelectItem value="ornate">Ornate Pattern</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Branding */}
-              <div>
-                <h3 className="font-medium mb-3">Branding</h3>
-                <div className="grid gap-4">
-                  <div className="grid gap-2">
-                    <Label>Logo URL</Label>
-                    <Input
-                      value={formData.logo_url || ''}
-                      onChange={e => updateFormData('logo_url', e.target.value)}
-                      placeholder="https://example.com/logo.png"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label>Primary Signature Name</Label>
-                      <Input
-                        value={formData.signature_name || ''}
-                        onChange={e => updateFormData('signature_name', e.target.value)}
-                        placeholder="Course Director"
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Primary Signature Title</Label>
-                      <Input
-                        value={formData.signature_title || ''}
-                        onChange={e => updateFormData('signature_title', e.target.value)}
-                        placeholder="Authorized Signature"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label>Second Signature Name (optional)</Label>
-                      <Input
-                        value={formData.second_signature_name || ''}
-                        onChange={e => updateFormData('second_signature_name', e.target.value)}
-                        placeholder="Platform Admin"
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Second Signature Title</Label>
-                      <Input
-                        value={formData.second_signature_title || ''}
-                        onChange={e => updateFormData('second_signature_title', e.target.value)}
-                        placeholder="Authorized Signature"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Footer Text</Label>
-                    <Input
-                      value={formData.footer_text || ''}
-                      onChange={e => updateFormData('footer_text', e.target.value)}
-                      placeholder="e.g., www.example.com"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Options */}
-              <div>
-                <h3 className="font-medium mb-3">Display Options</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Show QR Code</Label>
-                      <p className="text-sm text-muted-foreground">Include scannable verification QR code</p>
-                    </div>
-                    <Switch
-                      checked={formData.show_qr_code !== false}
-                      onCheckedChange={v => updateFormData('show_qr_code', v)}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Show Duration</Label>
-                      <p className="text-sm text-muted-foreground">Display course hours on certificate</p>
-                    </div>
-                    <Switch
-                      checked={formData.show_duration !== false}
-                      onCheckedChange={v => updateFormData('show_duration', v)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-4 border-t">
-                <Button variant="outline" onClick={handleCloseDialog}>Cancel</Button>
-                <Button onClick={handleSave} disabled={saveMutation.isPending}>
-                  {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  {editingTemplate ? 'Update' : 'Create'}
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button onClick={() => handleOpenDialog()}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Template
                 </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
-      </div>
+              </DialogTrigger>
+              <DialogContent className="max-w-6xl max-h-[95vh] p-0">
+                <DialogHeader className="p-6 pb-0">
+                  <DialogTitle className="flex items-center gap-2">
+                    <Award className="h-5 w-5" />
+                    {editingTemplate ? 'Edit Template' : 'Create Template'}
+                  </DialogTitle>
+                </DialogHeader>
+                
+                <div className="flex h-[calc(95vh-100px)]">
+                  {/* Left Side - Form */}
+                  <div className="w-1/2 border-r">
+                    <ScrollArea className="h-full">
+                      <div className="p-6 space-y-6">
+                        {/* Basic Info */}
+                        <div className="space-y-4">
+                          <div className="grid gap-2">
+                            <Label>Template Name *</Label>
+                            <Input
+                              value={formData.name || ''}
+                              onChange={e => updateFormData('name', e.target.value)}
+                              placeholder="e.g., Professional Blue"
+                            />
+                          </div>
+                          <div className="grid gap-2">
+                            <Label>Description</Label>
+                            <Textarea
+                              value={formData.description || ''}
+                              onChange={e => updateFormData('description', e.target.value)}
+                              placeholder="Brief description"
+                              rows={2}
+                            />
+                          </div>
+                        </div>
 
-      {/* Templates Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {templates?.map(template => (
-          <Card key={template.id} className="relative overflow-hidden">
-            <div
-              className="h-3"
-              style={{ background: `linear-gradient(90deg, ${template.primary_color}, ${template.secondary_color})` }}
-            />
-            <CardHeader className="pb-2">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                  <Award className="h-5 w-5" style={{ color: template.primary_color }} />
-                  <CardTitle className="text-lg">{template.name}</CardTitle>
+                        {/* Editor Tabs */}
+                        <Tabs value={activeEditorTab} onValueChange={setActiveEditorTab}>
+                          <TabsList className="grid w-full grid-cols-4">
+                            <TabsTrigger value="colors" className="gap-1.5 text-xs">
+                              <Palette className="h-3 w-3" />
+                              Colors
+                            </TabsTrigger>
+                            <TabsTrigger value="fonts" className="gap-1.5 text-xs">
+                              <Type className="h-3 w-3" />
+                              Fonts
+                            </TabsTrigger>
+                            <TabsTrigger value="layout" className="gap-1.5 text-xs">
+                              <Layout className="h-3 w-3" />
+                              Layout
+                            </TabsTrigger>
+                            <TabsTrigger value="branding" className="gap-1.5 text-xs">
+                              <Award className="h-3 w-3" />
+                              Branding
+                            </TabsTrigger>
+                          </TabsList>
+
+                          {/* Colors Tab */}
+                          <TabsContent value="colors" className="space-y-4 mt-4">
+                            <div>
+                              <Label className="text-xs text-muted-foreground">Color Presets</Label>
+                              <div className="grid grid-cols-3 gap-2 mt-2">
+                                {colorPresets.map((preset) => (
+                                  <Button
+                                    key={preset.name}
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-auto py-2 flex flex-col items-center gap-1"
+                                    onClick={() => applyColorPreset(preset)}
+                                  >
+                                    <div className="flex gap-1">
+                                      <div className="w-4 h-4 rounded-full border" style={{ backgroundColor: preset.primary }} />
+                                      <div className="w-4 h-4 rounded-full border" style={{ backgroundColor: preset.secondary }} />
+                                    </div>
+                                    <span className="text-[10px]">{preset.name}</span>
+                                  </Button>
+                                ))}
+                              </div>
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Primary Color</Label>
+                                <div className="flex gap-2">
+                                  <Input
+                                    type="color"
+                                    value={formData.primary_color || '#d97706'}
+                                    onChange={e => updateFormData('primary_color', e.target.value)}
+                                    className="w-10 h-9 p-1 cursor-pointer"
+                                  />
+                                  <Input
+                                    value={formData.primary_color || '#d97706'}
+                                    onChange={e => updateFormData('primary_color', e.target.value)}
+                                    className="flex-1"
+                                  />
+                                </div>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Secondary Color</Label>
+                                <div className="flex gap-2">
+                                  <Input
+                                    type="color"
+                                    value={formData.secondary_color || '#f59e0b'}
+                                    onChange={e => updateFormData('secondary_color', e.target.value)}
+                                    className="w-10 h-9 p-1 cursor-pointer"
+                                  />
+                                  <Input
+                                    value={formData.secondary_color || '#f59e0b'}
+                                    onChange={e => updateFormData('secondary_color', e.target.value)}
+                                    className="flex-1"
+                                  />
+                                </div>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Background Color</Label>
+                                <div className="flex gap-2">
+                                  <Input
+                                    type="color"
+                                    value={formData.accent_color || '#fef3c7'}
+                                    onChange={e => updateFormData('accent_color', e.target.value)}
+                                    className="w-10 h-9 p-1 cursor-pointer"
+                                  />
+                                  <Input
+                                    value={formData.accent_color || '#fef3c7'}
+                                    onChange={e => updateFormData('accent_color', e.target.value)}
+                                    className="flex-1"
+                                  />
+                                </div>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Text Color</Label>
+                                <div className="flex gap-2">
+                                  <Input
+                                    type="color"
+                                    value={formData.text_color || '#1c1917'}
+                                    onChange={e => updateFormData('text_color', e.target.value)}
+                                    className="w-10 h-9 p-1 cursor-pointer"
+                                  />
+                                  <Input
+                                    value={formData.text_color || '#1c1917'}
+                                    onChange={e => updateFormData('text_color', e.target.value)}
+                                    className="flex-1"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </TabsContent>
+
+                          {/* Fonts Tab */}
+                          <TabsContent value="fonts" className="space-y-4 mt-4">
+                            <div className="grid gap-4">
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Header Font (RR Academy, Certificate)</Label>
+                                <Select
+                                  value={formData.header_font || 'cinzel'}
+                                  onValueChange={v => updateFormData('header_font', v)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {fontOptions.map(font => (
+                                      <SelectItem key={font.value} value={font.value}>
+                                        {font.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Recipient Name Font</Label>
+                                <Select
+                                  value={formData.name_font || 'greatVibes'}
+                                  onValueChange={v => updateFormData('name_font', v)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {fontOptions.map(font => (
+                                      <SelectItem key={font.value} value={font.value}>
+                                        {font.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Body Text Font</Label>
+                                <Select
+                                  value={formData.body_font || 'inter'}
+                                  onValueChange={v => updateFormData('body_font', v)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {fontOptions.map(font => (
+                                      <SelectItem key={font.value} value={font.value}>
+                                        {font.label}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                          </TabsContent>
+
+                          {/* Layout Tab */}
+                          <TabsContent value="layout" className="space-y-4 mt-4">
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Orientation</Label>
+                                <Select
+                                  value={formData.layout || 'horizontal'}
+                                  onValueChange={v => updateFormData('layout', v)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="horizontal">Horizontal (Landscape)</SelectItem>
+                                    <SelectItem value="vertical">Vertical (Portrait)</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Background Style</Label>
+                                <Select
+                                  value={formData.background_style || 'gradient'}
+                                  onValueChange={v => updateFormData('background_style', v)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="solid">Solid White</SelectItem>
+                                    <SelectItem value="gradient">Linear Gradient</SelectItem>
+                                    <SelectItem value="radial">Radial Gradient</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Border Style</Label>
+                                <Select
+                                  value={formData.border_style || 'double'}
+                                  onValueChange={v => updateFormData('border_style', v)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="single">Single Line</SelectItem>
+                                    <SelectItem value="double">Double Line</SelectItem>
+                                    <SelectItem value="ornate">Ornate Pattern</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                            <div className="space-y-3 pt-2">
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <Label className="text-xs">Show QR Code</Label>
+                                  <p className="text-[10px] text-muted-foreground">Verification QR code</p>
+                                </div>
+                                <Switch
+                                  checked={formData.show_qr_code !== false}
+                                  onCheckedChange={v => updateFormData('show_qr_code', v)}
+                                />
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <Label className="text-xs">Show Duration</Label>
+                                  <p className="text-[10px] text-muted-foreground">Display course hours</p>
+                                </div>
+                                <Switch
+                                  checked={formData.show_duration !== false}
+                                  onCheckedChange={v => updateFormData('show_duration', v)}
+                                />
+                              </div>
+                            </div>
+                          </TabsContent>
+
+                          {/* Branding Tab */}
+                          <TabsContent value="branding" className="space-y-4 mt-4">
+                            <div className="grid gap-4">
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Logo URL</Label>
+                                <Input
+                                  value={formData.logo_url || ''}
+                                  onChange={e => updateFormData('logo_url', e.target.value)}
+                                  placeholder="https://example.com/logo.png"
+                                />
+                              </div>
+                              <div className="grid grid-cols-2 gap-4">
+                                <div className="grid gap-2">
+                                  <Label className="text-xs">Primary Signature Name</Label>
+                                  <Input
+                                    value={formData.signature_name || ''}
+                                    onChange={e => updateFormData('signature_name', e.target.value)}
+                                    placeholder="Course Director"
+                                  />
+                                </div>
+                                <div className="grid gap-2">
+                                  <Label className="text-xs">Primary Signature Title</Label>
+                                  <Input
+                                    value={formData.signature_title || ''}
+                                    onChange={e => updateFormData('signature_title', e.target.value)}
+                                    placeholder="Authorized Signature"
+                                  />
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-2 gap-4">
+                                <div className="grid gap-2">
+                                  <Label className="text-xs">Second Signature Name</Label>
+                                  <Input
+                                    value={formData.second_signature_name || ''}
+                                    onChange={e => updateFormData('second_signature_name', e.target.value)}
+                                    placeholder="Platform Admin"
+                                  />
+                                </div>
+                                <div className="grid gap-2">
+                                  <Label className="text-xs">Second Signature Title</Label>
+                                  <Input
+                                    value={formData.second_signature_title || ''}
+                                    onChange={e => updateFormData('second_signature_title', e.target.value)}
+                                    placeholder="Authorized Signature"
+                                  />
+                                </div>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label className="text-xs">Footer Text</Label>
+                                <Input
+                                  value={formData.footer_text || ''}
+                                  onChange={e => updateFormData('footer_text', e.target.value)}
+                                  placeholder="e.g., www.raihanraaz.me"
+                                />
+                              </div>
+                            </div>
+                          </TabsContent>
+                        </Tabs>
+
+                        <div className="flex justify-end gap-2 pt-4 border-t">
+                          <Button variant="outline" onClick={handleCloseDialog}>Cancel</Button>
+                          <Button onClick={handleSave} disabled={saveMutation.isPending}>
+                            {saveMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                            {editingTemplate ? 'Update' : 'Create'}
+                          </Button>
+                        </div>
+                      </div>
+                    </ScrollArea>
+                  </div>
+
+                  {/* Right Side - Live Preview */}
+                  <div className="w-1/2 bg-muted/30 flex flex-col">
+                    <div className="p-4 border-b bg-background/50 flex items-center gap-2">
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium">Live Preview</span>
+                    </div>
+                    <div className="flex-1 flex items-center justify-center p-6 overflow-auto">
+                      <CertificatePreview template={formData} scale={0.65} />
+                    </div>
+                  </div>
                 </div>
-                {template.is_default && (
-                  <Badge variant="secondary" className="text-xs">Default</Badge>
-                )}
-              </div>
-              {template.description && (
-                <p className="text-sm text-muted-foreground">{template.description}</p>
-              )}
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2 mb-4">
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* Templates Grid */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {templates?.map(template => (
+              <Card key={template.id} className="relative overflow-hidden group">
                 <div
-                  className="w-6 h-6 rounded border"
-                  style={{ backgroundColor: template.primary_color }}
-                  title="Primary"
+                  className="h-3"
+                  style={{ background: `linear-gradient(90deg, ${template.primary_color}, ${template.secondary_color})` }}
                 />
-                <div
-                  className="w-6 h-6 rounded border"
-                  style={{ backgroundColor: template.secondary_color }}
-                  title="Secondary"
-                />
-                <div
-                  className="w-6 h-6 rounded border"
-                  style={{ backgroundColor: template.accent_color }}
-                  title="Accent"
-                />
-                <div
-                  className="w-6 h-6 rounded border"
-                  style={{ backgroundColor: template.text_color }}
-                  title="Text"
-                />
-              </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
-                <span className="capitalize">{template.border_style} border</span>
-                <span>•</span>
-                <span className="capitalize">{template.background_style} bg</span>
-                {template.show_qr_code && (
-                  <>
+                <CardHeader className="pb-2">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-2">
+                      <Award className="h-5 w-5" style={{ color: template.primary_color }} />
+                      <CardTitle className="text-lg">{template.name}</CardTitle>
+                    </div>
+                    {template.is_default && (
+                      <Badge variant="secondary" className="text-xs">Default</Badge>
+                    )}
+                  </div>
+                  {template.description && (
+                    <p className="text-sm text-muted-foreground">{template.description}</p>
+                  )}
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    <div
+                      className="w-6 h-6 rounded border"
+                      style={{ backgroundColor: template.primary_color }}
+                      title="Primary"
+                    />
+                    <div
+                      className="w-6 h-6 rounded border"
+                      style={{ backgroundColor: template.secondary_color }}
+                      title="Secondary"
+                    />
+                    <div
+                      className="w-6 h-6 rounded border"
+                      style={{ backgroundColor: template.accent_color }}
+                      title="Accent"
+                    />
+                    <div
+                      className="w-6 h-6 rounded border"
+                      style={{ backgroundColor: template.text_color }}
+                      title="Text"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
+                    <span className="capitalize">{template.border_style} border</span>
                     <span>•</span>
-                    <span>QR</span>
-                  </>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => handleOpenDialog(template)}
-                >
-                  <Pencil className="h-3 w-3 mr-1" />
-                  Edit
-                </Button>
-                {!template.is_default && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setDefaultMutation.mutate(template.id)}
-                    disabled={setDefaultMutation.isPending}
-                  >
-                    <Check className="h-3 w-3 mr-1" />
-                    Set Default
-                  </Button>
-                )}
-                {!template.is_default && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      if (confirm('Delete this template?')) {
-                        deleteMutation.mutate(template.id);
-                      }
-                    }}
-                    disabled={deleteMutation.isPending}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                    <span className="capitalize">{template.background_style} bg</span>
+                    {template.show_qr_code && (
+                      <>
+                        <span>•</span>
+                        <span>QR</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => handleOpenDialog(template)}
+                    >
+                      <Pencil className="h-3 w-3 mr-1" />
+                      Edit
+                    </Button>
+                    {!template.is_default && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDefaultMutation.mutate(template.id)}
+                        disabled={setDefaultMutation.isPending}
+                      >
+                        <Check className="h-3 w-3 mr-1" />
+                        Set Default
+                      </Button>
+                    )}
+                    {!template.is_default && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          if (confirm('Delete this template?')) {
+                            deleteMutation.mutate(template.id);
+                          }
+                        }}
+                        disabled={deleteMutation.isPending}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
 
-      {templates?.length === 0 && (
-        <Card className="p-8 text-center">
-          <Award className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-          <h3 className="font-semibold mb-2">No templates yet</h3>
-          <p className="text-muted-foreground mb-4">Create your first certificate template</p>
-          <Button onClick={() => handleOpenDialog()}>
-            <Plus className="h-4 w-4 mr-2" />
-            Create Template
-          </Button>
-        </Card>
-      )}
+          {templates?.length === 0 && (
+            <Card className="p-8 text-center">
+              <Award className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+              <h3 className="font-semibold mb-2">No templates yet</h3>
+              <p className="text-muted-foreground mb-4">Create your first certificate template</p>
+              <Button onClick={() => handleOpenDialog()}>
+                <Plus className="h-4 w-4 mr-2" />
+                Create Template
+              </Button>
+            </Card>
+          )}
         </TabsContent>
       </Tabs>
     </div>

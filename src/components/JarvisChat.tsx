@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { Bot, X, Send, Minimize2, Maximize2, Sparkles, ExternalLink, Download, BarChart3, FileText, TrendingUp, Mic, MicOff, Paperclip, History, Trash2, Volume2, VolumeX, GripVertical, RotateCcw } from "lucide-react";
+import { Bot, X, Send, Minimize2, Maximize2, Sparkles, ExternalLink, Download, BarChart3, FileText, TrendingUp, Paperclip, History, Trash2, GripVertical, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -44,7 +44,15 @@ interface ExportData {
   summary: string;
 }
 
-const CHAT_URL = "https://fwtmnqbugpqgbpetmgyg.supabase.co/functions/v1/jarvis-chat";
+interface UserContext {
+  isLoggedIn: boolean;
+  userId?: string;
+  userName?: string;
+  userEmail?: string;
+  roles: string[];
+}
+
+const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/jarvis-chat`;
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))', '#f59e0b', '#10b981', '#6366f1'];
 
@@ -53,7 +61,6 @@ const parseSpecialBlocks = (content: string) => {
   const charts: ChartData[] = [];
   const exports: ExportData[] = [];
   
-  // Parse chart blocks
   const chartRegex = /:::chart\s*([\s\S]*?):::/g;
   let match;
   while ((match = chartRegex.exec(content)) !== null) {
@@ -65,7 +72,6 @@ const parseSpecialBlocks = (content: string) => {
     }
   }
 
-  // Parse export blocks
   const exportRegex = /:::export\s*([\s\S]*?):::/g;
   while ((match = exportRegex.exec(content)) !== null) {
     try {
@@ -76,7 +82,6 @@ const parseSpecialBlocks = (content: string) => {
     }
   }
 
-  // Remove special blocks from content for regular rendering
   const cleanContent = content
     .replace(/:::chart[\s\S]*?:::/g, '')
     .replace(/:::export[\s\S]*?:::/g, '')
@@ -85,7 +90,7 @@ const parseSpecialBlocks = (content: string) => {
   return { cleanContent, charts, exports };
 };
 
-// Enhanced Chart renderer with more types
+// Chart renderer
 const ChartRenderer = ({ chart }: { chart: ChartData }) => {
   const chartData = chart.data.map(d => ({ name: d.label, value: d.value, value2: d.value2 }));
 
@@ -300,124 +305,6 @@ const ExportHandler = ({ exportData }: { exportData: ExportData }) => {
   );
 };
 
-// Voice Recognition Hook using Web Speech API (no API key needed)
-const useVoiceRecognition = (onTranscript: (text: string) => void) => {
-  const [isListening, setIsListening] = useState(false);
-  const [isSupported, setIsSupported] = useState(true);
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
-
-  useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setIsSupported(false);
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.continuous = false;
-    recognition.interimResults = true;
-    recognition.lang = 'en-US';
-
-    recognition.onresult = (event) => {
-      let finalTranscript = '';
-      let interimTranscript = '';
-
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          finalTranscript += transcript;
-        } else {
-          interimTranscript += transcript;
-        }
-      }
-
-      if (finalTranscript) {
-        onTranscript(finalTranscript);
-      }
-    };
-
-    recognition.onerror = (event) => {
-      console.error('Speech recognition error:', event.error);
-      if (event.error === 'not-allowed') {
-        toast.error('Microphone access denied. Please allow microphone permissions.');
-      } else if (event.error === 'no-speech') {
-        toast.info('No speech detected. Try speaking louder or closer to the mic.');
-      } else if (event.error === 'network') {
-        toast.error('Network error. Voice recognition requires internet connection. Please check your connection and try again.');
-      } else if (event.error === 'aborted') {
-        // User cancelled, no need to show error
-      } else if (event.error === 'audio-capture') {
-        toast.error('No microphone found. Please connect a microphone and try again.');
-      } else if (event.error === 'service-not-allowed') {
-        toast.error('Speech service not available. Try using Chrome or Edge browser.');
-      } else {
-        toast.error(`Voice error: ${event.error}. Try typing your message instead.`);
-      }
-      setIsListening(false);
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognitionRef.current = recognition;
-  }, [onTranscript]);
-
-  const startListening = () => {
-    if (!isSupported) {
-      toast.error('Voice input is not supported in your browser. Try Chrome or Edge.');
-      return;
-    }
-    if (recognitionRef.current && !isListening) {
-      try {
-        recognitionRef.current.start();
-        setIsListening(true);
-        toast.info('🎤 Listening... Speak now!');
-      } catch (error) {
-        console.error('Failed to start recognition:', error);
-        toast.error('Failed to start voice input');
-      }
-    }
-  };
-
-  const stopListening = () => {
-    if (recognitionRef.current && isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    }
-  };
-
-  return { isListening, isSupported, startListening, stopListening };
-};
-
-// Add type declarations for Web Speech API
-interface SpeechRecognitionEvent extends Event {
-  resultIndex: number;
-  results: SpeechRecognitionResultList;
-}
-
-interface SpeechRecognitionErrorEvent extends Event {
-  error: string;
-}
-
-interface SpeechRecognition extends EventTarget {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: (event: SpeechRecognitionEvent) => void;
-  onerror: (event: SpeechRecognitionErrorEvent) => void;
-  onend: () => void;
-  start: () => void;
-  stop: () => void;
-}
-
-declare global {
-  interface Window {
-    SpeechRecognition: new () => SpeechRecognition;
-    webkitSpeechRecognition: new () => SpeechRecognition;
-  }
-}
-
 export function JarvisChat() {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -428,49 +315,127 @@ export function JarvisChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
   const [chatSize, setChatSize] = useState({ width: 420, height: 580 });
   const [isResizing, setIsResizing] = useState(false);
+  const [userContext, setUserContext] = useState<UserContext | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resizeRef = useRef<{ startX: number; startY: number; startWidth: number; startHeight: number } | null>(null);
 
-  // Voice recognition with callback to set input
-  const handleVoiceTranscript = useCallback((text: string) => {
-    setInput(prev => prev ? `${prev} ${text}` : text);
-    toast.success("Voice transcribed!");
-  }, []);
-  
-  const { isListening, isSupported, startListening, stopListening } = useVoiceRecognition(handleVoiceTranscript);
+  // Fetch user context including roles
+  useEffect(() => {
+    const fetchUserContext = async () => {
+      if (user) {
+        // Fetch user roles
+        const { data: rolesData } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id);
+        
+        // Fetch profile
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('full_name, email')
+          .eq('id', user.id)
+          .single();
 
-  const welcomeMessage: Message = {
-    role: "assistant",
-    content: `# 👋 Welcome to Jarvis Pro!
+        setUserContext({
+          isLoggedIn: true,
+          userId: user.id,
+          userName: profileData?.full_name || user.email?.split('@')[0] || 'User',
+          userEmail: user.email,
+          roles: rolesData?.map(r => r.role) || ['user'],
+        });
+      } else {
+        setUserContext({
+          isLoggedIn: false,
+          roles: [],
+        });
+      }
+    };
 
-I'm your **advanced AI analytics assistant** with enhanced capabilities.
+    fetchUserContext();
+  }, [user]);
 
-## 🚀 What's New
-- 🎤 **Voice Input** - Click the mic to speak
-- 📎 **File Uploads** - Attach documents for analysis
-- 💾 **Conversation Memory** - Your chats are saved
-- 📊 **New Charts** - Radar, scatter plots & more
-- 🔄 **Resizable** - Drag corners to resize
+  const getWelcomeMessage = useCallback((): Message => {
+    const userName = userContext?.userName || 'there';
+    const isAdmin = userContext?.roles.includes('admin');
+    const isTeacher = userContext?.roles.includes('teacher');
+    const isStudent = userContext?.roles.includes('student');
+    const isBlogger = userContext?.roles.includes('blogger');
 
-## 📊 I Can Help With
-- Revenue trends & forecasting
-- Course analytics & engagement
-- Product performance insights
-- Quiz & coupon effectiveness
-- Export reports (CSV/PDF)
+    if (!userContext?.isLoggedIn) {
+      return {
+        role: "assistant",
+        content: `# 👋 Welcome to RR Academy!
+
+I'm **Jarvis**, your AI assistant. I can help you learn about our platform.
+
+## 🎓 I Can Help You With
+- **Courses** - Browse available courses, pricing, and curriculum
+- **Products** - Digital resources and educational materials
+- **About RR Academy** - Learn about Raihan Raaz and the platform
+- **Getting Started** - How to enroll and begin learning
 
 ## 💡 Try Asking
-> "Show revenue trends for the last 6 months"
-> "Which course has the best completion rate?"
-> "Export all pending orders"
+> "What courses do you offer?"
+> "Tell me about RR Academy"
+> "How do I enroll in a course?"
 
 How can I help you today?`
-  };
+      };
+    }
+
+    let roleSpecificContent = '';
+    
+    if (isAdmin) {
+      roleSpecificContent = `## 📊 Admin Capabilities
+- Revenue analytics & trends
+- Order management & tracking
+- User statistics & engagement
+- Course & product performance
+- Export reports (CSV/PDF)`;
+    } else if (isTeacher) {
+      roleSpecificContent = `## 👨‍🏫 Teacher Dashboard
+- Your course enrollments
+- Student progress tracking
+- Reviews on your courses
+- Performance analytics`;
+    } else if (isStudent) {
+      roleSpecificContent = `## 📚 Your Learning Journey
+- Course progress & completion
+- Quiz scores & performance
+- Certificates earned
+- Learning recommendations`;
+    } else if (isBlogger) {
+      roleSpecificContent = `## ✍️ Blogger Tools
+- Your post statistics
+- Comments & engagement
+- Content performance`;
+    } else {
+      roleSpecificContent = `## 🛒 Your Account
+- Order history
+- Enrolled courses
+- Wishlist items`;
+    }
+
+    return {
+      role: "assistant",
+      content: `# 👋 Hello, ${userName}!
+
+Welcome back to RR Academy. I'm **Jarvis**, your personal AI assistant.
+
+${roleSpecificContent}
+
+## 💡 Quick Actions
+${isAdmin ? '> "Show revenue trends"\n> "Export pending orders"' : isStudent ? '> "Show my course progress"\n> "What certificates have I earned?"' : '> "Show my orders"\n> "What courses am I enrolled in?"'}
+
+How can I help you today?`
+    };
+  }, [userContext]);
+
+  const welcomeMessage = getWelcomeMessage();
 
   // Load conversations from localStorage
   useEffect(() => {
@@ -514,7 +479,7 @@ How can I help you today?`
       }
     }
     return [welcomeMessage];
-  }, [user]);
+  }, [user, welcomeMessage]);
 
   // Initialize or switch conversation
   useEffect(() => {
@@ -524,7 +489,7 @@ How can I help you today?`
     } else {
       setMessages([welcomeMessage]);
     }
-  }, [currentConversationId, loadMessages]);
+  }, [currentConversationId, loadMessages, welcomeMessage]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -539,7 +504,6 @@ How can I help you today?`
       inputRef.current.focus();
     }
   }, [isOpen, isMinimized]);
-
 
   // Resize handlers
   const handleResizeStart = (e: React.MouseEvent) => {
@@ -585,8 +549,14 @@ How can I help you today?`
   const streamChat = useCallback(async (userMessages: Message[]) => {
     const resp = await fetch(CHAT_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: userMessages.map(m => ({ role: m.role, content: m.content })) }),
+      headers: { 
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`
+      },
+      body: JSON.stringify({ 
+        messages: userMessages.map(m => ({ role: m.role, content: m.content })),
+        userContext: userContext
+      }),
     });
 
     if (!resp.ok) {
@@ -644,7 +614,7 @@ How can I help you today?`
     }
 
     return assistantContent;
-  }, []);
+  }, [userContext]);
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
@@ -674,7 +644,6 @@ How can I help you today?`
     try {
       await streamChat(newMessages.filter(m => m.content !== welcomeMessage.content));
       
-      // Save messages after response
       setMessages(prev => {
         saveMessages(convId!, prev);
         return prev;
@@ -707,7 +676,6 @@ How can I help you today?`
         return;
       }
       
-      // Read file content for text files
       const reader = new FileReader();
       reader.onload = (event) => {
         const content = event.target?.result as string;
@@ -722,19 +690,16 @@ How can I help you today?`
         toast.error("Failed to read file");
       };
       
-      // Read as text for supported file types
       const textTypes = ['.txt', '.csv', '.json', '.md', '.xml', '.html', '.css', '.js', '.ts'];
       const isTextFile = textTypes.some(ext => file.name.toLowerCase().endsWith(ext));
       
       if (isTextFile) {
         reader.readAsText(file);
       } else {
-        // For non-text files, just mention it
         toast.success(`File "${file.name}" attached!`);
         setInput(prev => prev ? `${prev} [Attached: ${file.name} (${(file.size / 1024).toFixed(1)}KB)]` : `[Attached: ${file.name} (${(file.size / 1024).toFixed(1)}KB)]`);
       }
     }
-    // Reset file input so same file can be selected again
     e.target.value = '';
   };
 
@@ -876,7 +841,7 @@ How can I help you today?`
               Jarvis
               <span className="text-[10px] px-1.5 py-0.5 bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-600 dark:text-amber-400 rounded-full font-medium">Pro</span>
             </h3>
-            <p className="text-[11px] text-muted-foreground">AI Analytics • Made by RR</p>
+            <p className="text-[11px] text-muted-foreground">RR Academy Assistant</p>
           </div>
         </div>
         <div className="flex items-center gap-0.5">
@@ -897,15 +862,6 @@ How can I help you today?`
             title="New Chat"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 hover:bg-amber-500/10"
-            onClick={() => setIsMuted(!isMuted)}
-            title={isMuted ? "Unmute" : "Mute"}
-          >
-            {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </Button>
           <Button
             variant="ghost"
@@ -1032,20 +988,6 @@ How can I help you today?`
               >
                 <Paperclip className="h-4 w-4" />
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className={cn(
-                  "h-9 w-9 shrink-0 transition-colors",
-                  isListening ? "bg-red-500/20 text-red-500 hover:bg-red-500/30" : "hover:bg-amber-500/10",
-                  !isSupported && "opacity-50 cursor-not-allowed"
-                )}
-                onClick={isListening ? stopListening : startListening}
-                title={!isSupported ? "Voice not supported in this browser" : isListening ? "Stop listening" : "Voice input"}
-                disabled={!isSupported}
-              >
-                {isListening ? <MicOff className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
-              </Button>
               <Input
                 ref={inputRef}
                 value={input}
@@ -1065,38 +1007,88 @@ How can I help you today?`
               </Button>
             </div>
             <div className="flex gap-1.5 mt-2 flex-wrap">
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
-                onClick={() => setInput("Show me revenue trends")}
-              >
-                📈 Revenue
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
-                onClick={() => setInput("Course analytics")}
-              >
-                🎓 Courses
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
-                onClick={() => setInput("Export orders as CSV")}
-              >
-                📋 Export
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
-                onClick={() => setInput("Student engagement metrics")}
-              >
-                👥 Users
-              </Button>
+              {userContext?.roles.includes('admin') ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("Show me revenue trends")}
+                  >
+                    📈 Revenue
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("Show pending orders")}
+                  >
+                    📦 Orders
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("Export orders as CSV")}
+                  >
+                    📋 Export
+                  </Button>
+                </>
+              ) : userContext?.roles.includes('student') ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("Show my course progress")}
+                  >
+                    📚 Progress
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("My quiz scores")}
+                  >
+                    ❓ Quizzes
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("My certificates")}
+                  >
+                    🏆 Certificates
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("What courses do you offer?")}
+                  >
+                    🎓 Courses
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("Tell me about RR Academy")}
+                  >
+                    ℹ️ About
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-[11px] h-6 px-2 rounded-full border-border/50 hover:bg-amber-500/10 hover:border-amber-500/50"
+                    onClick={() => setInput("How do I enroll?")}
+                  >
+                    ✨ Enroll
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </CardContent>
