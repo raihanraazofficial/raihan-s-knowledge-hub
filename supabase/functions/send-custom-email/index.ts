@@ -29,7 +29,7 @@ const handler = async (req: Request): Promise<Response> => {
     console.log(`Sending custom email to ${to}: ${subject}`);
 
     const emailResponse = await resend.emails.send({
-      from: "Course Platform <onboarding@resend.dev>",
+      from: "Raihan Raaz <administrator@raihanraaz.me>",
       to: [to],
       subject,
       html,

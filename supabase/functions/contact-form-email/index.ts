@@ -219,7 +219,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send notification email to owner
     const notificationResult = await resend.emails.send({
-      from: "Contact Form <onboarding@resend.dev>",
+      from: "Contact Form <administrator@raihanraaz.me>",
       to: ["raihanraaz.official@gmail.com"],
       reply_to: sanitizedData.email,
       subject: `📩 New Contact: ${sanitizedData.subject}`,
@@ -230,7 +230,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send confirmation email to sender
     const confirmationResult = await resend.emails.send({
-      from: "Raihan Raaz <onboarding@resend.dev>",
+      from: "Raihan Raaz <administrator@raihanraaz.me>",
       to: [sanitizedData.email],
       subject: "Thanks for reaching out! - Raihan Raaz",
       html: generateConfirmationEmail(sanitizedData.name),

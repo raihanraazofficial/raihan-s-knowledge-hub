@@ -207,7 +207,7 @@ Deno.serve(async (req) => {
         console.log(`Sending notification to teachers/admins: ${uniqueRecipients.join(', ')}`)
 
         const emailResponse = await resend.emails.send({
-          from: 'Course Notifications <notifications@resend.dev>',
+          from: 'Course Notifications <administrator@raihanraaz.me>',
           to: uniqueRecipients,
           subject,
           html: htmlContent,
@@ -221,7 +221,7 @@ Deno.serve(async (req) => {
         console.log(`Sending notification to student: ${studentEmail}`)
 
         const studentEmailResponse = await resend.emails.send({
-          from: 'Course Notifications <notifications@resend.dev>',
+          from: 'Course Notifications <administrator@raihanraaz.me>',
           to: [studentEmail],
           subject: studentSubject,
           html: studentHtmlContent,

@@ -106,7 +106,7 @@ serve(async (req) => {
       // Send email
       try {
         await resend.emails.send({
-          from: "Coupons <onboarding@resend.dev>",
+          from: "Coupons <administrator@raihanraaz.me>",
           to: [profile.email],
           subject: `⚠️ Your coupon ${coupon.code} expires ${daysText}!`,
           html: `

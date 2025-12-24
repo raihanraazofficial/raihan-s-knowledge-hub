@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
 
     // Send email
     const { error: emailError } = await resend.emails.send({
-      from: 'Security Alert <onboarding@resend.dev>',
+      from: 'Security Alert <administrator@raihanraaz.me>',
       to: profile.email,
       subject: '🔐 New Login Detected on Your Account',
       html: `

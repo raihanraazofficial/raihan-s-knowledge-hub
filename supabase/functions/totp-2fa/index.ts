@@ -30,7 +30,7 @@ async function send2FAEmail(email: string, action: "enabled" | "disabled" | "bac
 
   try {
     await resend.emails.send({
-      from: "Security <onboarding@resend.dev>",
+      from: "Security <administrator@raihanraaz.me>",
       to: [email],
       subject: subjects[action],
       html: `

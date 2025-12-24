@@ -125,7 +125,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Send welcome email
     try {
       await resend.emails.send({
-        from: "Raihan Raaz <onboarding@resend.dev>",
+        from: "Raihan Raaz <administrator@raihanraaz.me>",
         to: [sanitizedEmail],
         subject: "🎉 Welcome to Raihan Raaz's Newsletter!",
         html: generateWelcomeEmail(sanitizedEmail),
