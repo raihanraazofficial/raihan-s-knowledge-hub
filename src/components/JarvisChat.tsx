@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -435,7 +435,8 @@ How can I help you today?`
     };
   }, [userContext]);
 
-  const welcomeMessage = getWelcomeMessage();
+  // Memoize welcome message to prevent infinite loops
+  const welcomeMessage = useMemo(() => getWelcomeMessage(), [getWelcomeMessage]);
 
   // Load conversations from localStorage
   useEffect(() => {
