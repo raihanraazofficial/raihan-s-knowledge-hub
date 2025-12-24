@@ -261,7 +261,7 @@ ${enrollments.map((e: any) => `- ${e.courses?.title} - ${e.progress_percent || 0
 Help ${userName} with their account, orders, and course questions!`;
 
     } else {
-      // GUEST: Public information only - include curriculum for course details
+      // GUEST: Complete course and product information with full details
       const [
         coursesResult,
         lessonsResult,
@@ -269,11 +269,11 @@ Help ${userName} with their account, orders, and course questions!`;
         projectsResult,
         publicationsResult
       ] = await Promise.all([
-        supabase.from("courses").select("id, title, slug, price, original_price, description, duration_hours, rating, students_count, is_featured, learning_objectives, prerequisites"),
-        supabase.from("course_lessons").select("id, course_id, title, description, lesson_type, duration_minutes, order_index, parent_id, is_free").order("order_index"),
-        supabase.from("digital_resources").select("id, title, slug, price, original_price, description, category, rating, is_featured"),
-        supabase.from("projects").select("id, title, slug, category, description, tags"),
-        supabase.from("publications").select("id, title, slug, authors, year, publication_type, journal_name")
+        supabase.from("courses").select("id, title, slug, price, original_price, description, duration_hours, rating, students_count, is_featured, learning_objectives, prerequisites, is_bestseller"),
+        supabase.from("course_lessons").select("id, course_id, title, description, lesson_type, duration_minutes, order_index, parent_id, is_free, content, video_url").order("order_index"),
+        supabase.from("digital_resources").select("id, title, slug, price, original_price, description, category, rating, is_featured, resource_type, is_physical, stock_quantity, tags, weight_kg, dimensions"),
+        supabase.from("projects").select("id, title, slug, category, description, tags, status, github_link, external_link"),
+        supabase.from("publications").select("id, title, slug, authors, year, publication_type, journal_name, conference_name, abstract, doi, citation_count, keywords")
       ]);
 
       const courses = coursesResult.data || [];
@@ -336,36 +336,66 @@ ${JSON.stringify(coursesCurriculum.map((c: any) => ({
   curriculum: c.curriculum
 })), null, 2)}
 
-## 🛒 PRODUCTS (${products.length}):
+## 🛒 PRODUCTS WITH FULL DETAILS (${products.length}):
 ${JSON.stringify(products.map((p: any) => ({
   title: p.title,
   slug: p.slug,
   price: '৳' + p.price,
+  originalPrice: p.original_price ? '৳' + p.original_price : null,
+  discount: p.original_price ? Math.round((1 - p.price / p.original_price) * 100) + '% off' : null,
   category: p.category,
-  description: p.description?.substring(0, 200)
+  type: p.resource_type,
+  isPhysical: p.is_physical,
+  inStock: p.is_physical ? (p.stock_quantity > 0 ? 'Yes (' + p.stock_quantity + ' available)' : 'Out of stock') : 'Digital (unlimited)',
+  tags: p.tags,
+  description: p.description,
+  rating: p.rating + '/5'
 })), null, 2)}
 
 ## 🔬 PROJECTS (${projects.length}):
 ${JSON.stringify(projects.map((p: any) => ({
   title: p.title,
   category: p.category,
-  tags: p.tags
+  tags: p.tags,
+  status: p.status,
+  github: p.github_link,
+  demo: p.external_link
 })), null, 2)}
 
 ## 📄 PUBLICATIONS (${publications.length}):
 ${JSON.stringify(publications.map((p: any) => ({
   title: p.title,
-  authors: p.authors,
+  authors: p.authors?.join(', '),
   year: p.year,
   type: p.publication_type,
-  journal: p.journal_name
+  journal: p.journal_name || p.conference_name,
+  abstract: p.abstract?.substring(0, 300),
+  doi: p.doi,
+  citations: p.citation_count,
+  keywords: p.keywords
 })), null, 2)}
 
 ## 📋 WHEN ASKED ABOUT COURSE DETAILS:
-- Show course title, price, duration, rating, students count
-- List ALL modules and lessons in the curriculum
+- Show course title, price (with discount if any), duration, rating, students count
+- List ALL modules and lessons in the curriculum with their types (video/quiz/lesson)
+- Show duration for each module/lesson
 - Mention prerequisites and learning objectives
-- Always end with the course link`;
+- Mark free lessons as 🆓 FREE
+- Always end with the course link
+
+## 📋 WHEN ASKED ABOUT PRODUCT DETAILS:
+- Show product title, price (with discount if any), category, type
+- Show availability (in stock/out of stock for physical, unlimited for digital)
+- List all tags/features
+- Show rating
+- Describe what the product includes
+- Always end with the product link
+
+## 📋 RESPONSE ACCURACY RULES:
+- NEVER make up information - only use data provided above
+- If information is not available, say "I don't have that specific information"
+- Be PRECISE with prices, durations, and counts
+- Cross-reference related courses/products when relevant`;
     }
 
     // Common system prompt parts

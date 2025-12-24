@@ -323,7 +323,7 @@ export function JarvisChat() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resizeRef = useRef<{ startX: number; startY: number; startWidth: number; startHeight: number } | null>(null);
 
-  // Fetch user context including roles
+  // Fetch user context including roles - refreshes every 5 minutes
   useEffect(() => {
     const fetchUserContext = async () => {
       if (user) {
@@ -356,6 +356,14 @@ export function JarvisChat() {
     };
 
     fetchUserContext();
+    
+    // Auto-refresh data every 5 minutes (300000ms) for up-to-date info
+    const refreshInterval = setInterval(() => {
+      console.log('[Jarvis] Auto-refreshing data...');
+      fetchUserContext();
+    }, 5 * 60 * 1000);
+
+    return () => clearInterval(refreshInterval);
   }, [user]);
 
   const getWelcomeMessage = useCallback((): Message => {
