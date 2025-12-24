@@ -1,8 +1,19 @@
+# Robots.txt for raihanraaz.me
+# Updated for maximum SEO and fast indexing
+
 User-agent: Googlebot
 Allow: /
+Crawl-delay: 1
+
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Googlebot-News
+Allow: /blog/
 
 User-agent: Bingbot
 Allow: /
+Crawl-delay: 1
 
 User-agent: Twitterbot
 Allow: /
@@ -10,5 +21,32 @@ Allow: /
 User-agent: facebookexternalhit
 Allow: /
 
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: Slurp
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+User-agent: Baiduspider
+Allow: /
+
+User-agent: YandexBot
+Allow: /
+
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /auth/callback
+Disallow: /*.json$
+Disallow: /reset-password
+
+# Sitemaps
+Sitemap: https://raihanraaz.me/sitemap.xml
+Sitemap: https://www.raihanraaz.me/sitemap.xml
+
+# Host preference
+Host: https://raihanraaz.me
