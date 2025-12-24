@@ -14,9 +14,9 @@ interface SEOHeadProps {
 }
 
 const BASE_URL = 'https://raihanraaz.me';
-const DEFAULT_IMAGE = `${BASE_URL}/og-image.png`;
+const DEFAULT_IMAGE = `${BASE_URL}/social-preview.png`;
 const SITE_NAME = 'Raihan Raaz';
-const DEFAULT_DESCRIPTION = 'Raihan Raaz - AI/ML Researcher, Research Assistant at AIUB & BRACU, specializing in Electric Vehicle Research, Smart Grid, Power System Analysis.';
+const DEFAULT_DESCRIPTION = 'Raihan Raaz - AI/ML Researcher, Research Assistant at AIUB & BRACU, specializing in Electric Vehicle Research, Smart Grid, Power System Analysis. Explore courses, research publications, and digital products.';
 
 export const SEOHead = ({
   title,
@@ -78,8 +78,11 @@ export const SEOHead = ({
     setMetaTag('og:description', description, true);
     setMetaTag('og:image', fullImage, true);
     setMetaTag('og:image:secure_url', fullImage, true);
-    setMetaTag('og:image:alt', title, true);
+    setMetaTag('og:image:width', '1200', true);
+    setMetaTag('og:image:height', '630', true);
+    setMetaTag('og:image:alt', `${title} | Raihan Raaz`, true);
     setMetaTag('og:site_name', SITE_NAME, true);
+    setMetaTag('og:locale', 'en_US', true);
 
     // Article specific
     if (type === 'article' && publishedTime) {
@@ -92,11 +95,13 @@ export const SEOHead = ({
 
     // Twitter Card
     setMetaTag('twitter:card', 'summary_large_image');
+    setMetaTag('twitter:site', '@raihanraaz');
+    setMetaTag('twitter:creator', '@raihanraaz');
     setMetaTag('twitter:url', fullUrl);
     setMetaTag('twitter:title', fullTitle);
     setMetaTag('twitter:description', description);
     setMetaTag('twitter:image', fullImage);
-    setMetaTag('twitter:image:alt', title);
+    setMetaTag('twitter:image:alt', `${title} | Raihan Raaz`);
 
     // Canonical URL
     setLinkTag('canonical', fullUrl);
