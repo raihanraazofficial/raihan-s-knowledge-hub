@@ -470,8 +470,8 @@ serve(async (req) => {
       color: primaryBlue,
     });
 
-    // Horizontal divider before signatures
-    const sigDividerY = certIdY - 30;
+    // Horizontal divider before signatures - moved higher
+    const sigDividerY = certIdY - 18;
     page.drawLine({
       start: { x: margin + 60, y: sigDividerY },
       end: { x: width - margin - 60, y: sigDividerY },
