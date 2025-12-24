@@ -157,12 +157,11 @@ export function CertificatePreview({ template, scale = 0.5 }: CertificatePreview
                 className="h-10 mx-auto object-contain"
               />
             ) : (
-              <div 
-                className="flex items-center justify-center gap-2"
-                style={{ color: template.primary_color || '#d97706' }}
-              >
-                <Award className="h-6 w-6" />
-              </div>
+              <img 
+                src="/logo.ico" 
+                alt="RR Academy Logo" 
+                className="h-10 mx-auto object-contain rounded-full"
+              />
             )}
             <h1 
               style={{ 

@@ -42,7 +42,7 @@ export const generateArticleSchema = (article: {
       name: 'Raihan Raaz',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://raihanraaz.me/favicon.svg',
+        url: 'https://raihanraaz.me/logo.ico',
       },
     },
     datePublished: article.publishedAt,

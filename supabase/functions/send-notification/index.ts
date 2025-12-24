@@ -53,7 +53,7 @@ const wrapEmail = (headerBg: string, headerIcon: string, headerTitle: string, he
           <!-- Logo -->
           <tr>
             <td style="padding: 25px 40px 0; text-align: center;">
-              <img src="https://fwtmnqbugpqgbpetmgyg.supabase.co/storage/v1/object/public/blog-images/rr-logo.png" alt="RR Academy" style="height: 50px; width: auto;" onerror="this.style.display='none'">
+              <img src="https://raihanraaz.me/logo.ico" alt="RR Academy" style="height: 50px; width: auto; border-radius: 50%;" onerror="this.style.display='none'">
             </td>
           </tr>
           

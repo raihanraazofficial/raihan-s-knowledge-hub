@@ -25,6 +25,10 @@ const generateNotificationEmail = (data: ContactFormRequest) => `
 </head>
 <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc;">
   <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+    <!-- Logo -->
+    <div style="text-align: center; margin-bottom: 20px;">
+      <img src="https://raihanraaz.me/logo.ico" alt="RR Academy" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
+    </div>
     <!-- Header -->
     <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border-radius: 16px 16px 0 0; padding: 32px; text-align: center;">
       <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 700;">
@@ -99,6 +103,10 @@ const generateConfirmationEmail = (name: string) => `
 </head>
 <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8fafc;">
   <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+    <!-- Logo -->
+    <div style="text-align: center; margin-bottom: 20px;">
+      <img src="https://raihanraaz.me/logo.ico" alt="RR Academy" style="height: 60px; width: 60px; border-radius: 50%; object-fit: cover;">
+    </div>
     <!-- Header -->
     <div style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border-radius: 16px 16px 0 0; padding: 32px; text-align: center;">
       <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 700;">
