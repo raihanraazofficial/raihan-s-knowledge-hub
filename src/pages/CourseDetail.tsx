@@ -29,6 +29,7 @@ import { AIInsights } from '@/components/ai/AIInsights';
 import { LessonMaterialsDisplay } from '@/components/lesson/LessonMaterialsDisplay';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import confetti from 'canvas-confetti';
+import SEOHead from '@/components/SEOHead';
 
 type LessonMaterial = {
   type: string;
@@ -391,6 +392,15 @@ export default function CourseDetail() {
 
   return (
     <Layout>
+      <SEOHead 
+        title={course.title}
+        description={course.description?.slice(0, 160) || `Enroll in ${course.title} by Raihan Raaz`}
+        image={course.featured_image || undefined}
+        url={`/courses/${course.slug}`}
+        type="course"
+        keywords={['Course', 'Online Learning', 'Raihan Raaz', course.title]}
+      />
+      
       {/* Hero Section */}
       <section className="py-12 bg-background">
         <div className="container">

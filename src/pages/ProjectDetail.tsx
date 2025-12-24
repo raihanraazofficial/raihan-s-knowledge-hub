@@ -10,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, Calendar, ExternalLink, Github, Clock, ArrowRight, MessageCircle, Send } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import SEOHead from '@/components/SEOHead';
 
 interface Project {
   id: string;
@@ -328,6 +329,14 @@ export default function ProjectDetail() {
 
   return (
     <Layout>
+      <SEOHead 
+        title={project.title}
+        description={project.description || `View ${project.title} project by Raihan Raaz`}
+        image={project.featured_image || undefined}
+        url={`/projects/${project.slug}`}
+        keywords={project.tags || ['Project', 'Research', 'Raihan Raaz']}
+      />
+      
       {/* Hero with Image */}
       <section className="relative h-[50vh] min-h-[400px] overflow-hidden">
         <div className="absolute inset-0">

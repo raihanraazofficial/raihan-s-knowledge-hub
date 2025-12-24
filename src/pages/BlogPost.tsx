@@ -42,6 +42,7 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import 'katex/dist/katex.min.css';
 import { AIInsights } from '@/components/ai/AIInsights';
+import SEOHead from '@/components/SEOHead';
 
 interface BlogPost {
   id: string;
@@ -823,6 +824,17 @@ export default function BlogPost() {
 
   return (
     <Layout>
+      <SEOHead 
+        title={post.meta_title || post.title}
+        description={post.meta_description || post.excerpt || `Read ${post.title} by Raihan Raaz`}
+        image={post.featured_image || undefined}
+        url={`/blog/${post.slug}`}
+        type="article"
+        publishedTime={post.published_at}
+        author="Raihan Raaz"
+        keywords={post.category ? [post.category.name, 'Blog', 'Raihan Raaz'] : ['Blog', 'Raihan Raaz']}
+      />
+      
       {/* Reading Progress Bar */}
       <div className="fixed top-0 left-0 w-full h-1 bg-muted z-50">
         <div 

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { Search, Calendar, Clock, BookOpen, ArrowRight, SortAsc, SortDesc } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import SEOHead from '@/components/SEOHead';
 
 interface BlogPost {
   id: string;
@@ -186,6 +187,13 @@ export default function Blog() {
 
   return (
     <Layout>
+      <SEOHead 
+        title="Blog"
+        description="Insights, tutorials, and thoughts on engineering, AI, machine learning, power systems, and education by Raihan Raaz."
+        url="/blog"
+        keywords={['Blog', 'Tutorials', 'AI', 'Machine Learning', 'Power Systems', 'Engineering', 'Raihan Raaz']}
+      />
+      
       {/* Hero Section */}
       <section className="py-12 sm:py-16 md:py-20 lg:py-28 bg-background">
         <div className="container px-4 sm:px-6">

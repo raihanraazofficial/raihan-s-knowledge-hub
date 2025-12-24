@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, ExternalLink, FileText, Copy, Check, Users, BookOpen, Calendar, Quote, MessageCircle, Send } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import SEOHead from '@/components/SEOHead';
 
 interface Publication {
   id: string;
@@ -417,6 +418,16 @@ export default function PublicationDetail() {
 
   return (
     <Layout>
+      <SEOHead 
+        title={publication.title}
+        description={publication.abstract || `Research publication: ${publication.title} by ${publication.authors.join(', ')}`}
+        url={`/publications/${publication.slug}`}
+        type="article"
+        publishedTime={`${publication.year}-${publication.month ? String(publication.month).padStart(2, '0') : '01'}-01`}
+        author={publication.authors.join(', ')}
+        keywords={publication.keywords || ['Publication', 'Research', 'Raihan Raaz']}
+      />
+      
       {/* Hero */}
       <section className="py-16 md:py-24 bg-background">
         <div className="container">

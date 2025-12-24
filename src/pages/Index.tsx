@@ -10,6 +10,7 @@ import { TypingText } from '@/hooks/useTypingAnimation';
 import { useEffect, useState, useCallback } from 'react';
 import graduationPhoto from '@/assets/graduation-photo.jpg';
 import { useCart } from '@/hooks/useCart';
+import SEOHead from '@/components/SEOHead';
 
 const rotatingTexts = [
   { text: 'Raihan Raaz', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },    // amber
@@ -436,6 +437,13 @@ export default function Index() {
 
   return (
     <Layout>
+      <SEOHead 
+        title="Home"
+        description="Raihan Raaz - AI/ML Researcher, Research Assistant at AIUB & BRACU, specializing in Electric Vehicle Research, Smart Grid, Power System Analysis, EV Load Forecasting. Explore courses, tutorials, research publications, and digital products."
+        url="/"
+        keywords={['Raihan Raaz', 'AI ML Researcher', 'Power Systems Engineer', 'AIUB', 'BRACU', 'Smart Grid', 'EV Research', 'Online Courses', 'Research Publications']}
+      />
+      
       {/* Hero Section */}
       <section className="relative min-h-[85vh] sm:min-h-[90vh] flex items-center overflow-hidden py-8 sm:py-0" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
         {/* Neural Network / Circuit Pattern */}

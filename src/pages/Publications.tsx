@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { Search, FileText, ExternalLink, BookOpen, Users, Calendar, Quote, ArrowRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import SEOHead from '@/components/SEOHead';
 
 interface Publication {
   id: string;
@@ -198,6 +199,13 @@ export default function Publications() {
 
   return (
     <Layout>
+      <SEOHead 
+        title="Publications"
+        description="Peer-reviewed research papers and conference proceedings by Raihan Raaz on power systems, AI/ML, smart grids, and renewable energy."
+        url="/publications"
+        keywords={['Publications', 'Research', 'Power Systems', 'AI ML', 'Smart Grid', 'Raihan Raaz']}
+      />
+      
       {/* Hero Section */}
       <section className="py-20 md:py-28 bg-background">
         <div className="container">
