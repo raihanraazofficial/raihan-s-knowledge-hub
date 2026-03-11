@@ -169,9 +169,10 @@ export default function About() {
       {page?.content && (
         <section className="py-20 bg-muted/30">
           <div className="container">
-            <div className="max-w-4xl mx-auto prose prose-lg dark:prose-invert">
-              <ReactMarkdown>{page.content}</ReactMarkdown>
-            </div>
+            <div 
+              className="max-w-4xl mx-auto prose prose-lg dark:prose-invert"
+              dangerouslySetInnerHTML={{ __html: page.content }}
+            />
           </div>
         </section>
       )}
