@@ -20,7 +20,7 @@ export function useTypingAnimation({
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
+    let timeout: ReturnType<typeof setTimeout>;
 
     if (delay > 0 && currentIndex === 0) {
       timeout = setTimeout(() => {
