@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return !!data;
   }, []);
 
-  // Check session validity for students (allow up to 2 devices)
+  // Check session validity for students (allow up to 5 devices)
   const checkSessionValidity = useCallback(async (): Promise<boolean> => {
     if (!user) return true;
 
@@ -111,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq('user_id', user.id)
       .eq('is_active', true)
       .order('last_active_at', { ascending: false })
-      .limit(2);
+      .limit(5);
 
     // Check if current session is among the 2 most recent active sessions
     const isValidSession = data?.some(s => s.session_token === sessionToken);
@@ -125,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return true;
   }, [user, checkIfStudent]);
 
-  // Register session for students (allow up to 2 devices)
+  // Register session for students (allow up to 5 devices)
   const registerStudentSession = useCallback(async (userId: string) => {
     const isStudent = await checkIfStudent(userId);
     if (!isStudent) return;
@@ -155,8 +155,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq('is_active', true)
         .order('last_active_at', { ascending: true });
 
-      // If already 2 sessions, deactivate the oldest one
-      if (activeSessions && activeSessions.length >= 2) {
+      // If already 5 sessions, deactivate the oldest one
+      if (activeSessions && activeSessions.length >= 5) {
         await supabase
           .from('student_sessions')
           .update({ is_active: false })
