@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return !!data;
   }, []);
 
-  // Check session validity for students (allow up to 2 devices)
+  // Check session validity for students (allow up to 5 devices)
   const checkSessionValidity = useCallback(async (): Promise<boolean> => {
     if (!user) return true;
 
@@ -111,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .eq('user_id', user.id)
       .eq('is_active', true)
       .order('last_active_at', { ascending: false })
-      .limit(2);
+      .limit(5);
 
     // Check if current session is among the 2 most recent active sessions
     const isValidSession = data?.some(s => s.session_token === sessionToken);
