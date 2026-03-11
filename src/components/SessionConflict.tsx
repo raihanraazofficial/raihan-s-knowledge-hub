@@ -29,7 +29,7 @@ export function SessionConflict() {
           </div>
           <CardTitle className="text-xl">Session Expired</CardTitle>
           <CardDescription>
-            Your account has been logged in from another device. Only one active session is allowed for student accounts.
+            Your account has been logged in from too many devices. Only 5 active sessions are allowed for student accounts.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
