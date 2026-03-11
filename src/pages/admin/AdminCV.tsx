@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Save, Loader2 } from 'lucide-react';
+import { Save, Loader2, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RichTextEditor } from '@/components/admin/RichTextEditor';
 
 export default function AdminCV() {
   const { toast } = useToast();
@@ -86,16 +87,24 @@ export default function AdminCV() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold">CV / Resume Page</h2>
-          <p className="text-muted-foreground">Edit your CV/resume content</p>
+          <p className="text-muted-foreground">Edit your CV/resume with rich text editor</p>
         </div>
-        <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
-          {saveMutation.isPending ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4 mr-2" />
-          )}
-          Save Changes
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <a href="/cv" target="_blank" rel="noopener noreferrer">
+              <Eye className="h-4 w-4 mr-2" />
+              Preview
+            </a>
+          </Button>
+          <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Save Changes
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -115,26 +124,11 @@ export default function AdminCV() {
               </div>
 
               <div className="space-y-2">
-                <Label>Content (Markdown supported)</Label>
-                <Textarea
+                <Label>Page Content</Label>
+                <RichTextEditor
                   value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Write your CV content here...
-
-## Education
-- PhD in Computer Science, University Name (2020-2024)
-
-## Experience
-- Senior Developer at Company (2018-2020)
-
-## Skills
-- Programming: Python, JavaScript, TypeScript
-- Frameworks: React, Node.js
-
-## Publications
-See publications page for full list."
-                  rows={25}
-                  className="font-mono text-sm"
+                  onChange={setContent}
+                  placeholder="Write your CV content here..."
                 />
               </div>
             </CardContent>
@@ -172,14 +166,16 @@ See publications page for full list."
 
           <Card>
             <CardHeader>
-              <CardTitle>Preview</CardTitle>
+              <CardTitle>Tips</CardTitle>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" asChild className="w-full">
-                <a href="/cv" target="_blank" rel="noopener noreferrer">
-                  View Live Page
-                </a>
-              </Button>
+              <ul className="text-sm text-muted-foreground space-y-2">
+                <li>• Use H2 headings for sections (Education, Experience, etc.)</li>
+                <li>• Use bullet lists for responsibilities</li>
+                <li>• Add links to institutions and projects</li>
+                <li>• Bold important achievements</li>
+                <li>• Content appears on the /cv page</li>
+              </ul>
             </CardContent>
           </Card>
         </div>
