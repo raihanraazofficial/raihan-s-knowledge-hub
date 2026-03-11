@@ -1,0 +1,1 @@
+DELETE FROM pages WHERE slug = 'about' AND (content IS NULL OR content = '' OR content = '<p></p>');
