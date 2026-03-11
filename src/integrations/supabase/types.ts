@@ -1822,6 +1822,264 @@ export type Database = {
           },
         ]
       }
+      profile_awards: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          order_index: number | null
+          organization: string
+          title: string
+          updated_at: string | null
+          year: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          order_index?: number | null
+          organization: string
+          title: string
+          updated_at?: string | null
+          year?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          order_index?: number | null
+          organization?: string
+          title?: string
+          updated_at?: string | null
+          year?: string | null
+        }
+        Relationships: []
+      }
+      profile_certifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          order_index: number | null
+          organization: string
+          title: string
+          year: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          order_index?: number | null
+          organization: string
+          title: string
+          year?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          order_index?: number | null
+          organization?: string
+          title?: string
+          year?: string | null
+        }
+        Relationships: []
+      }
+      profile_education: {
+        Row: {
+          cgpa: string | null
+          created_at: string | null
+          degree: string
+          description: string | null
+          id: string
+          institution: string
+          is_current: boolean | null
+          order_index: number | null
+          period: string
+          updated_at: string | null
+        }
+        Insert: {
+          cgpa?: string | null
+          created_at?: string | null
+          degree: string
+          description?: string | null
+          id?: string
+          institution: string
+          is_current?: boolean | null
+          order_index?: number | null
+          period: string
+          updated_at?: string | null
+        }
+        Update: {
+          cgpa?: string | null
+          created_at?: string | null
+          degree?: string
+          description?: string | null
+          id?: string
+          institution?: string
+          is_current?: boolean | null
+          order_index?: number | null
+          period?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      profile_experiences: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_current: boolean | null
+          order_index: number | null
+          organization: string
+          period: string
+          responsibilities: string[] | null
+          show_on_about: boolean | null
+          show_on_cv: boolean | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_current?: boolean | null
+          order_index?: number | null
+          organization: string
+          period: string
+          responsibilities?: string[] | null
+          show_on_about?: boolean | null
+          show_on_cv?: boolean | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_current?: boolean | null
+          order_index?: number | null
+          organization?: string
+          period?: string
+          responsibilities?: string[] | null
+          show_on_about?: boolean | null
+          show_on_cv?: boolean | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      profile_research_areas: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          icon: string | null
+          id: string
+          order_index: number | null
+          title: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          icon?: string | null
+          id?: string
+          order_index?: number | null
+          title: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          icon?: string | null
+          id?: string
+          order_index?: number | null
+          title?: string
+        }
+        Relationships: []
+      }
+      profile_research_interests: {
+        Row: {
+          created_at: string | null
+          id: string
+          name: string
+          order_index: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          name: string
+          order_index?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          name?: string
+          order_index?: number | null
+        }
+        Relationships: []
+      }
+      profile_skills: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          id: string
+          name: string
+          order_index: number | null
+          proficiency_level: number | null
+          show_on_about: boolean | null
+          show_on_cv: boolean | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          name: string
+          order_index?: number | null
+          proficiency_level?: number | null
+          show_on_about?: boolean | null
+          show_on_cv?: boolean | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          name?: string
+          order_index?: number | null
+          proficiency_level?: number | null
+          show_on_about?: boolean | null
+          show_on_cv?: boolean | null
+        }
+        Relationships: []
+      }
+      profile_teaching: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_current: boolean | null
+          order_index: number | null
+          program: string
+          title: string
+          tool: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_current?: boolean | null
+          order_index?: number | null
+          program: string
+          title: string
+          tool?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_current?: boolean | null
+          order_index?: number | null
+          program?: string
+          title?: string
+          tool?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
