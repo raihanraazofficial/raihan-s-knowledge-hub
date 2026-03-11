@@ -190,39 +190,7 @@ export default function CV() {
     { title: "Summa-Cum Laude (Gold Medalist)", organization: "AIUB", year: "2023", description: "Highest Distinction for High CGPA" },
   ];
 
-  // If there's dynamic content, show that instead
-  if (page?.content) {
-    return (
-      <Layout>
-        <section className="py-20 md:py-28 bg-background">
-          <div className="container">
-            <div className="max-w-3xl mx-auto text-center">
-              <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
-              <h1 className="text-5xl md:text-6xl font-bold font-serif mb-6">
-                {page.title || 'Curriculum Vitae'}
-              </h1>
-              <p className="text-xl text-muted-foreground mb-8">
-                Raihan Uddin (Raaz) - Research Assistant at BRAC University
-              </p>
-              <Button size="lg" onClick={handleDownloadPDF}>
-                <Download className="mr-2 h-5 w-5" />
-                Download PDF
-              </Button>
-            </div>
-          </div>
-        </section>
 
-        <section className="py-20">
-          <div className="container">
-            <div 
-              className="max-w-4xl mx-auto prose prose-lg dark:prose-invert"
-              dangerouslySetInnerHTML={{ __html: page.content }}
-            />
-          </div>
-        </section>
-      </Layout>
-    );
-  }
 
   return (
     <Layout>
