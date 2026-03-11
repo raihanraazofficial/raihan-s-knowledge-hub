@@ -356,7 +356,7 @@ export default function AdminPublications() {
                   <SelectContent>
                     <SelectItem value="journal">Journal Article</SelectItem>
                     <SelectItem value="conference">Conference Paper</SelectItem>
-                    <SelectItem value="book">Book Chapter</SelectItem>
+                    <SelectItem value="book_chapter">Book Chapter</SelectItem>
                     <SelectItem value="thesis">Thesis</SelectItem>
                     <SelectItem value="preprint">Preprint</SelectItem>
                   </SelectContent>
