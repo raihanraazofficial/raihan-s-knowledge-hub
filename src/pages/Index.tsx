@@ -31,7 +31,7 @@ function RotatingTypingText() {
   const fullText = current.article ? `${current.article} ${current.text}` : current.text;
 
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
+    let timeout: ReturnType<typeof setTimeout>;
 
     if (isTyping) {
       if (displayText.length < fullText.length) {
