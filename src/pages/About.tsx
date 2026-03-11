@@ -148,25 +148,28 @@ export default function About() {
     },
   ];
 
-  return (
-    <Layout>
-      {/* Hero Section */}
-      <section className="py-20 md:py-28 bg-background">
-        <div className="container">
-          <div className="max-w-3xl mx-auto text-center">
-            <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
-            <h1 className="text-5xl md:text-6xl font-bold font-serif mb-6">
-              {page?.title || 'About Me'}
-            </h1>
-            <p className="text-xl text-muted-foreground">
-              Researcher • Engineer • Programmer
-            </p>
+  // If there's dynamic content from admin, show that instead of hardcoded sections
+  if (page?.content) {
+    return (
+      <Layout>
+        <SEOHead
+          title={page.meta_title || page.title || 'About'}
+          description={page.meta_description || 'About Raihan Raaz'}
+        />
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container">
+            <div className="max-w-3xl mx-auto text-center">
+              <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
+              <h1 className="text-5xl md:text-6xl font-bold font-serif mb-6">
+                {page.title || 'About Me'}
+              </h1>
+              <p className="text-xl text-muted-foreground">
+                Researcher • Engineer • Programmer
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Dynamic Content Section */}
-      {page?.content && (
         <section className="py-20 bg-muted/30">
           <div className="container">
             <div 
@@ -175,114 +178,131 @@ export default function About() {
             />
           </div>
         </section>
-      )}
+      </Layout>
+    );
+  }
 
-      {/* Biography Section - Show if no dynamic content */}
-      {!page?.content && (
-        <section className="py-20 bg-muted/30">
-          <div className="container">
-            <div className="max-w-5xl mx-auto">
-              <div className="grid md:grid-cols-[1fr_2fr] gap-12 items-start">
-                {/* Photo */}
-                <div className="space-y-6">
-                  <div className="aspect-[3/4] rounded-2xl overflow-hidden border-4 border-amber-500/30 shadow-xl">
-                    <img 
-                      src={graduationPhoto} 
-                      alt="Raihan Uddin (Raaz)"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  
-                  {/* Quick Contact */}
-                  <div className="space-y-3 p-4 rounded-xl bg-card border border-border">
-                    <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Quick Contact</h4>
-                    <div className="space-y-2 text-sm">
-                      <a href="mailto:uddin.raihan@bracu.ac.bd" className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
-                        <Mail className="h-4 w-4" />
-                        uddin.raihan@bracu.ac.bd
-                      </a>
-                      <a href="https://wa.me/8801970736970" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-muted-foreground hover:text-green-500 transition-colors">
-                        <Phone className="h-4 w-4" />
-                        +880 1970-736970
-                      </a>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <MapPin className="h-4 w-4" />
-                        Dhaka, Bangladesh
-                      </div>
-                    </div>
-                    <div className="flex gap-2 pt-2">
-                      <a href="https://www.linkedin.com/in/raihanraazofficial/" target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary transition-colors">
-                        <Linkedin className="h-4 w-4" />
-                      </a>
-                      <a href="https://github.com/raihanraazofficial" target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary transition-colors">
-                        <Github className="h-4 w-4" />
-                      </a>
-                      <a href="https://scholar.google.com/citations?user=SG5fTiYAAAAJ&hl=en" target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary transition-colors">
-                        <GraduationCap className="h-4 w-4" />
-                      </a>
-                    </div>
-                  </div>
+  return (
+    <Layout>
+      {/* Hero Section */}
+      <section className="py-20 md:py-28 bg-background">
+        <div className="container">
+          <div className="max-w-3xl mx-auto text-center">
+            <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
+            <h1 className="text-5xl md:text-6xl font-bold font-serif mb-6">
+              About Me
+            </h1>
+            <p className="text-xl text-muted-foreground">
+              Researcher • Engineer • Programmer
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Biography Section - Default hardcoded content */}
+      <section className="py-20 bg-muted/30">
+        <div className="container">
+          <div className="max-w-5xl mx-auto">
+            <div className="grid md:grid-cols-[1fr_2fr] gap-12 items-start">
+              {/* Photo */}
+              <div className="space-y-6">
+                <div className="aspect-[3/4] rounded-2xl overflow-hidden border-4 border-amber-500/30 shadow-xl">
+                  <img 
+                    src={graduationPhoto} 
+                    alt="Raihan Uddin (Raaz)"
+                    className="w-full h-full object-cover"
+                  />
                 </div>
                 
-                {/* Bio Content */}
-                <div>
-                  <div className="w-10 h-1 bg-amber-500 mb-6" />
-                  <h2 className="text-3xl font-bold font-serif mb-6">Raihan Raaz</h2>
-                  
-                  {isLoading ? (
-                    <div className="space-y-4">
-                      <Skeleton className="h-4 w-full" />
-                      <Skeleton className="h-4 w-full" />
-                      <Skeleton className="h-4 w-3/4" />
+                {/* Quick Contact */}
+                <div className="space-y-3 p-4 rounded-xl bg-card border border-border">
+                  <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Quick Contact</h4>
+                  <div className="space-y-2 text-sm">
+                    <a href="mailto:uddin.raihan@bracu.ac.bd" className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
+                      <Mail className="h-4 w-4" />
+                      uddin.raihan@bracu.ac.bd
+                    </a>
+                    <a href="https://wa.me/8801970736970" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-muted-foreground hover:text-green-500 transition-colors">
+                      <Phone className="h-4 w-4" />
+                      +880 1970-736970
+                    </a>
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <MapPin className="h-4 w-4" />
+                      Dhaka, Bangladesh
                     </div>
-                  ) : (
-                    <div className="space-y-4 text-muted-foreground text-lg leading-relaxed text-justify">
-                      <p>
-                        I am <strong className="text-foreground">Raihan Raaz</strong>, a researcher in Electrical and Electronic Engineering
-                        with a strong focus on <strong className="text-amber-500">power systems</strong>, <strong className="text-amber-500">artificial intelligence</strong>, 
-                        and <strong className="text-amber-500">machine learning</strong>. I am currently working as a Research Assistant at 
-                        <strong className="text-foreground"> BRAC University</strong> where my research concentrates on power system analysis, 
-                        renewable energy integration, and data-driven optimization techniques.
-                      </p>
-                      <p>
-                        My academic background includes a <strong className="text-foreground">Master of Science</strong> and 
-                        <strong className="text-foreground"> Bachelor of Science</strong> in Electrical and Electronic Engineering from 
-                        <strong className="text-foreground"> American International University-Bangladesh (AIUB)</strong>, where I achieved 
-                        <strong className="text-amber-500"> Summa Cum Laude (Gold Medal) with Highest Distinction</strong>. My research interests
-                        lie at the intersection of modern power systems, advanced simulation tools, and intelligent algorithms, with particular 
-                        emphasis on AI and ML-based applications in power system operation, planning, and security.
-                      </p>
-                      <p>
-                        I have hands-on experience with industry-standard tools such as <strong className="text-foreground">DIgSILENT PowerFactory</strong>, 
-                        <strong className="text-foreground"> PSCAD</strong>, <strong className="text-foreground">ETAP</strong>, 
-                        <strong className="text-foreground"> MATLAB</strong>, and Python-based machine learning frameworks. Alongside research, 
-                        I am actively involved in teaching and training, where I instruct advanced power system analysis using professional 
-                        simulation environments. I am passionate about translating theoretical research into practical solutions that contribute 
-                        to sustainable and resilient energy systems.
-                      </p>
-                    </div>
-                  )}
-                  
-                  <div className="mt-8 flex flex-wrap gap-4">
-                    <Button asChild>
-                      <Link to="/cv">
-                        View Full CV
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </Link>
-                    </Button>
-                    <Button asChild variant="outline" className="bg-green-500/10 border-green-500/30 hover:bg-green-500/20 text-green-600 dark:text-green-400">
-                      <a href="https://wa.me/8801970736970" target="_blank" rel="noopener noreferrer">
-                        <Phone className="mr-2 h-4 w-4" />
-                        WhatsApp
-                      </a>
-                    </Button>
                   </div>
+                  <div className="flex gap-2 pt-2">
+                    <a href="https://www.linkedin.com/in/raihanraazofficial/" target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary transition-colors">
+                      <Linkedin className="h-4 w-4" />
+                    </a>
+                    <a href="https://github.com/raihanraazofficial" target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary transition-colors">
+                      <Github className="h-4 w-4" />
+                    </a>
+                    <a href="https://scholar.google.com/citations?user=SG5fTiYAAAAJ&hl=en" target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary transition-colors">
+                      <GraduationCap className="h-4 w-4" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Bio Content */}
+              <div>
+                <div className="w-10 h-1 bg-amber-500 mb-6" />
+                <h2 className="text-3xl font-bold font-serif mb-6">Raihan Raaz</h2>
+                
+                {isLoading ? (
+                  <div className="space-y-4">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </div>
+                ) : (
+                  <div className="space-y-4 text-muted-foreground text-lg leading-relaxed text-justify">
+                    <p>
+                      I am <strong className="text-foreground">Raihan Raaz</strong>, a researcher in Electrical and Electronic Engineering
+                      with a strong focus on <strong className="text-amber-500">power systems</strong>, <strong className="text-amber-500">artificial intelligence</strong>, 
+                      and <strong className="text-amber-500">machine learning</strong>. I am currently working as a Research Assistant at 
+                      <strong className="text-foreground"> BRAC University</strong> where my research concentrates on power system analysis, 
+                      renewable energy integration, and data-driven optimization techniques.
+                    </p>
+                    <p>
+                      My academic background includes a <strong className="text-foreground">Master of Science</strong> and 
+                      <strong className="text-foreground"> Bachelor of Science</strong> in Electrical and Electronic Engineering from 
+                      <strong className="text-foreground"> American International University-Bangladesh (AIUB)</strong>, where I achieved 
+                      <strong className="text-amber-500"> Summa Cum Laude (Gold Medal) with Highest Distinction</strong>. My research interests
+                      lie at the intersection of modern power systems, advanced simulation tools, and intelligent algorithms, with particular 
+                      emphasis on AI and ML-based applications in power system operation, planning, and security.
+                    </p>
+                    <p>
+                      I have hands-on experience with industry-standard tools such as <strong className="text-foreground">DIgSILENT PowerFactory</strong>, 
+                      <strong className="text-foreground"> PSCAD</strong>, <strong className="text-foreground">ETAP</strong>, 
+                      <strong className="text-foreground"> MATLAB</strong>, and Python-based machine learning frameworks. Alongside research, 
+                      I am actively involved in teaching and training, where I instruct advanced power system analysis using professional 
+                      simulation environments. I am passionate about translating theoretical research into practical solutions that contribute 
+                      to sustainable and resilient energy systems.
+                    </p>
+                  </div>
+                )}
+                
+                <div className="mt-8 flex flex-wrap gap-4">
+                  <Button asChild>
+                    <Link to="/cv">
+                      View Full CV
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" className="bg-green-500/10 border-green-500/30 hover:bg-green-500/20 text-green-600 dark:text-green-400">
+                    <a href="https://wa.me/8801970736970" target="_blank" rel="noopener noreferrer">
+                      <Phone className="mr-2 h-4 w-4" />
+                      WhatsApp
+                    </a>
+                  </Button>
                 </div>
               </div>
             </div>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       {/* Experience Section */}
       <section className="py-20">
