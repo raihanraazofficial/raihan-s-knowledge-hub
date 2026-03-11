@@ -148,40 +148,6 @@ export default function About() {
     },
   ];
 
-  // If there's dynamic content from admin, show that instead of hardcoded sections
-  if (page?.content) {
-    return (
-      <Layout>
-        <SEOHead
-          title={page.meta_title || page.title || 'About'}
-          description={page.meta_description || 'About Raihan Raaz'}
-        />
-        <section className="py-20 md:py-28 bg-background">
-          <div className="container">
-            <div className="max-w-3xl mx-auto text-center">
-              <div className="w-12 h-1 bg-amber-500 mx-auto mb-6" />
-              <h1 className="text-5xl md:text-6xl font-bold font-serif mb-6">
-                {page.title || 'About Me'}
-              </h1>
-              <p className="text-xl text-muted-foreground">
-                Researcher • Engineer • Programmer
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-20 bg-muted/30">
-          <div className="container">
-            <div 
-              className="max-w-4xl mx-auto prose prose-lg dark:prose-invert"
-              dangerouslySetInnerHTML={{ __html: page.content }}
-            />
-          </div>
-        </section>
-      </Layout>
-    );
-  }
-
   return (
     <Layout>
       {/* Hero Section */}
