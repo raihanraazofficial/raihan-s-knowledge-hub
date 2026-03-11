@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Save, Loader2 } from 'lucide-react';
+import { Save, Loader2, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RichTextEditor } from '@/components/admin/RichTextEditor';
 
 export default function AdminAbout() {
   const { toast } = useToast();
@@ -86,16 +87,24 @@ export default function AdminAbout() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold">About Page</h2>
-          <p className="text-muted-foreground">Edit your about page content</p>
+          <p className="text-muted-foreground">Edit your about page content with rich text editor</p>
         </div>
-        <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
-          {saveMutation.isPending ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4 mr-2" />
-          )}
-          Save Changes
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" asChild>
+            <a href="/about" target="_blank" rel="noopener noreferrer">
+              <Eye className="h-4 w-4 mr-2" />
+              Preview
+            </a>
+          </Button>
+          <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+            {saveMutation.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            Save Changes
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -115,13 +124,11 @@ export default function AdminAbout() {
               </div>
 
               <div className="space-y-2">
-                <Label>Content (Markdown supported)</Label>
-                <Textarea
+                <Label>Page Content</Label>
+                <RichTextEditor
                   value={content}
-                  onChange={(e) => setContent(e.target.value)}
+                  onChange={setContent}
                   placeholder="Write your about page content here..."
-                  rows={20}
-                  className="font-mono text-sm"
                 />
               </div>
             </CardContent>
@@ -159,14 +166,16 @@ export default function AdminAbout() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Preview</CardTitle>
+              <CardTitle>Tips</CardTitle>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" asChild className="w-full">
-                <a href="/about" target="_blank" rel="noopener noreferrer">
-                  View Live Page
-                </a>
-              </Button>
+              <ul className="text-sm text-muted-foreground space-y-2">
+                <li>• Use headings to structure your content</li>
+                <li>• Add images via the image button in toolbar</li>
+                <li>• Use bold/italic for emphasis</li>
+                <li>• Add links to your social profiles</li>
+                <li>• Content appears on the /about page</li>
+              </ul>
             </CardContent>
           </Card>
         </div>

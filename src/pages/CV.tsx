@@ -214,9 +214,10 @@ export default function CV() {
 
         <section className="py-20">
           <div className="container">
-            <div className="max-w-4xl mx-auto prose prose-lg dark:prose-invert">
-              <ReactMarkdown>{page.content}</ReactMarkdown>
-            </div>
+            <div 
+              className="max-w-4xl mx-auto prose prose-lg dark:prose-invert"
+              dangerouslySetInnerHTML={{ __html: page.content }}
+            />
           </div>
         </section>
       </Layout>
