@@ -91,8 +91,18 @@ export default {
             height: "0",
           },
         },
+        "grid-flow": {
+          from: { backgroundPosition: "0 0" },
+          to: { backgroundPosition: "0 60px" },
+        },
+        "spin-slow": {
+          from: { rotate: "0deg" },
+          to: { rotate: "360deg" },
+        },
       },
       animation: {
+        "grid-flow": "grid-flow 3s linear infinite",
+        "spin-slow": "spin-slow 30s linear infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },

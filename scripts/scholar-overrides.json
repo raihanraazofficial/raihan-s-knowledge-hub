@@ -1,0 +1,7 @@
+{
+  "_comment": "Manual tweaks re-applied after every Google Scholar sync. byType applies to every publication of that type; byTitle matches by (partial) title.",
+  "byType": {
+    "book_chapter": { "status": "accepted" }
+  },
+  "byTitle": {}
+}

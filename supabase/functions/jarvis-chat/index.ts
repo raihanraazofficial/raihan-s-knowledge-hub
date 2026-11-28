@@ -323,7 +323,8 @@ Help ${userName} with their account, orders, and course questions!`;
 - Full Name: Raihan Uddin
 - Known As: Raihan Raaz, RR
 - Title: Researcher, Educator, Engineer
-- Current Position: Research Assistant at BRAC University, Bangladesh
+- Current Position: Sessional Faculty Member at American International University-Bangladesh (AIUB)
+- Previous Position: Research Assistant at BRAC University, Bangladesh
 
 ### Education:
 - M.Sc. in Electrical and Electronic Engineering (EEE) - American International University-Bangladesh (AIUB)

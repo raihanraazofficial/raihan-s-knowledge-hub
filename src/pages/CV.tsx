@@ -96,7 +96,7 @@ export default function CV() {
                         <img src={profilePhoto} alt="Raihan Uddin" className="w-full h-full object-cover" />
                       </div>
                       <h2 className="text-xl font-bold font-serif mb-1">Raihan Uddin (Raaz)</h2>
-                      <p className="text-primary font-medium mb-4">Research Assistant at BRAC University</p>
+                      <p className="text-primary font-medium mb-4">Sessional Faculty Member, AIUB</p>
                       <div className="space-y-3 text-sm text-left px-4">
                         <div className="flex items-center gap-3 text-muted-foreground"><Mail className="h-4 w-4 text-primary shrink-0" /><span className="truncate">uddin.raihan@bracu.ac.bd</span></div>
                         <div className="flex items-center gap-3 text-muted-foreground"><Phone className="h-4 w-4 text-primary shrink-0" /><span>+880 1970-736970</span></div>
@@ -116,7 +116,7 @@ export default function CV() {
                 <div className="lg:col-span-2 space-y-12">
                   <div className="hidden print:block text-center mb-8">
                     <h1 className="text-3xl font-bold">Raihan Uddin (Raaz)</h1>
-                    <p className="text-lg">Research Assistant at BRAC University</p>
+                    <p className="text-lg">Sessional Faculty Member, AIUB</p>
                   </div>
 
                   {isLoading ? (

@@ -116,8 +116,8 @@ export default function About() {
                   <p>
                     I am <strong className="text-foreground">Raihan Raaz</strong>, a researcher in Electrical and Electronic Engineering
                     with a strong focus on <strong className="text-amber-500">power systems</strong>, <strong className="text-amber-500">artificial intelligence</strong>, 
-                    and <strong className="text-amber-500">machine learning</strong>. I am currently working as a Research Assistant at 
-                    <strong className="text-foreground"> BRAC University</strong> where my research concentrates on power system analysis, 
+                    and <strong className="text-amber-500">machine learning</strong>. I am currently working as a Sessional Faculty Member at 
+                    <strong className="text-foreground"> American International University-Bangladesh (AIUB)</strong>, where my teaching and research concentrate on power system analysis, 
                     renewable energy integration, and data-driven optimization techniques.
                   </p>
                   <p>
