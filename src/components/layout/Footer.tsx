@@ -60,7 +60,7 @@ export function Footer() {
               />
               <div className="flex flex-col">
                 <span className="text-lg sm:text-xl font-bold text-white font-serif">Raihan Raaz</span>
-                <span className="text-xs sm:text-sm text-slate-400">Research Assistant, BRAC University</span>
+                <span className="text-xs sm:text-sm text-slate-400">Sessional Faculty Member, AIUB</span>
               </div>
             </div>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">

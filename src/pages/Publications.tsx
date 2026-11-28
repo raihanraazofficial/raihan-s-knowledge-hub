@@ -9,6 +9,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Search, FileText, ExternalLink, BookOpen, Users, Calendar, Quote, ArrowRight } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import SEOHead from '@/components/SEOHead';
+import { useScholarData, mergeWithScholar, MergedPublication } from '@/lib/scholar';
+import { TiltCard } from '@/components/three/TiltCard';
 
 interface Publication {
   id: string;
@@ -40,7 +42,8 @@ const typeLabels: Record<string, string> = {
 };
 
 // Publication Card Component
-const PublicationCard = ({ pub }: { pub: Publication }) => {
+const PublicationCard = ({ pub }: { pub: MergedPublication }) => {
+  const titleHref = pub.external ? pub.scholar_url : undefined;
   const formatAuthors = (authors: string[]) => {
     if (authors.length <= 3) return authors.join(', ');
     return `${authors.slice(0, 3).join(', ')}, et al.`;
@@ -61,13 +64,18 @@ const PublicationCard = ({ pub }: { pub: Publication }) => {
   };
 
   return (
-    <div className="group p-6 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-lg transition-all duration-300">
+    <TiltCard max={4} className="group p-6 rounded-2xl border border-border bg-card hover:border-amber-500/40 hover:shadow-2xl hover:shadow-amber-500/10 transition-shadow duration-300">
       {/* Header */}
       <div className="flex items-start justify-between gap-4 mb-3">
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="text-xs shrink-0">
-            {typeLabels[pub.publication_type]}
+            {typeLabels[pub.publication_type] || 'Publication'}
           </Badge>
+          {pub.status === 'accepted' && (
+            <Badge className="text-xs shrink-0 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/15">
+              Accepted
+            </Badge>
+          )}
           <span className="text-sm text-muted-foreground">{pub.year}</span>
         </div>
         {pub.is_featured && (
@@ -76,12 +84,23 @@ const PublicationCard = ({ pub }: { pub: Publication }) => {
       </div>
       
       {/* Title */}
-      <Link 
-        to={`/publications/${pub.slug}`}
-        className="block text-lg font-semibold mb-2 hover:text-primary transition-colors group-hover:text-primary"
-      >
-        {pub.title}
-      </Link>
+      {titleHref ? (
+        <a
+          href={titleHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block text-lg font-semibold mb-2 hover:text-primary transition-colors group-hover:text-primary"
+        >
+          {pub.title}
+        </a>
+      ) : (
+        <Link 
+          to={`/publications/${pub.slug}`}
+          className="block text-lg font-semibold mb-2 hover:text-primary transition-colors group-hover:text-primary"
+        >
+          {pub.title}
+        </Link>
+      )}
       
       {/* Authors */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
@@ -108,12 +127,22 @@ const PublicationCard = ({ pub }: { pub: Publication }) => {
       {/* Actions */}
       <div className="flex items-center justify-between pt-3 border-t border-border">
         <div className="flex items-center gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to={`/publications/${pub.slug}`}>
-              <FileText className="mr-1.5 h-3.5 w-3.5" />
-              Details
-            </Link>
-          </Button>
+          {!pub.external && (
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/publications/${pub.slug}`}>
+                <FileText className="mr-1.5 h-3.5 w-3.5" />
+                Details
+              </Link>
+            </Button>
+          )}
+          {pub.scholar_url && (
+            <Button asChild variant={pub.external ? 'outline' : 'ghost'} size="sm">
+              <a href={pub.scholar_url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                Google Scholar
+              </a>
+            </Button>
+          )}
           {pub.doi && (
             <Button asChild variant="ghost" size="sm">
               <a href={`https://doi.org/${pub.doi}`} target="_blank" rel="noopener noreferrer">
@@ -137,12 +166,14 @@ const PublicationCard = ({ pub }: { pub: Publication }) => {
           </span>
         )}
       </div>
-    </div>
+    </TiltCard>
   );
 };
 
 export default function Publications() {
-  const [publications, setPublications] = useState<Publication[]>([]);
+  const [dbPublications, setPublications] = useState<Publication[]>([]);
+  const { data: scholar, isLoading: scholarLoading } = useScholarData();
+  const publications = useMemo(() => mergeWithScholar(dbPublications, scholar), [dbPublications, scholar]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
@@ -184,10 +215,10 @@ export default function Publications() {
     });
   }, [publications, searchQuery, selectedType, selectedYear]);
 
-  const totalCitations = publications.reduce((sum, p) => sum + (p.citation_count || 0), 0);
+  const totalCitations = scholar?.metrics?.citations ?? publications.reduce((sum, p) => sum + (p.citation_count || 0), 0);
 
   const groupedPublications = useMemo(() => {
-    const groups: Record<number, Publication[]> = {};
+    const groups: Record<number, MergedPublication[]> = {};
     filteredPublications.forEach(pub => {
       if (!groups[pub.year]) groups[pub.year] = [];
       groups[pub.year].push(pub);
@@ -217,7 +248,7 @@ export default function Publications() {
             </p>
             
             {/* Stats */}
-            <div className="flex justify-center gap-12">
+            <div className="flex flex-wrap justify-center gap-8 sm:gap-12">
               <div className="text-center">
                 <div className="text-4xl font-bold font-serif text-primary">{publications.length}</div>
                 <div className="text-muted-foreground text-sm mt-1">Publications</div>
@@ -226,7 +257,28 @@ export default function Publications() {
                 <div className="text-4xl font-bold font-serif text-primary">{totalCitations}</div>
                 <div className="text-muted-foreground text-sm mt-1">Citations</div>
               </div>
+              {scholar?.metrics && (
+                <>
+                  <div className="text-center">
+                    <div className="text-4xl font-bold font-serif text-primary">{scholar.metrics.hIndex}</div>
+                    <div className="text-muted-foreground text-sm mt-1">h-index</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-4xl font-bold font-serif text-primary">{scholar.metrics.i10Index}</div>
+                    <div className="text-muted-foreground text-sm mt-1">i10-index</div>
+                  </div>
+                </>
+              )}
             </div>
+            {scholar && (
+              <p className="text-xs text-muted-foreground mt-6">
+                Synced daily from{' '}
+                <a href={scholar.profileUrl} target="_blank" rel="noopener noreferrer" className="text-amber-500 hover:underline">
+                  Google Scholar
+                </a>{' '}
+                · last updated {new Date(scholar.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -291,7 +343,7 @@ export default function Publications() {
       {/* Publications List */}
       <section className="pb-20">
         <div className="container">
-          {loading ? (
+          {loading || scholarLoading ? (
             <div className="max-w-4xl mx-auto space-y-4">
               {[1, 2, 3, 4].map(i => (
                 <Skeleton key={i} className="h-48 rounded-2xl" />

@@ -16,7 +16,7 @@ interface SEOHeadProps {
 const BASE_URL = 'https://raihanraaz.me';
 const DEFAULT_IMAGE = `${BASE_URL}/social-preview.png`;
 const SITE_NAME = 'Raihan Raaz';
-const DEFAULT_DESCRIPTION = 'Raihan Raaz - AI/ML Researcher, Research Assistant at AIUB & BRACU, specializing in Electric Vehicle Research, Smart Grid, Power System Analysis. Explore courses, research publications, and digital products.';
+const DEFAULT_DESCRIPTION = 'Raihan Raaz - AI/ML Researcher, Sessional Faculty Member at AIUB, specializing in Electric Vehicle Research, Smart Grid, Power System Analysis. Explore courses, research publications, and digital products.';
 
 export const SEOHead = ({
   title,

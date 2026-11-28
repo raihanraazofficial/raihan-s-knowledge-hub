@@ -11,6 +11,11 @@ import { useEffect, useState, useCallback } from 'react';
 import graduationPhoto from '@/assets/graduation-photo.jpg';
 import { useCart } from '@/hooks/useCart';
 import SEOHead from '@/components/SEOHead';
+import { TiltCard } from '@/components/three/TiltCard';
+import { useScholarData, mergeWithScholar } from '@/lib/scholar';
+import { lazy, Suspense } from 'react';
+
+const HeroScene = lazy(() => import('@/components/three/HeroScene'));
 
 const rotatingTexts = [
   { text: 'Raihan Raaz', article: '', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },    // amber - no article for name
@@ -167,10 +172,22 @@ function NewsletterSection() {
 
 export default function Index() {
   const queryClient = useQueryClient();
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => {
+    const rm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const lg = window.matchMedia('(min-width: 1024px)');
+    const update = () => { setPrefersReducedMotion(rm.matches); setIsDesktop(lg.matches); };
+    update();
+    rm.addEventListener('change', update);
+    lg.addEventListener('change', update);
+    return () => { rm.removeEventListener('change', update); lg.removeEventListener('change', update); };
+  }, []);
   const { addItem, isInCart } = useCart();
 
   // Fetch latest 5 publications with realtime
-  const { data: publications = [] } = useQuery({
+  const { data: scholar } = useScholarData();
+  const { data: dbPublications = [] } = useQuery({
     queryKey: ['latest-publications'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -178,11 +195,12 @@ export default function Index() {
         .select('*')
         .order('year', { ascending: false })
         .order('month', { ascending: false })
-        .limit(5);
+        .limit(50);
       if (error) throw error;
       return data;
     },
   });
+  const publications = mergeWithScholar(dbPublications, scholar).slice(0, 5);
 
   // Fetch featured projects with realtime
   const { data: projects = [] } = useQuery({
@@ -442,105 +460,35 @@ export default function Index() {
     <Layout>
       <SEOHead 
         title="Home"
-        description="Raihan Raaz - AI/ML Researcher, Research Assistant at AIUB & BRACU, specializing in Electric Vehicle Research, Smart Grid, Power System Analysis, EV Load Forecasting. Explore courses, tutorials, research publications, and digital products."
+        description="Raihan Raaz - AI/ML Researcher, Sessional Faculty Member at AIUB, specializing in Electric Vehicle Research, Smart Grid, Power System Analysis, EV Load Forecasting. Explore courses, tutorials, research publications, and digital products."
         url="/"
-        keywords={['Raihan Raaz', 'AI ML Researcher', 'Power Systems Engineer', 'AIUB', 'BRACU', 'Smart Grid', 'EV Research', 'Online Courses', 'Research Publications']}
+        keywords={['Raihan Raaz', 'AI ML Researcher', 'Power Systems Engineer', 'AIUB', 'Sessional Faculty AIUB', 'Smart Grid', 'EV Research', 'Online Courses', 'Research Publications']}
       />
       
       {/* Hero Section */}
       <section className="relative min-h-[85vh] sm:min-h-[90vh] flex items-center overflow-hidden py-8 sm:py-0" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)' }}>
-        {/* Neural Network / Circuit Pattern */}
-        <div className="absolute inset-0">
-          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-              </radialGradient>
-              <filter id="glow">
-                <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
-                <feMerge>
-                  <feMergeNode in="coloredBlur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-            </defs>
-            
-            {/* Circuit/Neural lines */}
-            <g stroke="#334155" strokeWidth="1" fill="none" opacity="0.4">
-              <path d="M0,100 Q200,120 400,100 T800,110 T1200,95 T1600,105 T2000,100" />
-              <path d="M0,200 Q150,180 300,200 T600,190 T900,210 T1200,195 T1500,205 T1800,200" />
-              <path d="M0,350 Q250,370 500,350 T1000,360 T1500,345 T2000,355" />
-              <path d="M0,500 Q300,480 600,500 T1200,490 T1800,505" />
-              <path d="M0,650 Q200,670 400,650 T800,660 T1200,645 T1600,655" />
-              <path d="M200,0 Q180,150 200,300 T190,600 T205,900" />
-              <path d="M500,0 Q520,200 500,400 T510,800" />
-              <path d="M800,0 Q780,250 800,500 T790,1000" />
-              <path d="M1100,0 Q1120,180 1100,360 T1110,720" />
-              <path d="M1400,0 Q1380,220 1400,440 T1390,880" />
-            </g>
-            
-            {/* Diagonal neural connections */}
-            <g stroke="#475569" strokeWidth="0.5" fill="none" opacity="0.3">
-              <line x1="100" y1="50" x2="300" y2="200" />
-              <line x1="300" y1="200" x2="500" y2="150" />
-              <line x1="500" y1="150" x2="700" y2="300" />
-              <line x1="700" y1="300" x2="900" y2="250" />
-              <line x1="900" y1="250" x2="1100" y2="400" />
-              <line x1="1100" y1="400" x2="1300" y2="350" />
-              <line x1="1300" y1="350" x2="1500" y2="500" />
-              <line x1="150" y1="400" x2="350" y2="300" />
-              <line x1="350" y1="300" x2="550" y2="450" />
-              <line x1="550" y1="450" x2="750" y2="350" />
-              <line x1="750" y1="350" x2="950" y2="500" />
-              <line x1="950" y1="500" x2="1150" y2="400" />
-              <line x1="1150" y1="400" x2="1350" y2="550" />
-              <line x1="200" y1="600" x2="400" y2="500" />
-              <line x1="400" y1="500" x2="600" y2="650" />
-              <line x1="600" y1="650" x2="800" y2="550" />
-              <line x1="800" y1="550" x2="1000" y2="700" />
-              <line x1="1000" y1="700" x2="1200" y2="600" />
-            </g>
-            
-            {/* Neural nodes */}
-            <g filter="url(#glow)">
-              <circle cx="100" cy="100" r="3" fill="#64748b" />
-              <circle cx="300" cy="200" r="4" fill="#f59e0b" opacity="0.8" />
-              <circle cx="500" cy="150" r="3" fill="#64748b" />
-              <circle cx="700" cy="300" r="4" fill="#f59e0b" opacity="0.6" />
-              <circle cx="900" cy="250" r="3" fill="#64748b" />
-              <circle cx="1100" cy="400" r="4" fill="#f59e0b" opacity="0.7" />
-              <circle cx="1300" cy="350" r="3" fill="#64748b" />
-              <circle cx="1500" cy="500" r="4" fill="#f59e0b" opacity="0.5" />
-              <circle cx="150" cy="400" r="3" fill="#64748b" />
-              <circle cx="350" cy="300" r="4" fill="#f59e0b" opacity="0.6" />
-              <circle cx="550" cy="450" r="3" fill="#64748b" />
-              <circle cx="750" cy="350" r="4" fill="#f59e0b" opacity="0.8" />
-              <circle cx="950" cy="500" r="3" fill="#64748b" />
-              <circle cx="1150" cy="400" r="4" fill="#f59e0b" opacity="0.5" />
-              <circle cx="1350" cy="550" r="3" fill="#64748b" />
-              <circle cx="200" cy="600" r="4" fill="#f59e0b" opacity="0.7" />
-              <circle cx="400" cy="500" r="3" fill="#64748b" />
-              <circle cx="600" cy="650" r="4" fill="#f59e0b" opacity="0.6" />
-              <circle cx="800" cy="550" r="3" fill="#64748b" />
-              <circle cx="1000" cy="700" r="4" fill="#f59e0b" opacity="0.8" />
-              <circle cx="1200" cy="600" r="3" fill="#64748b" />
-            </g>
-            
-            {/* Animated pulse circles */}
-            <circle cx="300" cy="200" r="8" fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.3">
-              <animate attributeName="r" values="4;12;4" dur="3s" repeatCount="indefinite" />
-              <animate attributeName="opacity" values="0.5;0;0.5" dur="3s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="750" cy="350" r="8" fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.3">
-              <animate attributeName="r" values="4;12;4" dur="3s" repeatCount="indefinite" begin="1s" />
-              <animate attributeName="opacity" values="0.5;0;0.5" dur="3s" repeatCount="indefinite" begin="1s" />
-            </circle>
-            <circle cx="1000" cy="700" r="8" fill="none" stroke="#f59e0b" strokeWidth="1" opacity="0.3">
-              <animate attributeName="r" values="4;12;4" dur="3s" repeatCount="indefinite" begin="2s" />
-              <animate attributeName="opacity" values="0.5;0;0.5" dur="3s" repeatCount="indefinite" begin="2s" />
-            </circle>
-          </svg>
+        {/* 3D Scene */}
+        <div className="absolute inset-0" aria-hidden>
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_40%,rgba(245,158,11,0.18),transparent_55%),radial-gradient(ellipse_at_20%_80%,rgba(59,130,246,0.18),transparent_50%)]" />
+          {!prefersReducedMotion && (
+            <Suspense fallback={null}>
+              <HeroScene offsetX={isDesktop ? 2.4 : 0} />
+            </Suspense>
+          )}
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0f172a] to-transparent" />
+          {/* Perspective grid floor */}
+          <div className="absolute inset-x-0 bottom-0 h-[45%] [perspective:600px] overflow-hidden pointer-events-none opacity-40">
+            <div
+              className="absolute inset-x-[-50%] bottom-[-20%] h-[200%] [transform:rotateX(70deg)] origin-bottom animate-grid-flow"
+              style={{
+                backgroundImage:
+                  'linear-gradient(rgba(245,158,11,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.35) 1px, transparent 1px)',
+                backgroundSize: '60px 60px',
+                maskImage: 'linear-gradient(to top, black 10%, transparent 70%)',
+                WebkitMaskImage: 'linear-gradient(to top, black 10%, transparent 70%)',
+              }}
+            />
+          </div>
         </div>
         
         <div className="container relative z-10 px-4 sm:px-6">
@@ -549,7 +497,7 @@ export default function Index() {
             <div className="text-center lg:text-left order-2 lg:order-1">
               <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 mb-6 sm:mb-8 animate-fade-in" style={{ animationDelay: '0.1s', animationFillMode: 'both' }}>
                 <Sparkles className="h-3 w-3 sm:h-4 sm:w-4" />
-                <span className="text-xs sm:text-sm font-medium">Research Assistant, BRAC University</span>
+                <span className="text-xs sm:text-sm font-medium">Sessional Faculty Member, AIUB</span>
               </div>
               
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 sm:mb-6 font-serif">
@@ -559,7 +507,7 @@ export default function Index() {
               </h1>
               
               <p className="text-base sm:text-lg md:text-xl text-slate-300 mb-6 sm:mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0 animate-fade-in" style={{ animationDelay: '2.5s', animationFillMode: 'both' }}>
-                Research Assistant at <span className="text-amber-400 font-medium">BRAC University</span>, 
+                Sessional Faculty Member at <span className="text-amber-400 font-medium">American International University-Bangladesh (AIUB)</span>, 
                 specializing in <span className="text-amber-400 font-medium">Power Systems</span>,{' '}
                 <span className="text-amber-400 font-medium">AI/Machine Learning</span>, and{' '}
                 <span className="text-amber-400 font-medium">DIgSILENT PowerFactory</span>.{' '}
@@ -584,19 +532,25 @@ export default function Index() {
             
             {/* Right - Profile Image */}
             <div className="relative flex justify-center order-1 lg:order-2 animate-fade-in" style={{ animationDelay: '0.5s', animationFillMode: 'both' }}>
-              <div className="relative group">
-                <div className="absolute inset-0 rounded-full border-2 border-amber-500/30 transition-transform duration-500 group-hover:scale-[1.15]" style={{ transform: 'scale(1.1)' }} />
-                <div className="w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 lg:w-80 lg:h-80 xl:w-96 xl:h-96 rounded-full border-4 border-amber-500/50 overflow-hidden bg-slate-800 transition-transform duration-500 group-hover:scale-105">
-                  <img 
-                    src={graduationPhoto} 
-                    alt="Raihan Raaz"
-                    className="w-full h-full object-cover"
-                  />
+              <TiltCard max={14} className="rounded-full">
+                <div className="relative group [transform-style:preserve-3d]">
+                  <div className="absolute inset-0 rounded-full border-2 border-amber-500/30 animate-spin-slow [transform:translateZ(-40px)_scale(1.18)]" style={{ borderStyle: 'dashed' }} />
+                  <div className="absolute inset-0 rounded-full bg-amber-500/20 blur-3xl [transform:translateZ(-60px)]" />
+                  <div className="w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 lg:w-80 lg:h-80 xl:w-96 xl:h-96 rounded-full border-4 border-amber-500/60 overflow-hidden bg-slate-800 shadow-[0_30px_80px_-20px_rgba(245,158,11,0.45)] [transform:translateZ(30px)]">
+                    <img 
+                      src={graduationPhoto} 
+                      alt="Raihan Raaz"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="absolute -bottom-2 right-0 sm:right-4 px-4 sm:px-6 py-1.5 sm:py-2 rounded-full bg-amber-500 text-slate-900 font-semibold text-xs sm:text-sm shadow-lg [transform:translateZ(70px)]">
+                    Ph.D. Aspirant
+                  </div>
+                  <div className="absolute top-4 -left-4 sm:-left-8 px-3 py-1.5 rounded-xl bg-slate-900/80 backdrop-blur border border-cyan-400/40 text-cyan-300 text-[10px] sm:text-xs font-semibold shadow-lg [transform:translateZ(90px)]">
+                    ⚡ Power Systems × AI
+                  </div>
                 </div>
-                <div className="absolute -bottom-2 right-0 sm:right-4 px-4 sm:px-6 py-1.5 sm:py-2 rounded-full bg-amber-500 text-slate-900 font-semibold text-xs sm:text-sm shadow-lg transition-transform hover:scale-110">
-                  Ph.D. Aspirant
-                </div>
-              </div>
+              </TiltCard>
             </div>
           </div>
         </div>
@@ -614,7 +568,7 @@ export default function Index() {
                   <span className="text-amber-500">Real-World Impact</span>
                 </h2>
                 <p className="text-muted-foreground text-sm sm:text-base md:text-lg leading-relaxed mb-6 sm:mb-8 text-justify">
-                  I am Raihan, a Research Assistant at BRAC University specializing in Power Systems, AI/ML, and data-driven optimization. With M.Sc. and B.Sc. degrees in EEE from AIUB (Summa Cum Laude, Gold Medal), my work bridges modern power system analysis, renewable energy integration, and intelligent algorithms. I have hands-on expertise in DIgSILENT PowerFactory, PSCAD, ETAP, MATLAB, and Python-based ML frameworks, and I am passionate about translating research into practical solutions for sustainable energy systems.
+                  I am Raihan, a Sessional Faculty Member at American International University-Bangladesh (AIUB) specializing in Power Systems, AI/ML, and data-driven optimization. With M.Sc. and B.Sc. degrees in EEE from AIUB (Summa Cum Laude, Gold Medal), my work bridges modern power system analysis, renewable energy integration, and intelligent algorithms. I have hands-on expertise in DIgSILENT PowerFactory, PSCAD, ETAP, MATLAB, and Python-based ML frameworks, and I am passionate about translating research into practical solutions for sustainable energy systems.
                 </p>
                 <Button asChild size="lg" className="rounded-full bg-slate-800 hover:bg-slate-700 text-white transition-transform hover:scale-105 text-sm sm:text-base">
                   <Link to="/about">
@@ -626,21 +580,18 @@ export default function Index() {
               
               <div ref={researchAnimation.ref} className="grid grid-cols-2 gap-3 sm:gap-4">
                 {researchAreas.map((area, index) => (
-                  <div 
-                    key={index} 
-                    className={`p-4 sm:p-6 rounded-xl sm:rounded-2xl bg-background border border-border hover:shadow-xl hover:border-amber-500/30 transition-all duration-500 hover:-translate-y-1 ${
-                      researchAnimation.isVisible 
-                        ? 'opacity-100 translate-y-0' 
-                        : 'opacity-0 translate-y-8'
-                    }`}
+                  <TiltCard
+                    key={index}
+                    wrapperClassName={`transition-all duration-700 ${researchAnimation.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
                     style={{ transitionDelay: `${researchAnimation.getItemDelay(index)}ms` }}
+                    className="p-4 sm:p-6 rounded-xl sm:rounded-2xl bg-background border border-border hover:shadow-xl hover:border-amber-500/30 transition-shadow duration-300 h-full hover:shadow-2xl hover:shadow-amber-500/10"
                   >
                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-amber-500/10 flex items-center justify-center mb-3 sm:mb-4 transition-transform group-hover:scale-110">
                       <area.icon className="h-5 w-5 sm:h-6 sm:w-6 text-amber-500" />
                     </div>
                     <h4 className="font-bold text-sm sm:text-base mb-1 sm:mb-2">{area.title}</h4>
                     <p className="text-xs sm:text-sm text-muted-foreground">{area.desc}</p>
-                  </div>
+                  </TiltCard>
                 ))}
               </div>
             </div>
@@ -664,14 +615,11 @@ export default function Index() {
             
             <div ref={projectsAnimation.ref} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-8 sm:mb-10">
               {displayProjects.map((project: any, index: number) => (
-                <div 
-                  key={project.id} 
-                  className={`bg-background rounded-xl sm:rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
-                    projectsAnimation.isVisible 
-                      ? 'opacity-100 translate-y-0' 
-                      : 'opacity-0 translate-y-12'
-                  }`}
+                <TiltCard
+                  key={project.id}
+                  wrapperClassName={`transition-all duration-700 ${projectsAnimation.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}
                   style={{ transitionDelay: `${projectsAnimation.getItemDelay(index)}ms` }}
+                  className="bg-background rounded-xl sm:rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-shadow duration-300 group h-full hover:shadow-2xl hover:shadow-amber-500/10"
                 >
                   <div className="relative h-36 sm:h-48 overflow-hidden">
                     <img 
@@ -709,7 +657,7 @@ export default function Index() {
                       )}
                     </div>
                   </div>
-                </div>
+                </TiltCard>
               ))}
             </div>
             
@@ -749,15 +697,24 @@ export default function Index() {
             <div className="space-y-6">
               {publications.length > 0 ? publications.map((pub, index) => (
                 <AnimatedSection key={pub.id} delay={index * 150}>
-                  <div className="bg-background rounded-2xl p-6 border border-border hover:shadow-lg hover:border-amber-500/30 transition-all duration-300 hover:-translate-x-1">
+                  <TiltCard max={3} className="bg-background rounded-2xl p-6 border border-border hover:shadow-2xl hover:shadow-amber-500/10 hover:border-amber-500/30 transition-shadow duration-300">
                     <div className="flex gap-6">
                       <div className="text-4xl font-bold text-amber-500 font-serif">{String(index + 1).padStart(2, '0')}</div>
                       <div className="flex-1">
-                        <Link to={`/publications/${pub.slug}`} className="block">
-                          <h3 className="font-bold text-xl mb-2 hover:text-amber-500 transition-colors">{pub.title}</h3>
-                        </Link>
+                        {pub.external ? (
+                          <a href={pub.scholar_url} target="_blank" rel="noopener noreferrer" className="block">
+                            <h3 className="font-bold text-xl mb-2 hover:text-amber-500 transition-colors">{pub.title}</h3>
+                          </a>
+                        ) : (
+                          <Link to={`/publications/${pub.slug}`} className="block">
+                            <h3 className="font-bold text-xl mb-2 hover:text-amber-500 transition-colors">{pub.title}</h3>
+                          </Link>
+                        )}
                         <p className="text-muted-foreground mb-4">
                           {pub.journal_name || pub.conference_name} • {pub.year} • <span className="text-amber-500">📖 {pub.citation_count || 0} citations</span>
+                          {pub.status === 'accepted' && (
+                            <Badge className="ml-2 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/15">Accepted</Badge>
+                          )}
                         </p>
                         <div className="flex flex-wrap gap-3">
                           {pub.doi && (
@@ -777,7 +734,7 @@ export default function Index() {
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </TiltCard>
                 </AnimatedSection>
               )) : (
                 <p className="text-center text-muted-foreground py-8">No publications found.</p>
@@ -803,14 +760,11 @@ export default function Index() {
             
             <div ref={blogAnimation.ref} className="grid md:grid-cols-3 gap-6 mb-10">
               {displayBlogPosts.map((post: any, index: number) => (
-                <div 
-                  key={post.id} 
-                  className={`bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
-                    blogAnimation.isVisible 
-                      ? 'opacity-100 translate-y-0' 
-                      : 'opacity-0 translate-y-12'
-                  }`}
+                <TiltCard
+                  key={post.id}
+                  wrapperClassName={`transition-all duration-700 ${blogAnimation.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}
                   style={{ transitionDelay: `${blogAnimation.getItemDelay(index)}ms` }}
+                  className="bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-shadow duration-300 group h-full hover:shadow-2xl hover:shadow-amber-500/10"
                 >
                   <div className="relative h-48 overflow-hidden">
                     <img 
@@ -840,7 +794,7 @@ export default function Index() {
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>
-                </div>
+                </TiltCard>
               ))}
             </div>
             
@@ -871,14 +825,11 @@ export default function Index() {
             
             <div ref={coursesAnimation.ref} className="grid md:grid-cols-3 gap-6 mb-10">
               {displayCourses.map((course: any, index: number) => (
-                <div 
-                  key={course.id} 
-                  className={`bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
-                    coursesAnimation.isVisible 
-                      ? 'opacity-100 translate-y-0' 
-                      : 'opacity-0 translate-y-12'
-                  }`}
+                <TiltCard
+                  key={course.id}
+                  wrapperClassName={`transition-all duration-700 ${coursesAnimation.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}
                   style={{ transitionDelay: `${coursesAnimation.getItemDelay(index)}ms` }}
+                  className="bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-shadow duration-300 group h-full hover:shadow-2xl hover:shadow-amber-500/10"
                 >
                   <div className="relative h-48 overflow-hidden">
                     <img 
@@ -933,7 +884,7 @@ export default function Index() {
                       </Button>
                     </div>
                   </div>
-                </div>
+                </TiltCard>
               ))}
             </div>
             
@@ -973,14 +924,11 @@ export default function Index() {
             
             <div ref={resourcesAnimation.ref} className="grid md:grid-cols-3 gap-6">
               {displayResources.map((resource: any, index: number) => (
-                <div 
-                  key={resource.id} 
-                  className={`bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-all duration-500 hover:-translate-y-2 group ${
-                    resourcesAnimation.isVisible 
-                      ? 'opacity-100 translate-y-0' 
-                      : 'opacity-0 translate-y-12'
-                  }`}
+                <TiltCard
+                  key={resource.id}
+                  wrapperClassName={`transition-all duration-700 ${resourcesAnimation.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'}`}
                   style={{ transitionDelay: `${resourcesAnimation.getItemDelay(index)}ms` }}
+                  className="bg-background rounded-2xl overflow-hidden border border-border hover:shadow-xl transition-shadow duration-300 group h-full hover:shadow-2xl hover:shadow-amber-500/10"
                 >
                   <div className="relative h-48 overflow-hidden">
                     <img 
@@ -1026,7 +974,7 @@ export default function Index() {
                       </Button>
                     </div>
                   </div>
-                </div>
+                </TiltCard>
               ))}
             </div>
           </div>
